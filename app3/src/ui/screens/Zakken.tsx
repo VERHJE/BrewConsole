@@ -146,7 +146,7 @@ function Detail({ beanId }: { beanId: string }): JSX.Element {
       {/* Zonder foto staan naam, brander en proces al groot op het etiket: de kop is er dan alleen voor schermlezers (audit P2-03). */}
       {!hasPhoto && <h1 class="sr-only">{d.name}</h1>}
       <div class="numbers beantiles">
-        <div class="num"><b>{age !== null ? `${age} d` : '–'}</b><small>{age !== null ? 'na branding' : 'branding onbekend'}</small></div>
+        <div class="num"><b>{age !== null ? `${age} d` : '–'}</b><small>{age !== null ? 'na branding' : 'branddatum onbekend'}</small></div>
         <div class="num"><b>{d.cups}</b><small>{d.cups === 1 ? 'kop' : 'koppen'}</small></div>
         {stock.remainingG !== null
           ? <div class="num stock"><b>± {stock.remainingG} g</b><small>{stock.low ? <span class="tag warn">Bijna op</span> : 'voorraad'}</small></div>

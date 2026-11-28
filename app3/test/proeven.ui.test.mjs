@@ -66,3 +66,52 @@ test('proeven op de telefoon: de knoppen staan onderaan; op een breed scherm dir
   assert.ok(w.vh - w.bottom > 200, 'op een breed scherm niet naar de onderrand geduwd');
   await wide.close();
 });
+
+// Verbeterronde 28 nov 2026, U8: vanaf de tweede stap kun je opslaan; wat je overslaat blijft leeg.
+test('proeven: vroeg opslaan na de sterkte; de rest blijft leeg en het logboek toont de sterkte', async () => {
+  const page = await app.browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await brewToEnd(page, app.base, 'Snelzak');
+  const save = page.locator('.pactions button:text-is("Opslaan")');
+  assert.equal(await save.count(), 0, 'op de eerste stap nog geen Opslaan');
+  await page.click('button.choice:has-text("Precies goed")');
+  await page.click('button:has-text("Volgende")');
+  assert.equal(await save.count(), 1, 'vanaf de tweede stap wel');
+  // Alle knoppen passen naast elkaar op een telefoon.
+  const boxes = await page.locator('.pactions .btn').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top]; }));
+  assert.equal(boxes.length, 3);
+  assert.ok(boxes.every(([l, r]) => l >= 0 && r <= 390), JSON.stringify(boxes));
+  assert.ok(new Set(boxes.map(b => Math.round(b[2]))).size === 1, 'op één rij');
+  await save.click();
+  await page.waitForSelector('h1:text-is("Opgeslagen")');
+  await page.click('a:has-text("Logboek")');
+  await page.waitForSelector('.item:has-text("Precies goed")');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// Verbeterronde 28 nov 2026, D6 en U7.
+test('sterkte op een telefoon: vijf keuzes onder elkaar over de hele breedte, elk op één regel; breed blijft het een rij', async () => {
+  const page = await app.browser.newPage({ viewport: { width: 390, height: 844 } });
+  await brewToEnd(page, app.base, 'Schaalzak');
+  const boxes = () => page.locator('.choices.scale .choice').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, lines: Math.round(r.height / parseFloat(getComputedStyle(e).lineHeight)) }; }));
+  const phone = await boxes();
+  assert.equal(phone.length, 5);
+  assert.equal(new Set(phone.map(b => Math.round(b.x))).size, 1, 'onder elkaar');
+  assert.ok(phone.every(b => b.w > 300), 'over de hele breedte');
+  assert.ok(phone.every(b => b.h >= 44 && b.h < 70), 'groot genoeg om te tikken, en één regel tekst');
+  for (let i = 1; i < 5; i++) assert.ok(phone[i].y > phone[i - 1].y, 'van slap naar sterk');
+  assert.ok((await page.locator('.choices.scale .choice').first().innerText()).includes('Veel te slap'));
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const wide = await boxes();
+  assert.equal(new Set(wide.map(b => Math.round(b.y))).size, 1, 'breed: op één rij');
+  // U7: de tegel op de zak zegt "branddatum onbekend" (was "branding onbekend", vlak onder de branding "Licht").
+  await page.goto(app.base + '#/zakken');
+  await page.click('.item:has-text("Schaalzak")');
+  await page.waitForSelector('.detail .numbers');
+  const tiles = await page.locator('.detail .numbers').innerText();
+  assert.match(tiles, /branddatum onbekend/i);
+  assert.doesNotMatch(tiles, /branding onbekend/i);
+  await page.close();
+});

@@ -48,3 +48,11 @@ ul.deltas li { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; a
 .beandetail .herotitle span { color: var(--text-2); }
 /* Donker: het etiket iets minder oplichten, zodat de hoogtelijnen rustig blijven. */
 .bagart.label { filter: brightness(1.18) saturate(1.05); }
+
+/* Verbeterronde 28 nov 2026, D4 en R10: de molengrafiek en "Klopte de verwachte eindtijd?" */
+.grindchart { margin: 14px 0; }
+.grindchart .band { fill: var(--accent); opacity: .16; }
+.grindchart .dot.latest { fill: var(--surface); stroke: var(--accent); stroke-width: 2.5; }
+.calib { margin: 14px 0; }
+.calib .sect-h { margin-top: 0; }
+.calib-big { font-size: var(--fs-m); margin: 4px 0 6px; }

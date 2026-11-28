@@ -66,3 +66,35 @@ test('proef: twee koppen met trialId, daarna pair.trial; de engine ziet de uitko
   assert.ok(next.ok);
   if (next.ok) assert.notEqual(next.advice.trial?.id, advice.trial.id);
 });
+
+// Verbeterronde 28 nov 2026, R11: "Zet gewoon dit recept" startte toch de voorgestelde proef (de kop kreeg de proef-id).
+test('een gewone kop hoort bij geen proef, ook als het advies er een voorstelt', async () => {
+  const engine = createEngine();
+  const store = await createStore(memoryStorage(), engine);
+  const r = validateForm(editForm(scanText(env, 'Notes: jasmine, rose\nProcess: Washed\nRoast: Light'), 'name', 'Gewoon'), env);
+  assert.ok(r.ok); if (!r.ok) return;
+  const bean = beanUpsert(env, null, r);
+  await store.append([bean]);
+  const form = { ...DEFAULT_FORM, beanId: bean.data.beanId };
+  let advice = null as ReturnType<typeof plan> | null;
+  for (let i = 0; i < 6 && !advice?.trial; i++) {
+    const out = planBrew(engine, store.snapshot().state, env, form);
+    assert.ok(out.ok); if (!out.ok) return;
+    advice = out.advice;
+    if (!advice.trial) await brewAndTaste(store, brewPlanEvent(env, advice, form));
+  }
+  assert.ok(advice?.trial);
+  if (!advice?.trial) return;
+  const plain = brewPlanEvent(env, advice, form);
+  assert.equal(plain.data.trialId, null);
+  assert.deepEqual(plain.data.recipe, advice.recipe);
+  await brewAndTaste(store, plain);
+  // De proef staat dus niet open: na nog een gewone kop stelt de engine hem gewoon opnieuw voor.
+  const again = planBrew(engine, store.snapshot().state, env, form);
+  assert.ok(again.ok); if (!again.ok) return;
+  if (!again.advice.trial) {
+    await brewAndTaste(store, brewPlanEvent(env, again.advice, form));
+    const third = planBrew(engine, store.snapshot().state, env, form);
+    assert.ok(third.ok && third.advice.trial, 'na de afkoelregel komt de proef terug');
+  }
+});

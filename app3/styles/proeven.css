@@ -41,6 +41,9 @@
 /* De hoofdknop vult de rest van de regel (review 17 nov, U1/D3): met de spacer ernaast werd hij zo smal dat "VOLGENDE" brak. */
 .proeven.rit .pactions .spacer { display: none; }
 .proeven.rit .pactions .btn.primary { flex: 1; }
+/* Vanaf de tweede stap staat er ook "Opslaan" (verbeterronde 28 nov, U8): drie knoppen op één regel, ook op een telefoon. */
+.proeven.rit .pactions { flex-wrap: nowrap; gap: 8px; }
+.proeven.rit .pactions .btn:not(.primary) { padding-inline: 16px; flex: none; }
 .proeven.rit .actions:not(.pactions) { justify-content: center; }
 .proeven.rit .choices { margin-top: 10px; }
 /* Opgeslagen: dezelfde groene ring met vinkje als aan het eind van de timer */
@@ -65,3 +68,19 @@
   .proeven.rit:not(.done) .pactions { margin-top: auto; }
 }
 .proeven.rit .peyebrow { letter-spacing: .14em; }
+
+/*
+ * Verbeterronde 28 nov 2026, D6: op een telefoon stonden de vijf sterktekeuzes krap naast elkaar (ongeveer 66 px breed, de
+ * tekst op twee regels) met daaronder een leeg scherm. Nu onder elkaar over de hele breedte: groter om te tikken en elke
+ * tekst op één regel. Van "veel te slap" bovenaan naar "veel te sterk" onderaan, zoals de schaal. Breder blijft het een rij.
+ */
+@media (max-width: 599px) {
+  .proeven .choices.scale { grid-template-columns: 1fr; gap: 8px; }
+  .proeven .choices.scale .choice { flex-direction: row; justify-content: center; min-height: 54px; padding: 10px 14px; font-size: var(--fs-m); }
+}
+/* Smaller dan 380 px passen drie knoppen niet naast elkaar: Volgende over de hele breedte bovenaan, Terug en Opslaan eronder. */
+@media (max-width: 379px) {
+  .proeven.rit .pactions { flex-wrap: wrap; }
+  .proeven.rit .pactions .btn.primary { flex: 1 1 100%; order: -1; }
+  .proeven.rit .pactions .btn:not(.primary) { flex: 1 1 0; }
+}

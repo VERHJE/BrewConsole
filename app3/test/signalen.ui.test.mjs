@@ -32,7 +32,7 @@ async function startBrew(page, prefs) {
   if (await page.locator('button:has-text("Zonder zak beginnen")').count()) await page.click('button:has-text("Zonder zak beginnen")');
   if (!(await page.locator('select[name=bean]').isVisible())) await page.click('.zsummary');
   await page.selectOption('select[name=bean]', { label: 'Signaalzak' });
-  await page.click('button:has-text("Start zetsel")');
+  await page.click('.startbar button');
   await page.waitForSelector('.timer .clock');
   await page.clock.install({ time: new Date('2026-11-07T12:00:00Z') });
   await page.click('button:has-text("Start")');

@@ -1906,3 +1906,43 @@ Besluit Jelle (28 nov): "Ja pas dit aan, neem de volgorde die het beste werkt". 
   | Chemex Hedrick, giet 4 en 5; Chemex Ox, grootte | Alleen de video's; geen tekstversie gevonden | Blijven open |
 
 - Alle 433 tests groen (engine 186, app 247).
+
+## Verbeterronde 28 nov: uitvoering (28 nov 2026)
+
+Besluit Jelle (28 nov): "ja begin ermee", in de volgorde van `docs/verbeterronde_28nov.md`. Gemeten op zijn eigen koppen (een back-up, alleen gebruikt in de werkmap van de sessie; niet in de repository).
+
+- **Opmerking Jelle over de niet-geproefde koppen:** die zijn meestal vergeten, of door afleiding niet gezet zoals bedoeld; het getal van 55 % geproefd zegt dus weinig over hoe omslachtig proeven is. U8 is daarom van H naar M gegaan, maar wel gedaan.
+  - Nagegaan of zulke koppen de molen verkeerde tijden leren: nee. Van de niet-geproefde koppen viel 12 van de 15 binnen de band (geproefd: 15 van de 20).
+  - Leren zonder de niet-geproefde koppen voorspelt de geproefde niet beter (16 tegen 15 van de 20; gemiddelde fout 39 tegen 37 s). Geen wijziging. Een zetsel dat echt mislukt, laat je met Stop wegvallen.
+- **R8, spreiding tussen zakken:** `GRIND_PRIORS.beanSd` van 0,12 naar 0,25.
+  - Eigen koppen: de zakken verschillen ongeveer ±23 %.
+  - Kop voor kop nagerekend: met 0,12 valt 66 % binnen de 80 %-band, met 0,25 77 % (0,2: 74 %; 0,3: 77 %).
+  - Meetopstelling met 200 herhalingen: "zakken verschillen veel" van 83 naar 86 % dicht bij het doel, nergens slechter. De tabel in `docs/engine3/13-tijd-en-molen.md` is bijgewerkt.
+  - De klik schuift iets vaker: bij zakken die veel verschillen 0,13 klik per kop (eis in de test: onder 0,15; de tekst in de documentatie zei nog "onder 0,1" en is aangepast).
+  - Het geschatte klikeffect hangt van deze aanname af: −10,4 % per klik met 0,12, −11,8 % met 0,25. Allebei dicht bij de natuurkundige aanname van −11 %.
+  - Test in `grind.test.ts`: een nieuwe zak krijgt een duidelijk bredere band dan een bekende.
+- **R11, een proef die voorgoed openstond. De oorzaak was een fout:**
+  - `brewPlanEvent` (`core/brew.ts`) gaf elk zetsel de id van de voorgestelde proef mee, ook als je "Zet gewoon dit recept" koos. Wie de proef oversloeg, startte hem dus toch.
+  - Twee wijzigingen: een gewone kop hoort nu bij geen proef, en een open proef vervalt zodra er daarna een gewone kop van dezelfde zak is gezet. Dat vangt ook een paar op waarvan de tweede kop nooit kwam.
+  - Een nieuwe proef krijgt het eerste nummer dat nog niet gebruikt is, zodat koppen van een vervallen proef niet met de nieuwe gepaard worden.
+  - Op Jelles gegevens: de proef die sinds kop 11 van een zak openstond, is vervallen, en voor die zak stelt de engine weer een proef voor.
+  - Tests in `technique.test.ts` en `trials.test.ts`.
+  - Gevolg voor de tests: het voorbeeldlogboek kreeg door dezelfde fout nooit een proefvoorstel en krijgt dat nu wel; de startknop heet dan "Zet gewoon dit recept". De schermtests klikken daarom op de startknop zelf (`.startbar button`), niet op de tekst "Start zetsel".
+- **U8, sneller proeven:** vanaf de tweede stap staat er "Opslaan" naast "Volgende". Wat je overslaat, blijft leeg; klopt er iets niet bij de metingen, dan gaat de app eerst naar die stap.
+  - Vanaf 380 px staan Terug, Opslaan en Volgende op één regel; smaller staat Volgende over de hele breedte bovenaan.
+  - Test in `proeven.ui.test.mjs`; `achteraf.ui.test.mjs` zocht de laatste stap aan de knop Opslaan en zoekt nu naar het verdwijnen van Volgende.
+- **R10 en D4, molenscherm:**
+  - Een grafiek van klik tegen doorlooptijd: de punten zijn de koppen met de meest gebruikte techniek. De lijn en de band komen uit het model, voor een willekeurige zak (dus met de spreiding tussen zakken erin).
+  - Daaronder "Klopte de verwachte eindtijd?": hoeveel van de laatste 20 koppen binnen de band eindigden. Alleen koppen met een gemeten einde (een tik) en een band van Engine 3; vanaf 5 koppen.
+  - De oordelen ("minder dan verwacht" onder 65 %, "ruim" boven 95 % bij minstens 10 koppen) zijn gekozen grenzen, geen metingen.
+  - Op Jelles gegevens: 8 van de laatste 14. Die banden komen nog van vóór R8, dus het getal verandert pas met nieuwe koppen.
+  - Code in `core/voorspelling.ts` en `ui/GrindChart.tsx`; tests in `voorspelling.test.ts` en `voorspelling.ui.test.mjs` (met axe).
+- **D5, verwacht tegen werkelijk:**
+  - Na het zetten staat onder de tijd "verwacht 3:20–3:44 · 2 s eerder", binnen de band in het groen van "Klaar".
+  - Bij de kop staat "Verwacht … · …" onder de tegels.
+  - Tijdens het zetten staat er "verwacht 3:28" in plaats van "±3:28".
+  - Op Jelles koppen was de echte eindtijd bij alle 16 gelijk aan "laatste giet volgens plan + doorloop" (wat de engine voorspelt); de app gebruikt de eindtijd die je ziet.
+- **D3:** op de telefoon een strook achter de zwevende knop ("Start zetsel", "Zet deze zak"): de tekst verdwijnt er geleidelijk onder, zoals bij Proeven.
+- **D6:** de vijf sterktekeuzes op een telefoon (onder 600 px) onder elkaar over de hele breedte, elk op één regel; breder blijft het een rij.
+- **U7:** de tegel op de zak zegt "branddatum onbekend" (was "branding onbekend", vlak onder "Licht").
+- Alle 443 tests groen (engine 188, app 255).

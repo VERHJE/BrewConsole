@@ -26,7 +26,7 @@ test('timer voor de start: geen ring met "start", wel één startknop', async ()
   const page = await app.browser.newPage({ viewport: { width: 390, height: 844 } });
   await importLog(page, app.base, json);
   await page.goto(app.base + '#/zetten');
-  await page.click('button:has-text("Start zetsel")');
+  await page.click('.startbar button');
   await page.waitForSelector('.timer.ready');
   assert.equal(await page.locator('.ring').count(), 0);
   assert.equal(await page.locator('button:text-is("Start")').count(), 1);

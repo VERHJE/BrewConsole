@@ -32,7 +32,7 @@ test('hele stroom: zak → advies → timer → klaar; herladen midden in het ze
   await page.waitForSelector('.item:has-text("Teststroom")');
   await page.goto(app.base + '#/zetten');
   await page.selectOption('select[name=bean]', { label: 'Teststroom' });
-  await page.click('button:has-text("Start zetsel")');
+  await page.click('.startbar button');
   await page.waitForSelector('.timer .clock');
   assert.match(await page.locator('.clock').innerText(), /^0:00/);
   assert.equal(await page.locator('nav.tabbar').count(), 0, 'tabbalk is weg tijdens het zetsel');

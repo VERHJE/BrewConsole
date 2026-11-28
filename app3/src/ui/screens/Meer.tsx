@@ -17,6 +17,8 @@ import { nl1 } from '../../core/brew.ts';
 import { Gegevens } from './Gegevens.tsx';
 import { Sync } from './Sync.tsx';
 import { Voorkeuren, Water, ZeroCheck } from './Instellingen.tsx';
+import { endCalibration, grindChart } from '../../core/voorspelling.ts';
+import { GrindChart } from '../GrindChart.tsx';
 
 const pct = (n: number | null): string => (n === null ? '–' : `${Math.round(n * 100)} %`);
 /** Korte pillen: de volledige zin (STATUS_TEXT) is te lang voor een label. */
@@ -102,9 +104,36 @@ function NoteBar({ yes, bit, no }: { yes: number; bit: number; no: number }): JS
   );
 }
 
+/**
+ * Verbeterronde 28 nov 2026, R10: hoe vaak eindigde een kop binnen de verwachte band? De band is een 80 %-band, dus ongeveer
+ * 8 van de 10 horen erin te vallen. Gemeten op Jelles eigen koppen was dat 7 van 16: de engine was te zeker (zie R8).
+ */
+function Calibration(): JSX.Element {
+  const { state } = useSnapshot();
+  const cal = endCalibration(state);
+  const MIN = 5;
+  if (!cal || cal.n < MIN) {
+    return (<div class="card calib"><h2 class="sect-h">Klopte de verwachte eindtijd?</h2>
+      <p class="muted">Nog te weinig koppen met een gemeten einde ({cal?.n ?? 0}). Vanaf {MIN} staat hier hoe vaak de voorspelling klopte.</p></div>);
+  }
+  const share = cal.inside / cal.n;
+  const verdict = share < 0.65 ? 'Dat is minder dan verwacht: de engine is nog te zeker van zijn zaak.'
+    : share > 0.95 && cal.n >= 10 ? 'Dat is meer dan verwacht: de band is ruim genomen.'
+      : 'Dat klopt ongeveer met wat je mag verwachten.';
+  const off = cal.meanOffMidSec;
+  return (
+    <div class="card calib">
+      <h2 class="sect-h">Klopte de verwachte eindtijd?</h2>
+      <p class="calib-big"><b>{cal.inside} van de laatste {cal.n}</b> koppen eindigden binnen de verwachte band.</p>
+      <p class="muted">De band is zo gekozen dat ongeveer 8 van de 10 koppen erin vallen. {verdict} {off === 0 ? 'Gemiddeld precies op het midden.' : `Gemiddeld ${Math.abs(off)} s ${off > 0 ? 'later' : 'eerder'} dan het midden.`}</p>
+    </div>
+  );
+}
+
 function Molen(): JSX.Element {
   const { state } = useSnapshot();
   const g = grindView(state);
+  const chart = grindChart(state);
   return (
     <section>
       <div class="head"><Back /><h1>Molen</h1></div>
@@ -114,6 +143,8 @@ function Molen(): JSX.Element {
         <div class="num"><b>{g.observations}</b><small>bruikbare metingen</small></div>
       </div>
       <p class="sourceline"><span class={g.learned ? 'tag ok' : 'tag'}>{g.learned ? 'Uit jouw metingen' : 'Startwaarde'}</span> {g.learned ? 'De waarde komt uit je eigen koppen.' : 'Nog niet uit jouw metingen.'}</p>
+      {chart && <GrindChart data={chart} />}
+      <Calibration />
       <ZeroCheck />
       {!g.learned && <p class="banner">Tik bij elke giet op “Doorgelopen” en zet een paar koppen met 3 klikken verschil; dan leert de molen jouw waarde.</p>}
     </section>

@@ -39,7 +39,7 @@ test('niet afgerond: toch afronden met een eigen tijd, dan proeven; "klaar na" t
   await newBean(page, 'Vergeten zak');
   await page.goto(app.base + '#/zetten');
   await page.selectOption('select[name=bean]', { label: 'Vergeten zak' });
-  await page.click('button:has-text("Start zetsel")');
+  await page.click('.startbar button');
   await page.waitForSelector('.timer .clock');
   const id = decodeURIComponent(page.url().split('#/timer/')[1]);
   await page.clock.fastForward('13:00:00'); // langer dan 12 uur open
@@ -65,15 +65,15 @@ test('filter achteraf: in "Wat heb je echt gebruikt?" een ander filter kiezen; h
   const page = await app.browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await brewToEnd(page, app.base, 'Filterzak');
-  // door naar de laatste stap ("Wat heb je echt gebruikt?"), die heeft Opslaan in plaats van Volgende
-  for (let i = 0; i < 8 && !(await page.locator('.pactions button:has-text("Opslaan")').count()); i++) {
+  // door naar de laatste stap ("Wat heb je echt gebruikt?"): daar staat geen Volgende meer (Opslaan staat er sinds U8 al vanaf stap 2)
+  for (let i = 0; i < 8 && (await page.locator('.pactions button:has-text("Volgende")').count()); i++) {
     await page.click('.pactions button:has-text("Volgende")');
     await page.waitForTimeout(100);
   }
   await page.waitForSelector('select[name=filter]');
   assert.equal(await page.inputValue('select[name=filter]'), '', 'niets gekozen bij het zetten');
   await page.selectOption('select[name=filter]', 'cafec_th3');
-  await page.click('button:has-text("Opslaan")');
+  await page.click('.pactions button.primary:has-text("Opslaan")');
   await page.waitForSelector('h1:has-text("Opgeslagen")');
   await page.goto(app.base + '#/logboek');
   await page.click('.logrow >> nth=0');

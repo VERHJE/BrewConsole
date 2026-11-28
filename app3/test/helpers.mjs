@@ -59,7 +59,7 @@ export async function brewToEnd(page, base, beanName) {
   await page.waitForSelector(`.item:has-text("${beanName}")`);
   await page.goto(base + '#/zetten');
   await page.selectOption('select[name=bean]', { label: beanName });
-  await page.click('button:has-text("Start zetsel")');
+  await page.click('.startbar button');
   await page.waitForSelector('.timer .clock');
   await page.clock.install({ time: new Date('2026-11-05T12:00:00Z') });
   await page.click('button:has-text("Start")');

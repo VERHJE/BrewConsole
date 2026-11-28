@@ -43,7 +43,7 @@ for (const scheme of SCHEMES) {
     assert.deepEqual(await axe(page), []);
 
     // timer: eerst de voorbereiding en het schema met aanwijzing, dan per giet wat er nu en daarna moet
-    await page.click('button:has-text("Start zetsel")');
+    await page.click('.startbar button');
     await page.waitForSelector('.timer.ready');
     assert.match(await text(page, '.stepprep'), /Voor je begint[\s\S]*Spoel het filter/);
     assert.deepEqual(await page.locator('.timer ol.steps li small').allInnerTexts(), ['swirl', 'roeren']);

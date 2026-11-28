@@ -54,3 +54,15 @@
 .timer.ready { min-height: calc(100dvh - 40px - env(safe-area-inset-top)); }
 dialog.guide { max-height: calc(100dvh - 48px - env(safe-area-inset-top)); }
 @media (max-width: 719px) { dialog.guide { max-height: calc(88dvh - env(safe-area-inset-top)); } }
+
+/*
+ * Verbeterronde 28 nov 2026, D3: op de telefoon piepte tekst boven en onder de zwevende knop uit ("Start zetsel" in de
+ * receptkaart, "Zet deze zak" op de zak). Een strook achter de knop laat de tekst er geleidelijk onder verdwijnen, zoals
+ * bij de knoppen van Proeven. In de receptkaart in de kleur van de kaart, daarbuiten in de donkere onderkant van de pagina.
+ */
+@media (max-width: 899px) {
+  .startbar { isolation: isolate; }
+  .startbar::before { content: ""; position: absolute; z-index: -1; inset: -26px -6px -10px; pointer-events: none;
+    background: linear-gradient(180deg, rgb(14 23 18 / 0), #0e1712 26px); }
+  .recipe .startbar::before { inset: -26px 0 -14px; background: linear-gradient(180deg, rgb(27 43 35 / 0), var(--surface) 26px); }
+}

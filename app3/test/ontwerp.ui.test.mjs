@@ -43,7 +43,7 @@ for (const scheme of SCHEMES) {
     await page.goto(app.base + '#/zetten');
     const sum = page.locator('.zsummary');
     if (await sum.count() && await sum.isVisible() && (await sum.getAttribute('aria-expanded')) === 'false') await sum.click();
-    await page.click('button:has-text("Start zetsel")');
+    await page.click('.startbar button');
     await page.waitForSelector('.timer.ready');
     await page.clock.install({ time: new Date('2026-11-09T12:00:00Z') });
     await page.click('button:has-text("Start")');
@@ -113,7 +113,7 @@ test('ontwerp: een afgerond zetsel toont bij elke giet een vinkje', async () => 
   await page.waitForSelector('.recipe .numbers');
   const sum = page.locator('.zsummary');
   if (await sum.count() && await sum.isVisible() && (await sum.getAttribute('aria-expanded')) === 'false') await sum.click();
-  await page.click('button:has-text("Start zetsel")');
+  await page.click('.startbar button');
   await page.waitForSelector('.timer.ready');
   await page.clock.install({ time: new Date('2026-11-09T12:00:00Z') });
   await page.click('button:has-text("Start")');
@@ -143,7 +143,7 @@ test('iPad-meldingen: vinkjes onder Meer opties zijn klein met tekst ernaast; ti
   await page.click('button.chip:has-text("Chemex")');
   await page.selectOption('select[name=goal]', 'bright');
   assert.match(await page.locator('.goalnote').innerText(), /verandert het doel het recept niet/);
-  await page.click('button:has-text("Start zetsel")');
+  await page.click('.startbar button');
   await page.waitForSelector('.timer.ready');
   await page.click('button:has-text("Annuleren, terug naar Zetten")');
   await page.waitForSelector('select[name=bean]');

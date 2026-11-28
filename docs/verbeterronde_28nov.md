@@ -2,7 +2,9 @@
 
 Vraag van Jelle (28 nov): kunnen de recepten of de molen beter werken, zijn er visuele punten om uit te werken, en valt er in de UI of UX nog iets te halen?
 
-Op de branch na R7 (`2e40831`). Er is niets aan de app veranderd. Elke bevinding heeft bewijs: een meting, een bestand of een schermafbeelding (telefoon 390 × 844 en breed scherm 1280 × 860, met het voorbeeldlogboek van 8 koppen). De nummers gaan verder waar de review van 28 november ophield. Prioriteit: **H** = nu doen, **M** = volgende ronde, **L** = onderhoud.
+**Stand 28 nov:** R8, R10, R11, U8, D3, D4, D5, D6 en U7 zijn uitgevoerd (zie `bouwbesluiten_v4.md`, "Verbeterronde 28 nov: uitvoering"). U8 ging op aanwijzing van Jelle van H naar M: niet-geproefde koppen zijn meestal vergeten of door afleiding niet gezet zoals bedoeld. R11 bleek een fout: "Zet gewoon dit recept" startte toch de voorgestelde proef.
+
+Op de branch na R7 (`2e40831`). Bij het schrijven van dit rapport was er niets aan de app veranderd. Elke bevinding heeft bewijs: een meting, een bestand of een schermafbeelding (telefoon 390 × 844 en breed scherm 1280 × 860, met het voorbeeldlogboek van 8 koppen). De nummers gaan verder waar de review van 28 november ophield. Prioriteit: **H** = nu doen, **M** = volgende ronde, **L** = onderhoud.
 
 ## 0. Op Jelles eigen koppen
 

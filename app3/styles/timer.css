@@ -100,3 +100,7 @@
 @media (min-width: 900px) and (min-height: 600px) { .timer.rit.ready .tctl { position: static; background: none; padding: 0; } }
 /* Liggende telefoon: de ring is lager, en Start blijft ook hier vast onderin. */
 @media (orientation: landscape) and (max-height: 560px) { .timer.rit.ready .tctl { padding: 10px 0 calc(6px + env(safe-area-inset-bottom)); } .timer.rit .ring, .timer.rit .readydial { width: 140px; height: 140px; } .timer.rit .ringnum { font-size: 2.4rem; } }
+
+/* Verbeterronde 28 nov 2026, D5: na het zetten de verwachting naast de echte tijd; binnen de band in het groen van "Klaar". */
+.timer .endcheck { text-align: center; margin: 2px 0 0; font-size: var(--fs-s); color: var(--text-2); }
+.timer .endcheck.in { color: var(--ok); }

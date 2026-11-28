@@ -70,7 +70,7 @@ for (const scheme of SCHEMES) {
     await page.click('button.chip:has-text("1 kop")');
     await page.waitForSelector('h2:has-text("Chemex Howell")');
     await page.clock.install({ time: new Date('2026-11-09T12:00:00Z') });
-    await page.click('button:has-text("Start zetsel")');
+    await page.click('.startbar button');
     await page.waitForSelector('.timer.ready');
     await page.click('button:has-text("Start")');
     await page.waitForSelector('.pprog');
