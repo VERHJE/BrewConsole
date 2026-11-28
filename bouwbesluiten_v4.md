@@ -1873,3 +1873,36 @@ Besluiten Jelle: R1 de V60-grens naar 32,5 g; C5 de AI-herkenning weghalen; O1 e
   - **Correctie op mijn eigen onderbouwing.** Bij R1 en bij de vraag aan Jelle schreef ik "de grootste enkele giet in de V60 02-bronnen is 240 g (Hoffmann)". Dat klopt niet. Wendelboe giet in zijn eigen recept 300 g in één keer (200 → 500 g), maar over 2 tot 2,5 minuut. 240 g is de grootste giet die een bron níet over minuten uitsmeert. Daarom mag een techniek altijd zo veel gieten als haar eigen bron. Gevolg, doorgerekend tot 420 g: alleen Hedrick One and Done krijgt de waarschuwing, vanaf een kop van 350 g. Wendelboe en de standaardkeuze nooit. Test in `cuplimits.test.ts`.
   - Waarom een waarschuwing en geen grens: of 289 g in de V60 02 over de rand gaat, is niet gemeten. Winkels noemen voor de V60 02 ongeveer 480 ml, maar dat is niet per giet.
 - **C1, formatter:** niet doen. Een formatter zou bijna elk bestand opnieuw opmaken, met veel verandering in de geschiedenis voor weinig winst. Lange regels breek ik op waar ik toch iets aanpas.
+
+## Review 28 nov: uitvoering (28 nov 2026)
+
+Besluit Jelle (28 nov): "Ja pas dit aan, neem de volgorde die het beste werkt". Dus alles uit `docs/review_28nov.md`, met de CI-wijzigingen O5 en O6. R3 (filtereffect) blijft liggen tot er gegevens zijn.
+
+- **R4, foute melding over de eindtijd:** "Het einde bij deze hoeveelheid is nog niet uit eigen zetsels geleerd" (`END_NOT_LEARNED_NOTE` in `recipe.ts`) verdwijnt als de engine de eindband uit eigen koppen haalt (`gp.nTechnique > 0` in `engine.ts`). Het advies zegt nu ook waar de eindtijd vandaan komt: `uncertainty.endFrom` is `'own'`, `'source'` of `null`. Dat veld is optioneel; het contract is `e3-contract-1.6`. Test in `cuplimits.test.ts`.
+- **R5, twee eindtijden:** anders dan voorgesteld. Er komt geen vergelijking met getallen ("de bron haalt de V60 eraf op 3:30; jouw koppen lopen tot 3:41"). Er komt één zin onder "Na de laatste giet": "Tijden in deze aanwijzingen komen uit de bron; de verwachte eindtijd bovenaan komt uit jouw eigen koppen." (`finishSourceNote` in `core/gieten.ts`.) De aanwijzingen zijn vrije tekst uit de bron; de zin rekent daarom niet met een tijd uit die tekst. Hij verschijnt alleen als de eindtijd uit eigen koppen komt én er een tijd in de aanwijzingen staat.
+- **U5, smaakprofiel:** een indeling (smaakgroep, proces, branding) staat er alleen als er iets te vergelijken is: een betrouwbare groep met minder koppen dan het totaal (`comparableGroups` in `core/insights.ts`). Anders staat er één zin.
+- **U6, water:** "Velden leegmaken" is een losse knop onder de waterbedrijven (was de chip "Wissen" ertussen).
+- **C6, pakketten:** axe-core 4.14.1, fast-check 4.11.0, wrangler 4.169.0 (proefbouw van de Worker: 6,28 KiB). Playwright blijft 1.62.
+  - **Correctie op de review.** Daar stond dat de nieuwe axe niets vindt. In de testreeks vond axe 4.14.1 wel iets: de kwartsterknoppen hadden een naam ("een kwart ster hoger") zonder hun zichtbare tekst "+¼" (regel `label-content-name-mismatch`, WCAG 2.5.3). De meting in de review dekte die knoppen niet; `kwartsterren.ui.test.mjs` opent ze wel. De naam is nu "+¼, een kwart ster hoger": de zichtbare tekst plus tekst voor schermlezers.
+- **O4, de juiste zip op de site:** `npm run zip` bouwt in een lege tijdelijke map en maakt `brewconsole-<versie>.zip`. De versie is de eerste 7 tekens van de hash in `sw.js`, dezelfde die Over toont. `npm run live:check` haalt `sw.js` van de site, bouwt deze code en zegt of de versies gelijk zijn. Tests in `uitrol.test.mjs`.
+- **O5 en O6, CI:**
+  - `actions/checkout` en `actions/setup-node` staan op `@v5`. Die draaien op Node 24, waardoor de waarschuwing over Node 20 weg is.
+  - De WebKit-job draait in de container `mcr.microsoft.com/playwright:v1.62.1-noble` en installeert niets meer met apt.
+  - `uitrol.test.mjs` bewaakt dat de containerversie gelijk is aan de geïnstalleerde Playwright, en dat er geen `@v4` meer in staat.
+  - Eerste run, `c66164f`: allebei groen, de WebKit-job in 1 min 10 s.
+  - **Correctie:** in het gesprek schreef ik "eerder ruim 5 min". Dat klopt niet: de groene WebKit-jobs van 18 nov duurden ongeveer 1 min 20 s. De winst is dus niet de snelheid. De winst is dat de pakketserver van Ubuntu niet meer nodig is: op 18 nov brak een run daarop af, nog voordat er een test draaide.
+  - Of de job een vereiste check wordt, staat in de instellingen van GitHub (branch protection). Dat kan alleen Jelle doen.
+- **R6:** `npm run e3:eval` draait nu ook `grind-sim.ts` en `technique-sim.ts`. De correctie op mijn bevinding staat in de review zelf.
+- **R7, bronnenonderzoek (28 nov 2026).** Alleen gegevens veranderd waar de bron dat zegt; wat niet in een bron staat, blijft een plaatshouder of aanname en komt als melding bij het recept. Test in `data.test.ts`.
+
+  | Recept | Wat de bron zegt | Gevolg |
+  |---|---|---|
+  | Gagné, laatste giet ([Coffee ad Astra](https://coffeeadastra.com/2018/11/30/brewing-better-coffee/)) | "When the water height approaches that of the coffee bed, start pouring again, until you hit 352 g". De eerste hoofdgiet begint wel op een tijd: "Wait until the timer reads 30 seconds" | De bron geeft bewust geen tijd. De app wachtte al op het bed; 60 s blijft alleen een richttijd en de melding zegt dat nu |
+  | Wendelboe, temperatuur ([timwendelboe.no](https://timwendelboe.no/pages/how-to-brew-pourover-and-filter-coffee)) | Geen temperatuur. "Hot water" staat alleen bij het spoelen van het filter | 96 °C blijft een aanname. Een eigen proef 96 tegen 100 °C kan het beslissen |
+  | April, temperatuur ([Honest Coffee Guide](https://honestcoffeeguide.com/brew-recipes/april-coffee-roasters/)) | 92 °C, voor "April Coffee Roasters go-to recipe for the V60 in 2018". De [site van April](https://aprilcoffeeroasters.com/coffee-inf-recipes) heeft geen algemene gids meer, alleen recepten per koffie, "based on what we serve in our Store" | Bron met webadres toegevoegd; de temperatuur blijft tweedehands (klasse C) |
+  | April, gietmomenten (zelfde gids) | Na de bloem 25 s wachten, daarna elke 50 g "until the top of the coffee bed runs dry" | Nieuw verschil met de vaste tijden (elke 30 s) uit de eerder gelezen gids zonder webadres. Niet aangepast; staat in `open` |
+  | Chemex Verve, giet 3 en 4 ([vervecoffee.com, 17 sep 2020](https://www.vervecoffee.com/blogs/the-verve-blog/how-to-brew-at-home-chemex)) | Giet 2 "When the timer reaches 40 seconds"; giet 3 en 4 "When the water is at the coffee grounds"; klaar rond 3:30 tot 4:00; water 205 °F | Giet 3 en 4 wachten nu op het bed (de `*` in het gietschema en de klok wacht op de tik). 1:25 en 2:10 zijn een richttijd. De temperatuur staat nu als 205 °F (96 °C) in de bron |
+  | Chemex Barefoot, tweede giet ([Prima Coffee, 28 jan 2018](https://prima-coffee.com/learn/article/brewing-guides/comparing-chemex-recipes/33027)) | "about 75g of water for a 30-50 second pre-infusion"; houd het niveau "about ½ inch from the top of the brewer" | 0:40 blijft het midden van 30 tot 50 s. De tip over het niveau is toegevoegd. Blue Bottle en Onyx gebruiken dezelfde Prima-bron, die nu ook een webadres heeft |
+  | Chemex Hedrick, giet 4 en 5; Chemex Ox, grootte | Alleen de video's; geen tekstversie gevonden | Blijven open |
+
+- Alle 433 tests groen (engine 186, app 247).

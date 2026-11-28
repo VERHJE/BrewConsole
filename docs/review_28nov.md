@@ -2,6 +2,8 @@
 
 Op `main` (`36305bb`, na PR #107), na de review van 17 november en alle stappen daaruit. De app is niet veranderd. Elke bevinding heeft bewijs: een bestand en regel, een meting of een schermafbeelding. De nummers gaan verder waar die van 17 november ophielden. Prioriteit: **H** = nu doen, **M** = volgende ronde, **L** = onderhoud.
 
+**Stand 28 nov:** alles uitgevoerd behalve R3 (zie `bouwbesluiten_v4.md`, "Review 28 nov: uitvoering"). Twee correcties op dit rapport: de nieuwe axe vond wél iets (de kwartsterknoppen, zie C6), en R6 hieronder.
+
 ## Wat goed is
 
 - **De engine leert dicht bij het optimum.** De meetopstelling (`npm run e3:eval`, 60 herhalingen per wereld, 8 zakken × 10 koppen) geeft dit beeld:
@@ -35,7 +37,7 @@ Op `main` (`36305bb`, na PR #107), na de review van 17 november en alle stappen 
 | O4 | H | De live site liep weer achter, nu door een verwisselde zip | 28 nov: live draait `0639371`, `main` is `5fe5c3d`. In het gesprek stonden meerdere bestanden die allemaal `brewconsole-dist.zip` heetten | De zip heet voortaan naar zijn versie (`brewconsole-5fe5c3d.zip`). Plus `npm run live:check`: vergelijkt de versie op de site met een verse build en zegt "gelijk" of "loopt achter" |
 | O5 | M | De CI gebruikt acties op een verouderde Node | Elke run waarschuwt: "Node.js 20 is deprecated … actions/checkout@v4, actions/setup-node@v4 … forced to run on Node.js 24" | Naar `@v5`. Dit verandert de CI en vraagt dus je akkoord |
 | O6 | M | De WebKit-job hangt af van de Ubuntu-pakketserver | 18 nov: een run brak na 20 minuten af tijdens het installeren van systeempakketten, nog voordat er een test draaide; bij herhaling was hij groen | Draaien in de container van Playwright (`mcr.microsoft.com/playwright:v1.62.1`), die alle pakketten al heeft: geen apt meer. Daarna kan de job een vereiste check worden (vervolg op O1). Vraagt je akkoord |
-| C6 | L | Een paar pakketten lopen achter | `npm outdated`: axe-core 4.10.3 → 4.14.1 (de nieuwe vindt niets, zie boven), fast-check 4.10.2 → 4.11.0, wrangler 4.158 → 4.169 | Die drie bijwerken. Playwright (1.62 → 1.65) bewust niet: de browser in deze werkomgeving hoort bij 1.62. Preact 11 (een nieuwe hoofdversie) is niet nodig |
+| C6 | L | Een paar pakketten lopen achter | `npm outdated`: axe-core 4.10.3 → 4.14.1 (*gecorrigeerd:* in de testreeks vond de nieuwe axe wel iets, op de kwartsterknoppen; die zaten niet in de meting hierboven), fast-check 4.10.2 → 4.11.0, wrangler 4.158 → 4.169 | Die drie bijwerken. Playwright (1.62 → 1.65) bewust niet: de browser in deze werkomgeving hoort bij 1.62. Preact 11 (een nieuwe hoofdversie) is niet nodig |
 
 ## 3. UI/UX
 
