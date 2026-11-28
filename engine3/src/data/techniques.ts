@@ -170,18 +170,18 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
         { atSec: 30, toG: 200, style: 'spiral', agitationAfter: 'rao_spin', waitForDrain: false, drainCue: null,
           tip: 'Rustig, in spiralen over het oppervlak, eerst op de donkere plekken. Stop rond 200 g of als het water de bovenkant van de V60 nadert.',
           after: 'Doe een Rao-spin als het water ongeveer tweederde van de hoogte van de V60 staat.' },
-        { atSec: 60, toG: 352, style: 'spiral', styleGiven: false, agitationAfter: 'rao_spin', waitForDrain: true, drainCue: 'tweede giet na de eerste (geen vaste tijd in de bron)',
+        { atSec: 60, toG: 352, style: 'spiral', styleGiven: false, agitationAfter: 'rao_spin', waitForDrain: true, drainCue: 'Gagné: giet weer als het water het bed nadert (geen tijd in de bron)',
           tip: 'Giet pas weer als het water het bed nadert, tot 352 g. Laat het bed niet droog vallen: dat koelt de koffie af.',
           after: 'Doe een laatste Rao-spin als het water weer laag genoeg is.' }
       ],
       prep: ['Spoel het filter goed met kokend water en gooi dat weg.', 'Schud de V60 zacht om het bed vlak te maken.', 'Maak met een vinger een klein, ondiep kuiltje in het midden.'],
       finish: ['Laat alles doorlopen (meestal tussen 2:30 en 3:30).', 'Swirl de koffie voor het drinken, want hij zakt weg.'],
       endSec: { lo: 150, hi: 210 },
-      notes: ['Gecontroleerd tegen Coffee ad Astra (9 nov 2026): beschrijft de spiralen alleen voor de eerste hoofdgiet; de Rao-spins staan bij de bloem, bij tweederde hoogte en aan het eind.', 'Plastic V60, kuiltje (trench) maken.', '1:16, bij minder ontwikkelde branding 1:16,5–1:18.', 'Doel ~1,25 % TDS bij ~20 % EY.', 'Het moment van de laatste giet (60 s) is een aanname van dit bestand: de bron noemt alleen "tot ~200 g" en dan "tot 352 g".']
+      notes: ['Gecontroleerd tegen Coffee ad Astra (9 nov 2026): beschrijft de spiralen alleen voor de eerste hoofdgiet; de Rao-spins staan bij de bloem, bij tweederde hoogte en aan het eind.', 'Plastic V60, kuiltje (trench) maken.', '1:16, bij minder ontwikkelde branding 1:16,5–1:18.', 'Doel ~1,25 % TDS bij ~20 % EY.', 'Opnieuw gelezen 28 nov 2026: de eerste hoofdgiet begint "when the timer reads 30 seconds", de laatste "when the water height approaches that of the coffee bed", zonder tijd. 60 s is een richttijd van dit bestand; de klok wacht op je tik.']
     },
     scaling: 'Bron: verhouding aanpassen aan de branding; geen hoeveelheidsregel.',
     role: 'Lichte, dichte koffies die zuur of hol smaken.',
-    open: ['De tijd van de laatste giet staat niet in de bron (60 s is een plaatshouder; markeren als aanname).']
+    open: ['Plaatshouder: de laatste giet begin je als het water het bed nadert (bron); 60 s is alleen een richttijd.']
   },
   {
     id: 'wendelboe',
@@ -192,7 +192,7 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
     axes: { agitation: 'medium', structure: 'continuous', extraction: 'normal' },
     reference: {
       doseG: 32.5, waterG: 500,
-      tempC: 96, tempNote: "Eigen gids zegt alleen 'hot water'. 96 °C is een aanname (klasse C): zijn café zet de AeroPress met 96 °C uit de boiler, en recepten-sites die deze gids overnemen geven 96 °C. Bij donkere branding de Philocoffea-regel (88/83 °C) als terugval.",
+      tempC: 96, tempNote: "Eigen gids noemt geen temperatuur, alleen 'hot water' bij het spoelen van het filter (opnieuw gelezen 28 nov 2026). 96 °C is een aanname (klasse C): zijn café zet de AeroPress met 96 °C uit de boiler, en recepten-sites die deze gids overnemen geven 96 °C. Bij donkere branding de Philocoffea-regel (88/83 °C) als terugval.",
       grind: 'filtermaling; kleinere hoeveelheden fijner',
       pours: [
         { atSec: 0, toG: 60, style: 'spiral', styleGiven: false, agitationAfter: 'stir', waitForDrain: false, drainCue: null,
@@ -217,11 +217,11 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
     name: 'April (zes pulsen)',
     author: 'April Coffee Roasters (Patrik Rolf)',
     sourceClass: 'A',
-    sources: [{ title: 'April Coffee, eigen brew guide (eerder gelezen)', url: null, readPrimary: true }],
+    sources: [{ title: 'April Coffee, eigen brew guide (eerder gelezen)', url: null, readPrimary: true }, { title: 'Honest Coffee Guide, April Coffee Roasters V60 Recipe ("go-to recipe for the V60 in 2018")', url: 'https://honestcoffeeguide.com/brew-recipes/april-coffee-roasters/', readPrimary: true }],
     axes: { agitation: 'high', structure: 'equal_pulses', extraction: 'normal' },
     reference: {
       doseG: 20, waterG: 300,
-      tempC: 92, tempNote: '92 °C komt uit een gids uit 2018 (tweedehands, klasse C)',
+      tempC: 92, tempNote: '92 °C komt uit Honest Coffee Guide, over het recept van April uit 2018 (tweedehands, klasse C). De site van April heeft geen algemene gids meer, alleen recepten per koffie (28 nov 2026).',
       grind: null,
       pours: [
         { atSec: 0, toG: 50, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null },
@@ -232,11 +232,11 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
         { atSec: 160, toG: 300, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null }
       ],
       endSec: { lo: 200, hi: 210 },
-      notes: ['Zes gieten van 50 g.', 'Niet opnieuw gecontroleerd op 9 nov 2026: de bron heeft geen webadres (eerder gelezen brew guide); de app toont daarom alleen wat al in het recept stond.']
+      notes: ['Zes gieten van 50 g.', 'Niet opnieuw gecontroleerd op 9 nov 2026: de bron heeft geen webadres (eerder gelezen brew guide); de app toont daarom alleen wat al in het recept stond.', 'Honest Coffee Guide (gelezen 28 nov 2026): zes keer 50 g, "concentrically, aggressively and fast"; na de bloem 25 s wachten, daarna elke keer "until the top of the coffee bed runs dry"; klaar tussen 3:20 en 3:30. De vaste tijden hier (elke 30 s) zijn niet aangepast.']
     },
     scaling: 'Niet in de bron.',
     role: 'Volle kop, body, chocolade en karamel.',
-    open: ['Temperatuur alleen uit een tweedehands bron.']
+    open: ['Temperatuur alleen uit een tweedehands bron.', 'Gietmomenten: Honest Coffee Guide wacht tussen de gieten tot de bovenkant van het bed droog valt; de vaste tijden hier komen uit een gids zonder webadres.']
   },
   {
     id: 'hedrick_one_and_done',

@@ -72,7 +72,7 @@ test('timer: ring met aftelling, "Hierna", wachten op doorlopen; geen axe-overtr
     await page.goto(app.base + '#/zetten');
     await page.selectOption('select[name=bean]', { label: SEED_BEAN });
     await page.selectOption('select[name=technique]', 'kasuya_46').catch(() => {});
-    await page.click('button:has-text("Start zetsel")');
+    await page.click('.startbar button');
     await page.waitForSelector('.stepcard');
     assert.match(await page.locator('.stepname').innerText(), /Klaar om te starten/);
     await page.clock.install({ time: new Date('2026-11-06T09:00:00Z') });

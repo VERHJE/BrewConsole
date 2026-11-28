@@ -41,27 +41,27 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
     author: 'Verve Coffee Roasters',
     sourceClass: 'A',
     methods: ['chemex'],
-    sources: [{ title: 'Verve Coffee Roasters, Chemex brew guide (per kop)', url: null, readPrimary: true }],
+    sources: [{ title: 'Verve Coffee Roasters, How To Brew At Home: Chemex (17 sep 2020)', url: 'https://www.vervecoffee.com/blogs/the-verve-blog/how-to-brew-at-home-chemex', readPrimary: true }],
     axes: { agitation: 'very_low', structure: 'equal_pulses', extraction: 'normal' },
     reference: {
       doseG: 15, waterG: 225,
-      tempC: 96, tempNote: 'Verve: ongeveer 96 °C (niet exact in de bron).',
+      tempC: 96, tempNote: 'Verve: 205 °F (96 °C).',
       grind: 'medium (bron); op jouw molen grover dan de V60',
       pours: [
         { atSec: 0, toG: 50, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Langzame cirkels, alle koffie nat maken.' },
         { atSec: 40, toG: 115, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Langzame cirkels.' },
-        { atSec: 85, toG: 175, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Langzame cirkels.' },
-        { atSec: 130, toG: 225, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Langzame cirkels.' }
+        { atSec: 85, toG: 175, style: 'circles', agitationAfter: 'none', waitForDrain: true, drainCue: 'Verve: als het water bij de koffie staat', tip: 'Langzame cirkels. Begin als het water bij de koffie staat.' },
+        { atSec: 130, toG: 225, style: 'circles', agitationAfter: 'none', waitForDrain: true, drainCue: 'idem', tip: 'Langzame cirkels. Begin als het water weer bij de koffie staat.' }
       ],
       prep: ['Spoel het filter en verwarm de kan voor; gooi het water weg.', 'De dikke kant (drie lagen) van het filter zit tegen de tuit.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Haal het filter eruit als het bed bijna droog is.'],
       endSec: { lo: 210, hi: 240 },
-      notes: ['Een recept per kop voor een kleine Chemex; in een 6-kops is het bed dun, dus het kan sneller doorlopen.', 'De bron noemt de tijden van de derde en vierde giet niet; 1:25 en 2:10 zijn een plaatshouder.']
+      notes: ['Een recept per kop voor een kleine Chemex; in een 6-kops is het bed dun, dus het kan sneller doorlopen.', 'Gecontroleerd tegen vervecoffee.com (28 nov 2026): de tweede giet begint op 40 s, de derde en vierde "when the water is at the coffee grounds", zonder tijd. 1:25 en 2:10 zijn een richttijd van dit bestand.', 'Klaar rond 3:30 tot 4:00 (bron).']
     },
     scaling: 'De bron geeft alleen 15/225.',
     role: 'Eén kop op de Chemex, rustig en zonder roeren.',
     taste: { portion: 'kleine kop (3-kops)', sourced: null, expect: 'Voor een kleinere Chemex; in de 6-kops is de laag dun.' },
-    open: ['Plaatshouder: de momenten van giet 3 en 4 (1:25 en 2:10) staan niet in de bron.']
+    open: ['Plaatshouder: giet 3 en 4 begin je als het water bij de koffie staat (bron); 1:25 en 2:10 zijn alleen een richttijd.']
   },
   {
     id: 'chemex_pull_pour',
@@ -95,7 +95,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
     author: 'Barefoot Coffee Roasters (via Prima Coffee)',
     sourceClass: 'B',
     methods: ['chemex'],
-    sources: [{ title: 'Prima Coffee, Comparing Chemex recipes (7 roasterrecepten, dezelfde boon en molen)', url: null, readPrimary: true }],
+    sources: [{ title: 'Prima Coffee, Comparing Chemex recipes (28 jan 2018; 7 roasterrecepten, dezelfde boon en molen)', url: 'https://prima-coffee.com/learn/article/brewing-guides/comparing-chemex-recipes/33027', readPrimary: true }],
     axes: { agitation: 'medium', structure: 'few_pours', extraction: 'normal' },
     reference: {
       doseG: 50, waterG: 750,
@@ -103,12 +103,12 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       grind: 'medium-grof',
       pours: [
         { atSec: 0, toG: 75, style: 'spiral', styleGiven: false, agitationAfter: 'swirl', waitForDrain: false, drainCue: null, tip: 'Bloem van 1,5 × de dosis.', after: 'Swirl de kan zodat alle koffie nat wordt. Laat bloemen 30 tot 50 seconden.' },
-        { atSec: 40, toG: 750, style: 'circles', agitationAfter: 'stir', waitForDrain: false, drainCue: null, tip: 'Eén felle giet in een cirkel; vermijd de rand van het filter.', after: 'Roer het bed bij de randen om koffie van de wand te halen.' }
+        { atSec: 40, toG: 750, style: 'circles', agitationAfter: 'stir', waitForDrain: false, drainCue: null, tip: 'Eén felle giet in een cirkel; vermijd de rand van het filter. Pas zo nodig de snelheid aan, zodat het water ongeveer een centimeter onder de bovenkant blijft.', after: 'Roer het bed bij de randen om koffie van de wand te halen.' }
       ],
       prep: ['Spoel het filter en verwarm de kan voor; gooi het water weg.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Laat het doorlopen; klaar rond 4:00.'],
       endSec: { lo: 225, hi: 255 },
-      notes: ['In de Prima-vergelijking het hoogste cijfer (10/10, één lichte washed boon, één proever): geen bewijs, wel een aanwijzing.', 'Het moment van de tweede giet is het midden van de bron (30 tot 50 s).']
+      notes: ['In de Prima-vergelijking het hoogste cijfer (10/10, één lichte washed boon, één proever): geen bewijs, wel een aanwijzing.', 'Gecontroleerd tegen prima-coffee.com (28 nov 2026): "about 75g of water for a 30-50 second pre-infusion"; de tweede giet op 0:40 is het midden daarvan.']
     },
     scaling: 'De bron geeft alleen 50/750.',
     role: 'Grotere portie (twee koppen tot een hele kan), weinig gietbeurten.',
@@ -148,7 +148,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
     author: 'Blue Bottle Coffee',
     sourceClass: 'A',
     methods: ['chemex'],
-    sources: [{ title: 'Blue Bottle Coffee, "How to brew Chemex pour over" (gecorrigeerd transcript van de video; aangeleverd door Jelle, 9 nov 2026)', url: null, readPrimary: true }, { title: 'Prima Coffee, Comparing Chemex recipes (eerdere bron)', url: null, readPrimary: true }],
+    sources: [{ title: 'Blue Bottle Coffee, "How to brew Chemex pour over" (gecorrigeerd transcript van de video; aangeleverd door Jelle, 9 nov 2026)', url: null, readPrimary: true }, { title: 'Prima Coffee, Comparing Chemex recipes (28 jan 2018, eerdere bron)', url: 'https://prima-coffee.com/learn/article/brewing-guides/comparing-chemex-recipes/33027', readPrimary: true }],
     axes: { agitation: 'low', structure: 'equal_pulses', extraction: 'normal' },
     reference: {
       doseG: 50, waterG: 700,
@@ -176,7 +176,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
     author: 'Onyx Coffee Lab',
     sourceClass: 'A',
     methods: ['chemex'],
-    sources: [{ title: 'Onyx Coffee Lab (Dylan Siemens), "How to brew with the Chemex" director\'s cut (transcript op basis van ondertitels, niet op audio gecontroleerd; aangeleverd door Jelle, 9 nov 2026)', url: null, readPrimary: true }, { title: 'Prima Coffee, Comparing Chemex recipes (eerdere bron)', url: null, readPrimary: true }],
+    sources: [{ title: 'Onyx Coffee Lab (Dylan Siemens), "How to brew with the Chemex" director\'s cut (transcript op basis van ondertitels, niet op audio gecontroleerd; aangeleverd door Jelle, 9 nov 2026)', url: null, readPrimary: true }, { title: 'Prima Coffee, Comparing Chemex recipes (28 jan 2018, eerdere bron)', url: 'https://prima-coffee.com/learn/article/brewing-guides/comparing-chemex-recipes/33027', readPrimary: true }],
     axes: { agitation: 'medium', structure: 'equal_pulses', extraction: 'high' },
     reference: {
       doseG: 55, waterG: 900,
@@ -222,7 +222,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       prep: ['Spoel het filter grondig (er zit veel papier, de smaak is merkbaar) en gooi het water weg; Hedrick raadt het gebleekte filter aan.', 'Leg een stokje (glas, eetstokje of dun) in de Chemex voor de luchtopening en zet de weegschaal op nul.', 'Doe de koffie in het filter en draai met een stokje een kuiltje in het bed, zodat het bed met weinig beweging nat wordt.', 'Optioneel (Hedrick): knip het filter bij naar twee en twee lagen, of dek de geul af met een stukje siliconen.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Het uitlopen duurt hier ongeveer 5 minuten; 4:30 is het snelste dat je verwacht, het kan oplopen tot 7 of 8 minuten en dat is goed. Pas bij 15 tot 20 minuten is er iets mis.'],
       endSec: { lo: 270, hi: 300 },
-      notes: ['Eigen bron van Hedrick (klasse A): 40 g op 650 g, de Chemex is voor grote doses. TDS 1,25 tot 1,5 en extractie 18,5 tot 20 %.', 'Hij mat dat de slurry-temperatuur in het glas snel daalt; de lange contacttijd is daarom geen probleem.', 'Wil je meer extractie: fijner malen, meer agitatie of een grotere ratio; hij noemt het een startrecept.', 'De momenten 2:00 en 3:00 zijn afgeleid uit "een minuut tussen elke giet daarna" en uit "klaar met gieten rond 3:10" (plaatshouder).']
+      notes: ['Eigen bron van Hedrick (klasse A): 40 g op 650 g, de Chemex is voor grote doses. TDS 1,25 tot 1,5 en extractie 18,5 tot 20 %.', 'Hij mat dat de slurry-temperatuur in het glas snel daalt; de lange contacttijd is daarom geen probleem.', 'Wil je meer extractie: fijner malen, meer agitatie of een grotere ratio; hij noemt het een startrecept.', 'De momenten 2:00 en 3:00 zijn afgeleid uit "een minuut tussen elke giet daarna" en uit "klaar met gieten rond 3:10" (plaatshouder).', 'Bronnenonderzoek 28 nov 2026: geen tekstversie van dit recept gevonden, alleen de video.']
     },
     scaling: 'De bron geeft alleen 40/650; hij zegt dat je het aantal gietbeurten en de nadruk kunt verschuiven.',
     role: 'Een grote portie met veel agitatie in het begin en een zachte laatste giet.',
@@ -249,7 +249,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       prep: ['Houd de drie lagen van het filter tegen de tuit, anders klapt het in de kan. Spoel het filter (houd het tijdens het spoelen een beetje vast) en gooi het water weg.', 'Vlak het bed en maak met je vinger een kuiltje in het midden, zodat er geen droge plek in het midden blijft.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Klaar uiterlijk 3:30. Zwenk de kan even en serveer.'],
       endSec: { lo: 210, hi: 210 },
-      notes: ['Bron van een kleine roaster in een tv-programma (klasse B): 22 g op 360 g (1:16,4), net onder de kook. De grootte van de Chemex wordt niet genoemd.', 'Tweede bron voor een kleine dosis naast Howell (25 tot 28 g op 390 g).']
+      notes: ['Bron van een kleine roaster in een tv-programma (klasse B): 22 g op 360 g (1:16,4), net onder de kook. De grootte van de Chemex wordt niet genoemd.', 'Tweede bron voor een kleine dosis naast Howell (25 tot 28 g op 390 g).', 'Bronnenonderzoek 28 nov 2026: geen tekstversie gevonden die de grootte van de Chemex noemt, alleen de video.']
     },
     scaling: 'De bron geeft alleen 22/360.',
     role: 'Eén kop in een Chemex, kalm en kort.',

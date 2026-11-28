@@ -42,6 +42,15 @@ export function prepLines(recipe: Recipe): readonly string[] { return referenceO
 /** Wat de bron zegt na de laatste giet (uitlopen, roeren voor het serveren, ...). */
 export function finishLines(recipe: Recipe): readonly string[] { return TECHNIQUE_BY_ID.get(recipe.technique as never)?.reference.finish ?? []; }
 
+/**
+ * Een tijd in de aanwijzingen na de laatste giet ("klaar rond 2:30", "haal de V60 eraf op 3:30") komt uit de bron. Komt de verwachte
+ * eindtijd uit eigen koppen, dan kunnen die twee verschillen; deze zin zegt waar elk vandaan komt (review 28 nov 2026, R5).
+ */
+export function finishSourceNote(finish: readonly string[], endFrom: 'own' | 'source' | null | undefined): string | null {
+  return endFrom === 'own' && finish.some(l => /\b\d:\d\d\b/.test(l))
+    ? 'Tijden in deze aanwijzingen komen uit de bron; de verwachte eindtijd bovenaan komt uit jouw eigen koppen.' : null;
+}
+
 /** Per giet de aanwijzing (tempo en wat daarna), voor een uitklapbaar blok op het receptscherm. Giet zonder aanwijzing ontbreekt. */
 export function pourNotes(recipe: Recipe): Array<{ index: number; tip: string | null; after: string | null }> {
   const out: Array<{ index: number; tip: string | null; after: string | null }> = [];

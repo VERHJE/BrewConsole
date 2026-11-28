@@ -4,7 +4,7 @@
 //   - techniek: eigen niveau per techniek (prior ln 78 s, bij Kasuya ±0,25, anders ±0,5);
 //   - κ: effect van een klik, prior −11 % per klik grover (natuurkundige verwachting, ±0,04);
 //   - λ: effect van de hoeveelheid water, prior 0 ±0,5 (de bronnen houden voor 15/20/30 g ~3:30 aan);
-//   - zak: afwijking per zak, prior ±0,12;
+//   - zak: afwijking per zak, prior ±0,25 (gemeten op eigen koppen, 28 nov 2026; was ±0,12);
 //   - ruis: 0,167 per zetsel (molenmodel uit punt 4).
 // Alles samen is een Bayesiaanse lineaire regressie met een bekende ruis (geen sampling, geen toeval).
 // Het verschil met Engine 2: die leert het effect van een klik pas na 6 zetsels met twee standen;

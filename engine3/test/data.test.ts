@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { TECHNIQUES, TECHNIQUE_BY_ID } from '../src/data/techniques.ts';
 import { SELECTION_RULES } from '../src/data/selection-rules.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
+import type { TechniqueId } from '../src/types.ts';
 
 test('zestien recepten (zeven V60, negen Chemex), elk met een bron en een rol', () => {
   assert.equal(TECHNIQUES.length, 16);
@@ -111,4 +112,25 @@ test('portieregels voor de Chemex dekken elke kopgrootte, zonder gat of overlap'
     assert.equal(hit.length, 1, `${cup} g`);
     for (const t of hit[0]!.suggest) assert.ok(TECHNIQUE_BY_ID.get(t)!.methods?.includes('chemex'), t);
   }
+});
+
+// Review 28 nov 2026, R7: bronnenonderzoek naar de open aannames.
+test('bronnen: een webadres is https; waar de bron een niveau noemt in plaats van een tijd, wacht de klok op het bed', () => {
+  for (const t of TECHNIQUES) for (const s of t.sources) assert.ok(s.url === null || /^https:\/\//.test(s.url), `${t.id}: ${s.url}`);
+  // Verve (vervecoffee.com): giet 2 op 40 s; giet 3 en 4 "when the water is at the coffee grounds".
+  const verve = TECHNIQUE_BY_ID.get('chemex_verve')!;
+  assert.deepEqual(verve.reference.pours!.map(p => p.waitForDrain), [false, false, true, true]);
+  assert.equal(verve.reference.pours![1]!.atSec, 40);
+  assert.ok(verve.sources[0]!.url?.includes('vervecoffee.com'));
+  // Gagné (Coffee ad Astra): de laatste giet "when the water height approaches that of the coffee bed".
+  assert.equal(TECHNIQUE_BY_ID.get('gagne')!.reference.pours!.at(-1)!.waitForDrain, true);
+  // Barefoot, Blue Bottle en Onyx: dezelfde Prima-vergelijking, nu met webadres.
+  for (const id of ['chemex_barefoot', 'chemex_blue_bottle', 'chemex_onyx'] as const satisfies readonly TechniqueId[]) {
+    assert.ok(TECHNIQUE_BY_ID.get(id)!.sources.some(s => s.url?.includes('prima-coffee.com')), id);
+  }
+  // Wat niet in de bron staat, blijft een plaatshouder en komt dus als melding bij het recept.
+  for (const id of ['gagne', 'chemex_verve', 'chemex_barefoot', 'chemex_hedrick'] as const satisfies readonly TechniqueId[]) {
+    assert.ok(TECHNIQUE_BY_ID.get(id)!.open.some(o => /plaatshouder/i.test(o)), id);
+  }
+  assert.ok(TECHNIQUE_BY_ID.get('wendelboe')!.open.some(o => /aanname/.test(o)));
 });

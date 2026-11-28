@@ -227,8 +227,13 @@ export function chooseTechnique(facts: FactState, req: TechniqueRequest): Techni
 
   // 5. Proef: alleen met een bekende controle, zonder lopende of net afgeronde proef.
   const cups = facts.cupOrder.map(id => facts.cups.get(id)!).filter(c => c.beanId === req.beanId);
+  // Een proef zonder uitslag loopt nog, tot er daarna een gewone kop van deze zak is gezet: dan vervalt hij (verbeterronde
+  // 28 nov 2026, R11). Anders blokkeert een tweede kop die er nooit kwam voorgoed elke nieuwe proef voor deze zak.
   const pendingIds = new Set<string>();
-  for (const c of cups) if (c.trialId && c.trialId.startsWith('tech:') && !facts.trials.has(c.trialId)) pendingIds.add(c.trialId);
+  cups.forEach((c, i) => {
+    if (!c.trialId || !c.trialId.startsWith('tech:') || facts.trials.has(c.trialId)) return;
+    if (!cups.slice(i + 1).some(x => x.trialId === null)) pendingIds.add(c.trialId);
+  });
   const pending = [...pendingIds][0] ?? null;
   const controlCups = cups.filter((c: CupFacts) => c.technique === control && c.tasting !== null && c.trialId === null).length;
   const recentTrialCup = cups.slice(-2).some(c => c.trialId !== null);
@@ -251,8 +256,11 @@ export function chooseTechnique(facts: FactState, req: TechniqueRequest): Techni
       }
     }
     if (cand) {
-      const n = own.filter(o => o.variant === cand!.t).length + 1;
-      trial = { id: `tech:${req.beanId ?? 'onbekend'}:${cand.t}:${n}`, control, variant: cand.t, basis: cand.basis, ruleId: cand.ruleId };
+      // Het eerste nummer dat nog niet gebruikt is: ook een vervallen proef houdt zijn id, zodat koppen niet verkeerd gepaard worden.
+      const idFor = (k: number): string => `tech:${req.beanId ?? 'onbekend'}:${cand!.t}:${k}`;
+      let n = 1;
+      while (facts.trials.has(idFor(n)) || cups.some(c => c.trialId === idFor(n))) n++;
+      trial = { id: idFor(n), control, variant: cand.t, basis: cand.basis, ruleId: cand.ruleId };
       reasons.push(reason('technique.trial', `Proef: ${nameOf(cand.t)} tegen ${nameOf(control)} met deze zak, blind en met gelijke dosis, water en maling.`));
     }
   }

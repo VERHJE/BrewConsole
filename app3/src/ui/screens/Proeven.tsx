@@ -68,9 +68,9 @@ function Step({ id, ctx, d, set }: { id: StepId; ctx: TastingContext; d: Tasting
         </div>
         {d.liking !== null && (
           <div class="liking-fine">
-            <button class="btn" type="button" aria-label="Een kwart ster lager" disabled={d.liking <= LIKING_MIN} onClick={() => set({ liking: nudgeLiking(d.liking!, -1) })}>−¼</button>
+            <button class="btn" type="button" disabled={d.liking <= LIKING_MIN} onClick={() => set({ liking: nudgeLiking(d.liking!, -1) })}>−¼<span class="sr-only">, een kwart ster lager</span></button>
             <span class="liking-val" role="status"><Stars value={d.liking} /> {formatLiking(d.liking)} van 5</span>
-            <button class="btn" type="button" aria-label="Een kwart ster hoger" disabled={d.liking >= LIKING_MAX} onClick={() => set({ liking: nudgeLiking(d.liking!, 1) })}>+¼</button>
+            <button class="btn" type="button" disabled={d.liking >= LIKING_MAX} onClick={() => set({ liking: nudgeLiking(d.liking!, 1) })}>+¼<span class="sr-only">, een kwart ster hoger</span></button>
           </div>)}
         <label class="field"><span>Notitie (optioneel)</span><textarea name="note" value={d.note} maxLength={500} onInput={e => set({ note: (e.currentTarget as HTMLTextAreaElement).value })} /></label></div>);
     case 'goal':
@@ -135,6 +135,8 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
 
   const save = async (): Promise<void> => {
     if (problems.length) return;
+    // Vroeg opslaan (U8): wat je overslaat blijft leeg. Klopt er iets niet bij de metingen, dan eerst naar die stap.
+    if (actualsProblems(d.actuals).length) { setI(steps.indexOf('actuals')); return; }
     try { await store.append(tastingEvents(env, ctx, d).events); setSaved(true); }
     catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
   };
@@ -182,6 +184,8 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
       <div class="actions pactions">
         {i > 0 && <button class="btn" type="button" onClick={() => setI(i - 1)}>Terug</button>}
         <span class="spacer" />
+        {/* Verbeterronde 28 nov 2026, U8: vanaf de tweede stap kun je opslaan; de rest is optioneel. */}
+        {!last && i > 0 && <button class="btn" type="button" onClick={save}>Opslaan</button>}
         {last ? <button class="btn primary" type="button" onClick={save} disabled={problems.length > 0}>Opslaan</button>
           : <button class="btn primary" type="button" onClick={() => setI(i + 1)}>Volgende</button>}
       </div>

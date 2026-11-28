@@ -11,6 +11,7 @@ import { cueFor, readCuePrefs, type CueState } from '../../core/cues.ts';
 import { playCue, unlockAudio } from '../cues.ts';
 import { useApp, useSnapshot } from '../store-context.tsx';
 import { useMedia } from '../use-media.ts';
+import { endCheckText, endVsBand } from '../../core/voorspelling.ts';
 
 /**
  * De ring (richting "Ritueel"): loopt rond tot het einde van de stap. In het midden het gewicht waar je naartoe giet,
@@ -120,6 +121,8 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
   const name = techniqueName(recipe.technique);
   const eyebrow = `${name} · ${nl1(recipe.doseG)} g`;
   const end = recipe.expectedEndSec ? clock(recipe.expectedEndSec.mid) : null;
+  const band = recipe.expectedEndSec && recipe.expectedEndSec.hi > recipe.expectedEndSec.lo ? recipe.expectedEndSec : null;
+  const check = band ? endVsBand(band, Math.round(t)) : null;
   // Op de telefoon is het schema alleen voor de start open (dan staat Start vast onderin); daarna één stap tegelijk.
   const schemaOpen = wide || view.status === 'ready';
 
@@ -148,7 +151,9 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
           <strong>Daarna{guide.after.todo ? `: ${guide.after.todo}` : ''}</strong>
           {guide.after.detail && <span>{guide.after.detail}</span>}
         </div>)}
-      <div class="clock" aria-label={`Totale tijd ${clock(Math.floor(t))}`}>{clock(Math.floor(t))}<small>totaal{end && view.status !== 'complete' ? ` · ±${end}` : ''}</small></div>
+      <div class="clock" aria-label={`Totale tijd ${clock(Math.floor(t))}`}>{clock(Math.floor(t))}<small>totaal{end && view.status !== 'complete' ? ` · verwacht ${end}` : ''}</small></div>
+      {/* Verbeterronde 28 nov 2026, D5: na het zetten hoe de kop zich verhield tot de verwachting. */}
+      {view.status === 'complete' && band && <p class={check!.offSec === 0 ? 'endcheck in' : 'endcheck'}>{endCheckText(check!)}</p>}
       </div>
       <div class="tplan">
       {guide.prep.length > 0 && (

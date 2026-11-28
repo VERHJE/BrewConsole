@@ -86,7 +86,7 @@ test('timer: welke giet het is en tot welk gewicht, in een grote regel', async (
   page.on('pageerror', e => errors.push(e.message));
   await importLog(page, app.base, json);
   await page.goto(app.base + '#/zetten');
-  await page.click('button:has-text("Start zetsel")');
+  await page.click('.startbar button');
   await page.waitForSelector('.timer.ready');
   assert.equal(await page.locator('.pprog').count(), 0, 'voor de start nog geen voortgang');
   await page.clock.install({ time: new Date('2026-11-05T12:00:00Z') });

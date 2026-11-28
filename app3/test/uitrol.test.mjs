@@ -59,3 +59,26 @@ test('netlify.toml herhaalt de omleidingen en headers niet (één bron: de build
   assert.ok(!/\[\[redirects\]\]|\[\[headers\]\]/.test(toml));
   assert.match(toml, /publish = "dist"/);
 });
+
+// Review 28 nov 2026, O4: de zip heet naar zijn versie en bevat de publicatie (in een lege map gebouwd).
+test('npm run zip: brewconsole-<versie>.zip met index.html, sw.js, _headers en _redirects; de naam is de versie uit sw.js', async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'zip-test-'));
+  try {
+    const log = execFileSync(process.execPath, [path.join(ROOT, 'scripts/maak-zip.mjs'), out], { encoding: 'utf8' });
+    const zips = fs.readdirSync(out).filter(f => /^brewconsole-[0-9a-f]{7}\.zip$/.test(f));
+    assert.equal(zips.length, 1, log);
+    const list = execFileSync('unzip', ['-Z1', path.join(out, zips[0])], { encoding: 'utf8' }).split('\n');
+    for (const f of ['index.html', 'sw.js', '_headers', '_redirects', 'app.js', 'app.css', 'manifest.webmanifest']) assert.ok(list.includes(f), f);
+    const sw = execFileSync('unzip', ['-p', path.join(out, zips[0]), 'sw.js'], { encoding: 'utf8' });
+    assert.equal(zips[0], `brewconsole-${/const VERSION = '([0-9a-f]{12})'/.exec(sw)[1].slice(0, 7)}.zip`);
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
+});
+
+// Review 28 nov 2026, O6: de WebKit-job draait in de Playwright-container; de versie moet die van het geïnstalleerde playwright zijn.
+test('CI: de Playwright-container van de WebKit-job heeft dezelfde versie als playwright in node_modules; acties op v5', () => {
+  const ci = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  const tag = /mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-/.exec(ci)?.[1];
+  const installed = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/playwright/package.json'), 'utf8')).version;
+  assert.equal(tag, installed, 'bij een nieuwe playwright ook de container in ci.yml bijwerken');
+  assert.doesNotMatch(ci, /actions\/(checkout|setup-node)@v4/);
+});

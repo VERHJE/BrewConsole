@@ -225,3 +225,20 @@ test('meetopstelling: Engine 3 heeft nergens meer spijt dan altijd Kasuya, en mi
   }
   assert.equal(TECH_SCENARIO.cupsPerBag, 10);
 });
+// Verbeterronde 28 nov 2026, R11: een proef waarvan de tweede kop nooit kwam, bleef voorgoed open en blokkeerde nieuwe proeven.
+test('een open proef vervalt na een gewone kop van dezelfde zak; de nieuwe proef krijgt een ongebruikt nummer', () => {
+  const b = bean('z', { cats: ['bloemig'] });
+  const open = [b, ...two('a', 'z'), ...cup('c', 'z', { trialId: 'tech:z:wendelboe:1' })];
+  assert.equal(choose(open, req('z')).pendingTrialId, 'tech:z:wendelboe:1', 'direct na de eerste proefkop loopt hij nog');
+  // Daarna een gewone kop (en nog een, zodat de afkoelregel niet meer geldt): de proef is vervallen.
+  const later = [...open, ...cup('d', 'z'), ...cup('e', 'z')];
+  const c = choose(later, req('z'));
+  assert.equal(c.pendingTrialId, null);
+  assert.ok(!c.reasons.some(r => r.code === 'technique.trial_pending'));
+  assert.ok(c.trial, 'de engine mag weer een proef voorstellen');
+  assert.equal(c.trial!.variant, 'wendelboe', 'de vervallen proef had geen uitslag, dus Wendelboe is nog niet geprobeerd');
+  assert.equal(c.trial!.id, 'tech:z:wendelboe:2', 'niet hetzelfde id als de vervallen proef, anders worden de koppen verkeerd gepaard');
+  // Een andere zak telt niet: een gewone kop van zak y laat de proef van zak z niet vervallen.
+  const other = [...open, bean('y', { cats: ['bloemig'] }), ...cup('f', 'y')];
+  assert.equal(choose(other, req('z')).pendingTrialId, 'tech:z:wendelboe:1');
+});

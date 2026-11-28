@@ -139,10 +139,15 @@ export function techniqueName(ref: string): string {
   return TECHNIQUE_BY_ID.get(ref as TechniqueId)?.name ?? ref.replace(/^legacy:/, '');
 }
 
+/**
+ * Een gewone kop: hoort bij geen proef, ook als het advies er een voorstelt ("Zet gewoon dit recept"). Tot 28 nov 2026 kreeg
+ * deze kop wel de id van de voorgestelde proef; die proef bleef dan voorgoed open en blokkeerde elke nieuwe (verbeterronde, R11).
+ * Een kop van een proef komt uit trialPlanEvent.
+ */
 export function brewPlanEvent(env: Env, advice: Advice, form: BrewForm, brewId?: string): BrewPlanEvent {
   return {
     id: newId(env, 'ev'), at: ms(env.now()), device: env.device, v: 1, kind: 'brew.plan',
-    data: { brewId: brewId ?? newId(env, 'brew'), beanId: form.beanId, goal: form.goal, engine: advice.engine, recipe: advice.recipe, trialId: advice.trial?.id ?? null, legacy: form.method === 'v60' && form.filter ? { filter: form.filter } : null }
+    data: { brewId: brewId ?? newId(env, 'brew'), beanId: form.beanId, goal: form.goal, engine: advice.engine, recipe: advice.recipe, trialId: null, legacy: form.method === 'v60' && form.filter ? { filter: form.filter } : null }
   };
 }
 

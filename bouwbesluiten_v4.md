@@ -1873,3 +1873,76 @@ Besluiten Jelle: R1 de V60-grens naar 32,5 g; C5 de AI-herkenning weghalen; O1 e
   - **Correctie op mijn eigen onderbouwing.** Bij R1 en bij de vraag aan Jelle schreef ik "de grootste enkele giet in de V60 02-bronnen is 240 g (Hoffmann)". Dat klopt niet. Wendelboe giet in zijn eigen recept 300 g in één keer (200 → 500 g), maar over 2 tot 2,5 minuut. 240 g is de grootste giet die een bron níet over minuten uitsmeert. Daarom mag een techniek altijd zo veel gieten als haar eigen bron. Gevolg, doorgerekend tot 420 g: alleen Hedrick One and Done krijgt de waarschuwing, vanaf een kop van 350 g. Wendelboe en de standaardkeuze nooit. Test in `cuplimits.test.ts`.
   - Waarom een waarschuwing en geen grens: of 289 g in de V60 02 over de rand gaat, is niet gemeten. Winkels noemen voor de V60 02 ongeveer 480 ml, maar dat is niet per giet.
 - **C1, formatter:** niet doen. Een formatter zou bijna elk bestand opnieuw opmaken, met veel verandering in de geschiedenis voor weinig winst. Lange regels breek ik op waar ik toch iets aanpas.
+
+## Review 28 nov: uitvoering (28 nov 2026)
+
+Besluit Jelle (28 nov): "Ja pas dit aan, neem de volgorde die het beste werkt". Dus alles uit `docs/review_28nov.md`, met de CI-wijzigingen O5 en O6. R3 (filtereffect) blijft liggen tot er gegevens zijn.
+
+- **R4, foute melding over de eindtijd:** "Het einde bij deze hoeveelheid is nog niet uit eigen zetsels geleerd" (`END_NOT_LEARNED_NOTE` in `recipe.ts`) verdwijnt als de engine de eindband uit eigen koppen haalt (`gp.nTechnique > 0` in `engine.ts`). Het advies zegt nu ook waar de eindtijd vandaan komt: `uncertainty.endFrom` is `'own'`, `'source'` of `null`. Dat veld is optioneel; het contract is `e3-contract-1.6`. Test in `cuplimits.test.ts`.
+- **R5, twee eindtijden:** anders dan voorgesteld. Er komt geen vergelijking met getallen ("de bron haalt de V60 eraf op 3:30; jouw koppen lopen tot 3:41"). Er komt één zin onder "Na de laatste giet": "Tijden in deze aanwijzingen komen uit de bron; de verwachte eindtijd bovenaan komt uit jouw eigen koppen." (`finishSourceNote` in `core/gieten.ts`.) De aanwijzingen zijn vrije tekst uit de bron; de zin rekent daarom niet met een tijd uit die tekst. Hij verschijnt alleen als de eindtijd uit eigen koppen komt én er een tijd in de aanwijzingen staat.
+- **U5, smaakprofiel:** een indeling (smaakgroep, proces, branding) staat er alleen als er iets te vergelijken is: een betrouwbare groep met minder koppen dan het totaal (`comparableGroups` in `core/insights.ts`). Anders staat er één zin.
+- **U6, water:** "Velden leegmaken" is een losse knop onder de waterbedrijven (was de chip "Wissen" ertussen).
+- **C6, pakketten:** axe-core 4.14.1, fast-check 4.11.0, wrangler 4.169.0 (proefbouw van de Worker: 6,28 KiB). Playwright blijft 1.62.
+  - **Correctie op de review.** Daar stond dat de nieuwe axe niets vindt. In de testreeks vond axe 4.14.1 wel iets: de kwartsterknoppen hadden een naam ("een kwart ster hoger") zonder hun zichtbare tekst "+¼" (regel `label-content-name-mismatch`, WCAG 2.5.3). De meting in de review dekte die knoppen niet; `kwartsterren.ui.test.mjs` opent ze wel. De naam is nu "+¼, een kwart ster hoger": de zichtbare tekst plus tekst voor schermlezers.
+- **O4, de juiste zip op de site:** `npm run zip` bouwt in een lege tijdelijke map en maakt `brewconsole-<versie>.zip`. De versie is de eerste 7 tekens van de hash in `sw.js`, dezelfde die Over toont. `npm run live:check` haalt `sw.js` van de site, bouwt deze code en zegt of de versies gelijk zijn. Tests in `uitrol.test.mjs`.
+- **O5 en O6, CI:**
+  - `actions/checkout` en `actions/setup-node` staan op `@v5`. Die draaien op Node 24, waardoor de waarschuwing over Node 20 weg is.
+  - De WebKit-job draait in de container `mcr.microsoft.com/playwright:v1.62.1-noble` en installeert niets meer met apt.
+  - `uitrol.test.mjs` bewaakt dat de containerversie gelijk is aan de geïnstalleerde Playwright, en dat er geen `@v4` meer in staat.
+  - Eerste run, `c66164f`: allebei groen, de WebKit-job in 1 min 10 s.
+  - **Correctie:** in het gesprek schreef ik "eerder ruim 5 min". Dat klopt niet: de groene WebKit-jobs van 18 nov duurden ongeveer 1 min 20 s. De winst is dus niet de snelheid. De winst is dat de pakketserver van Ubuntu niet meer nodig is: op 18 nov brak een run daarop af, nog voordat er een test draaide.
+  - Of de job een vereiste check wordt, staat in de instellingen van GitHub (branch protection). Dat kan alleen Jelle doen.
+- **R6:** `npm run e3:eval` draait nu ook `grind-sim.ts` en `technique-sim.ts`. De correctie op mijn bevinding staat in de review zelf.
+- **R7, bronnenonderzoek (28 nov 2026).** Alleen gegevens veranderd waar de bron dat zegt; wat niet in een bron staat, blijft een plaatshouder of aanname en komt als melding bij het recept. Test in `data.test.ts`.
+
+  | Recept | Wat de bron zegt | Gevolg |
+  |---|---|---|
+  | Gagné, laatste giet ([Coffee ad Astra](https://coffeeadastra.com/2018/11/30/brewing-better-coffee/)) | "When the water height approaches that of the coffee bed, start pouring again, until you hit 352 g". De eerste hoofdgiet begint wel op een tijd: "Wait until the timer reads 30 seconds" | De bron geeft bewust geen tijd. De app wachtte al op het bed; 60 s blijft alleen een richttijd en de melding zegt dat nu |
+  | Wendelboe, temperatuur ([timwendelboe.no](https://timwendelboe.no/pages/how-to-brew-pourover-and-filter-coffee)) | Geen temperatuur. "Hot water" staat alleen bij het spoelen van het filter | 96 °C blijft een aanname. Een eigen proef 96 tegen 100 °C kan het beslissen |
+  | April, temperatuur ([Honest Coffee Guide](https://honestcoffeeguide.com/brew-recipes/april-coffee-roasters/)) | 92 °C, voor "April Coffee Roasters go-to recipe for the V60 in 2018". De [site van April](https://aprilcoffeeroasters.com/coffee-inf-recipes) heeft geen algemene gids meer, alleen recepten per koffie, "based on what we serve in our Store" | Bron met webadres toegevoegd; de temperatuur blijft tweedehands (klasse C) |
+  | April, gietmomenten (zelfde gids) | Na de bloem 25 s wachten, daarna elke 50 g "until the top of the coffee bed runs dry" | Nieuw verschil met de vaste tijden (elke 30 s) uit de eerder gelezen gids zonder webadres. Niet aangepast; staat in `open` |
+  | Chemex Verve, giet 3 en 4 ([vervecoffee.com, 17 sep 2020](https://www.vervecoffee.com/blogs/the-verve-blog/how-to-brew-at-home-chemex)) | Giet 2 "When the timer reaches 40 seconds"; giet 3 en 4 "When the water is at the coffee grounds"; klaar rond 3:30 tot 4:00; water 205 °F | Giet 3 en 4 wachten nu op het bed (de `*` in het gietschema en de klok wacht op de tik). 1:25 en 2:10 zijn een richttijd. De temperatuur staat nu als 205 °F (96 °C) in de bron |
+  | Chemex Barefoot, tweede giet ([Prima Coffee, 28 jan 2018](https://prima-coffee.com/learn/article/brewing-guides/comparing-chemex-recipes/33027)) | "about 75g of water for a 30-50 second pre-infusion"; houd het niveau "about ½ inch from the top of the brewer" | 0:40 blijft het midden van 30 tot 50 s. De tip over het niveau is toegevoegd. Blue Bottle en Onyx gebruiken dezelfde Prima-bron, die nu ook een webadres heeft |
+  | Chemex Hedrick, giet 4 en 5; Chemex Ox, grootte | Alleen de video's; geen tekstversie gevonden | Blijven open |
+
+- Alle 433 tests groen (engine 186, app 247).
+
+## Verbeterronde 28 nov: uitvoering (28 nov 2026)
+
+Besluit Jelle (28 nov): "ja begin ermee", in de volgorde van `docs/verbeterronde_28nov.md`. Gemeten op zijn eigen koppen (een back-up, alleen gebruikt in de werkmap van de sessie; niet in de repository).
+
+- **Opmerking Jelle over de niet-geproefde koppen:** die zijn meestal vergeten, of door afleiding niet gezet zoals bedoeld; het getal van 55 % geproefd zegt dus weinig over hoe omslachtig proeven is. U8 is daarom van H naar M gegaan, maar wel gedaan.
+  - Nagegaan of zulke koppen de molen verkeerde tijden leren: nee. Van de niet-geproefde koppen viel 12 van de 15 binnen de band (geproefd: 15 van de 20).
+  - Leren zonder de niet-geproefde koppen voorspelt de geproefde niet beter (16 tegen 15 van de 20; gemiddelde fout 39 tegen 37 s). Geen wijziging. Een zetsel dat echt mislukt, laat je met Stop wegvallen.
+- **R8, spreiding tussen zakken:** `GRIND_PRIORS.beanSd` van 0,12 naar 0,25.
+  - Eigen koppen: de zakken verschillen ongeveer ±23 %.
+  - Kop voor kop nagerekend: met 0,12 valt 66 % binnen de 80 %-band, met 0,25 77 % (0,2: 74 %; 0,3: 77 %).
+  - Meetopstelling met 200 herhalingen: "zakken verschillen veel" van 83 naar 86 % dicht bij het doel, nergens slechter. De tabel in `docs/engine3/13-tijd-en-molen.md` is bijgewerkt.
+  - De klik schuift iets vaker: bij zakken die veel verschillen 0,13 klik per kop (eis in de test: onder 0,15; de tekst in de documentatie zei nog "onder 0,1" en is aangepast).
+  - Het geschatte klikeffect hangt van deze aanname af: −10,4 % per klik met 0,12, −11,8 % met 0,25. Allebei dicht bij de natuurkundige aanname van −11 %.
+  - Test in `grind.test.ts`: een nieuwe zak krijgt een duidelijk bredere band dan een bekende.
+- **R11, een proef die voorgoed openstond. De oorzaak was een fout:**
+  - `brewPlanEvent` (`core/brew.ts`) gaf elk zetsel de id van de voorgestelde proef mee, ook als je "Zet gewoon dit recept" koos. Wie de proef oversloeg, startte hem dus toch.
+  - Twee wijzigingen: een gewone kop hoort nu bij geen proef, en een open proef vervalt zodra er daarna een gewone kop van dezelfde zak is gezet. Dat vangt ook een paar op waarvan de tweede kop nooit kwam.
+  - Een nieuwe proef krijgt het eerste nummer dat nog niet gebruikt is, zodat koppen van een vervallen proef niet met de nieuwe gepaard worden.
+  - Op Jelles gegevens: de proef die sinds kop 11 van een zak openstond, is vervallen, en voor die zak stelt de engine weer een proef voor.
+  - Tests in `technique.test.ts` en `trials.test.ts`.
+  - Gevolg voor de tests: het voorbeeldlogboek kreeg door dezelfde fout nooit een proefvoorstel en krijgt dat nu wel; de startknop heet dan "Zet gewoon dit recept". De schermtests klikken daarom op de startknop zelf (`.startbar button`), niet op de tekst "Start zetsel".
+- **U8, sneller proeven:** vanaf de tweede stap staat er "Opslaan" naast "Volgende". Wat je overslaat, blijft leeg; klopt er iets niet bij de metingen, dan gaat de app eerst naar die stap.
+  - Vanaf 380 px staan Terug, Opslaan en Volgende op één regel; smaller staat Volgende over de hele breedte bovenaan.
+  - Test in `proeven.ui.test.mjs`; `achteraf.ui.test.mjs` zocht de laatste stap aan de knop Opslaan en zoekt nu naar het verdwijnen van Volgende.
+- **R10 en D4, molenscherm:**
+  - Een grafiek van klik tegen doorlooptijd: de punten zijn de koppen met de meest gebruikte techniek. De lijn en de band komen uit het model, voor een willekeurige zak (dus met de spreiding tussen zakken erin).
+  - Daaronder "Klopte de verwachte eindtijd?": hoeveel van de laatste 20 koppen binnen de band eindigden. Alleen koppen met een gemeten einde (een tik) en een band van Engine 3; vanaf 5 koppen.
+  - De oordelen ("minder dan verwacht" onder 65 %, "ruim" boven 95 % bij minstens 10 koppen) zijn gekozen grenzen, geen metingen.
+  - Op Jelles gegevens: 8 van de laatste 14. Die banden komen nog van vóór R8, dus het getal verandert pas met nieuwe koppen.
+  - Code in `core/voorspelling.ts` en `ui/GrindChart.tsx`; tests in `voorspelling.test.ts` en `voorspelling.ui.test.mjs` (met axe).
+- **D5, verwacht tegen werkelijk:**
+  - Na het zetten staat onder de tijd "verwacht 3:20–3:44 · 2 s eerder", binnen de band in het groen van "Klaar".
+  - Bij de kop staat "Verwacht … · …" onder de tegels.
+  - Tijdens het zetten staat er "verwacht 3:28" in plaats van "±3:28".
+  - Op Jelles koppen was de echte eindtijd bij alle 16 gelijk aan "laatste giet volgens plan + doorloop" (wat de engine voorspelt); de app gebruikt de eindtijd die je ziet.
+- **D3:** op de telefoon een strook achter de zwevende knop ("Start zetsel", "Zet deze zak"): de tekst verdwijnt er geleidelijk onder, zoals bij Proeven.
+- **D6:** de vijf sterktekeuzes op een telefoon (onder 600 px) onder elkaar over de hele breedte, elk op één regel; breder blijft het een rij.
+- **U7:** de tegel op de zak zegt "branddatum onbekend" (was "branding onbekend", vlak onder "Licht").
+- Alle 443 tests groen (engine 188, app 255).

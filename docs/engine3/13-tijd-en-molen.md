@@ -15,7 +15,7 @@ Een Bayesiaanse lineaire regressie met bekende ruis: geen sampling, geen toeval.
 | techniek (eigen niveau) | ln 78 s, ±0,25 bij Kasuya, ±0,5 anders | molenmodel uit punt 4 (78 s bij klik 16) |
 | κ, klikeffect | −11 % per klik grover (×0,886), ±0,04 | natuurkundige verwachting uit punt 4 |
 | λ, hoeveelheid | 0, ±0,5 | geen bron; de bronnen houden voor 15/20/30 g ~3:30 aan |
-| zak | 0, ±0,12 | aanname, vergelijkbaar met Engine 2 |
+| zak | 0, ±0,25 | gemeten op Jelles eigen koppen (28 nov 2026): zakken verschillen ongeveer ±23 %; met ±0,12 (de eerdere aanname, vergelijkbaar met Engine 2) viel 66 % binnen de 80 %-band, met ±0,25 77 % |
 | ruis per zetsel | 0,167 | molenmodel uit punt 4 |
 
 - Een zetsel van 30 zetsels geleden telt half (zoals bij sterkte).
@@ -52,46 +52,46 @@ Op de back-up (aantallen): 17 zetsels met 'bed droog' en klik. Gemiddelde doorlo
 
 ## Meetopstelling
 
-Acht werelden (200 herhalingen, 8 zakken × 10 koppen, Kasuya: laatste giet op 160 s, band 170–250 s, doel 210 s). Vier strategieën: een vaste klik 16, 'zelf één klik bijsturen' (een klik grover als het te laat is, fijner als het te vroeg is), Engine 3, en een orakel dat de molen kent. De werelden testen ook wat er gebeurt als de aanname fout is: trager of sneller dan gedacht, een flauwer of steiler klikeffect, zakken die veel verschillen, veel ruis en drift.
+Bijgewerkt op 28 nov 2026, na de bredere spreiding tussen zakken (±0,25, zie de tabel met aannames). Acht werelden (200 herhalingen, 8 zakken × 10 koppen, Kasuya: laatste giet op 160 s, band 170–250 s, doel 210 s). Vier strategieën: een vaste klik 16, 'zelf één klik bijsturen' (een klik grover als het te laat is, fijner als het te vroeg is), Engine 3, en een orakel dat de molen kent. De werelden testen ook wat er gebeurt als de aanname fout is: trager of sneller dan gedacht, een flauwer of steiler klikeffect, zakken die veel verschillen, veel ruis en drift.
 
 | Wereld | Strategie | Op tijd | Dichtbij doel (±20 s) | Koppen tot eerste op tijd | Op tijd, 2e helft | Klikstap |
 |---|---|---|---|---|---|---|
 | basis | vaste klik 16 | 77 % | 29 % | 1.4 | 77 % | 0.00 |
 | basis | één klik bijsturen (zelf doen) | 96 % | 75 % | 1.1 | 97 % | 0.04 |
-| basis | Engine 3 (tijd en molen) | 99 % | 91 % | 1.0 | 100 % | 0.04 |
+| basis | Engine 3 (tijd en molen) | 99 % | 91 % | 1.0 | 100 % | 0.05 |
 | basis | orakel (kent de molen) | 100 % | 98 % | 1.0 | 100 % | 0.00 |
 | trager dan gedacht | vaste klik 16 | 15 % | 1 % | 6.4 | 15 % | 0.00 |
 | trager dan gedacht | één klik bijsturen (zelf doen) | 93 % | 71 % | 1.3 | 96 % | 0.08 |
-| trager dan gedacht | Engine 3 (tijd en molen) | 98 % | 90 % | 1.1 | 100 % | 0.08 |
+| trager dan gedacht | Engine 3 (tijd en molen) | 99 % | 90 % | 1.1 | 100 % | 0.09 |
 | trager dan gedacht | orakel (kent de molen) | 100 % | 98 % | 1.0 | 100 % | 0.00 |
 | sneller dan gedacht | vaste klik 16 | 99 % | 89 % | 1.0 | 99 % | 0.00 |
 | sneller dan gedacht | één klik bijsturen (zelf doen) | 99 % | 91 % | 1.0 | 99 % | 0.01 |
-| sneller dan gedacht | Engine 3 (tijd en molen) | 100 % | 96 % | 1.0 | 100 % | 0.00 |
+| sneller dan gedacht | Engine 3 (tijd en molen) | 100 % | 96 % | 1.0 | 100 % | 0.01 |
 | sneller dan gedacht | orakel (kent de molen) | 100 % | 98 % | 1.0 | 100 % | 0.00 |
 | flauw klikeffect (−7 %) | vaste klik 16 | 77 % | 29 % | 1.4 | 77 % | 0.00 |
 | flauw klikeffect (−7 %) | één klik bijsturen (zelf doen) | 95 % | 68 % | 1.1 | 96 % | 0.05 |
-| flauw klikeffect (−7 %) | Engine 3 (tijd en molen) | 99 % | 86 % | 1.0 | 99 % | 0.07 |
+| flauw klikeffect (−7 %) | Engine 3 (tijd en molen) | 99 % | 89 % | 1.0 | 99 % | 0.07 |
 | flauw klikeffect (−7 %) | orakel (kent de molen) | 100 % | 98 % | 1.0 | 100 % | 0.00 |
 | steil klikeffect (−16 %) | vaste klik 16 | 77 % | 29 % | 1.4 | 77 % | 0.00 |
 | steil klikeffect (−16 %) | één klik bijsturen (zelf doen) | 97 % | 80 % | 1.1 | 98 % | 0.03 |
-| steil klikeffect (−16 %) | Engine 3 (tijd en molen) | 99 % | 90 % | 1.0 | 99 % | 0.04 |
+| steil klikeffect (−16 %) | Engine 3 (tijd en molen) | 99 % | 90 % | 1.0 | 100 % | 0.05 |
 | steil klikeffect (−16 %) | orakel (kent de molen) | 100 % | 97 % | 1.0 | 100 % | 0.00 |
 | zakken verschillen veel | vaste klik 16 | 68 % | 36 % | 2.3 | 68 % | 0.00 |
 | zakken verschillen veel | één klik bijsturen (zelf doen) | 95 % | 73 % | 1.2 | 97 % | 0.06 |
-| zakken verschillen veel | Engine 3 (tijd en molen) | 98 % | 83 % | 1.1 | 99 % | 0.09 |
+| zakken verschillen veel | Engine 3 (tijd en molen) | 99 % | 86 % | 1.1 | 99 % | 0.13 |
 | zakken verschillen veel | orakel (kent de molen) | 100 % | 97 % | 1.0 | 100 % | 0.00 |
 | veel ruis | vaste klik 16 | 70 % | 34 % | 1.5 | 70 % | 0.00 |
 | veel ruis | één klik bijsturen (zelf doen) | 95 % | 78 % | 1.1 | 96 % | 0.05 |
-| veel ruis | Engine 3 (tijd en molen) | 98 % | 82 % | 1.0 | 98 % | 0.05 |
+| veel ruis | Engine 3 (tijd en molen) | 98 % | 83 % | 1.0 | 98 % | 0.08 |
 | veel ruis | orakel (kent de molen) | 99 % | 89 % | 1.0 | 99 % | 0.00 |
 | drift (−0,4 % per kop) | vaste klik 16 | 92 % | 59 % | 1.1 | 92 % | 0.00 |
 | drift (−0,4 % per kop) | één klik bijsturen (zelf doen) | 98 % | 83 % | 1.1 | 98 % | 0.03 |
-| drift (−0,4 % per kop) | Engine 3 (tijd en molen) | 100 % | 90 % | 1.0 | 100 % | 0.04 |
+| drift (−0,4 % per kop) | Engine 3 (tijd en molen) | 100 % | 91 % | 1.0 | 100 % | 0.05 |
 | drift (−0,4 % per kop) | orakel (kent de molen) | 100 % | 98 % | 1.0 | 100 % | 0.03 |
 
 ## Poort
 
 - **Op tijd:** Engine 3 haalt in alle werelden minstens 97 % (de eis in de test is 95 %) en is nergens slechter dan een vaste klik.
-- **Rust:** de klik verandert gemiddeld minder dan 0,1 klik tussen twee koppen van dezelfde zak.
+- **Rust:** de klik verandert gemiddeld minder dan 0,15 klik tussen twee koppen van dezelfde zak (de eis in de test). Tot 28 nov was dat overal onder de 0,1; met de bredere spreiding tussen zakken wordt een nieuwe zak sneller bijgesteld, en bij zakken die veel verschillen is het 0,13.
 - **Eerlijke kanttekening:** 'dichtbij het doel' ligt bij Engine 3 tussen 83 en 96 %, tegen 98 % voor het orakel. Door de kleine eerste stappen duurt het iets langer voordat een afwijkende molen is bijgesteld.
 - **Aandachtspunt:** deze werelden volgen het molenmodel uit punt 4; dat is nog niet met jouw tikken getoetst. De proeven uit het meetplan moeten dat doen.

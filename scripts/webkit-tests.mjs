@@ -1,6 +1,6 @@
 // Draait een kleine set schermtests in WebKit, de engine van Safari (review 17 nov 2026, O1, besluit Jelle).
 // Dekt verschillen in CSS, CSP en JavaScript; niet wat alleen iOS doet (installeren als app, scherm aan houden, camera).
-// In CI is dit een aparte job die een merge niet blokkeert. Lokaal: eerst `npx playwright install --with-deps webkit`.
+// In CI een aparte job in de Playwright-container (review 28 nov, O6). Lokaal: eerst `npx playwright install --with-deps webkit`.
 import { spawnSync } from 'node:child_process';
 
 const SET = [

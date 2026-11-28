@@ -25,9 +25,9 @@ for (const scheme of SCHEMES) {
     assert.equal(await page.locator('.liking-fine').count(), 0, 'eerst een hele ster kiezen');
     await page.click('button.star[aria-label="4 sterren"]');
     await page.waitForSelector('.liking-fine');
-    await page.click('button[aria-label="Een kwart ster hoger"]');
-    await page.click('button[aria-label="Een kwart ster hoger"]');
-    await page.click('button[aria-label="Een kwart ster lager"]');
+    await page.getByRole('button', { name: /kwart ster hoger/ }).click();
+    await page.getByRole('button', { name: /kwart ster hoger/ }).click();
+    await page.getByRole('button', { name: /kwart ster lager/ }).click();
     await page.waitForSelector('.liking-val:has-text("4,25 van 5")');
     await page.evaluate(axeSource);
     const r = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));

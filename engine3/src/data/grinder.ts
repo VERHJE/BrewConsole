@@ -72,8 +72,12 @@ export const GRIND_PRIORS = {
   /** Effect van ln(water/300) op de doorloop: geen bron, dus gecentreerd op nul en breed. */
   waterLnMean: 0,
   waterLnSd: 0.5,
-  /** Verschil tussen zakken (ln): aanname, vergelijkbaar met Engine 2 (K = 3). */
-  beanSd: 0.12,
+  /**
+   * Verschil tussen zakken (ln). Was 0,12 (aanname, vergelijkbaar met Engine 2). Op 28 nov 2026 gemeten op Jelles eigen
+   * koppen: zijn zakken verschillen ongeveer ±23 %, en met 0,12 viel maar 66 % binnen de 80 %-band (te zeker); met 0,25 77 %.
+   * In de meetopstelling helpt het bij zakken die veel verschillen en kost het nergens iets (verbeterronde 28 nov, R8).
+   */
+  beanSd: 0.25,
   /** Ruis per zetsel (ln): uit het molenmodel. */
   noiseSd: 0.167,
   /** Een zetsel van 30 zetsels geleden telt half. */

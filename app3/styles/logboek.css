@@ -41,3 +41,6 @@
 .trendcard { padding: 2px 16px; }
 .trendcard > summary { padding-block: 10px; font-weight: 600; }
 .trendcard[open] { padding-bottom: 14px; }
+
+/* Verbeterronde 28 nov 2026, D5 */
+.endcheck-log { margin: 10px 0 0; font-size: var(--fs-s); }

@@ -3,7 +3,7 @@ import { ENGINE3_CONTRACT_VERSION, ENGINE3_VERSION } from '../../../../engine3/s
 import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
 import { CATEGORIES } from '../../core/tasting.ts';
-import { STATUS_TEXT, grindView, profileOf } from '../../core/insights.ts';
+import { STATUS_TEXT, comparableGroups, grindView, profileOf } from '../../core/insights.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { backupReminder, readLastExport } from '../../core/reminder.ts';
 import { useSyncInfo } from '../use-sync-info.ts';
@@ -17,6 +17,8 @@ import { nl1 } from '../../core/brew.ts';
 import { Gegevens } from './Gegevens.tsx';
 import { Sync } from './Sync.tsx';
 import { Voorkeuren, Water, ZeroCheck } from './Instellingen.tsx';
+import { endCalibration, grindChart } from '../../core/voorspelling.ts';
+import { GrindChart } from '../GrindChart.tsx';
 
 const pct = (n: number | null): string => (n === null ? '–' : `${Math.round(n * 100)} %`);
 /** Korte pillen: de volledige zin (STATUS_TEXT) is te lang voor een label. */
@@ -74,13 +76,17 @@ function Profiel(): JSX.Element {
       {p.liking.overall === null ? <EmptyState compact title="Nog geen waarderingen">Geef bij het proeven een aantal sterren, dan verschijnt hier wat je lekker vindt.</EmptyState> : (
         <div>
           <p class="avgline"><Stars value={Math.round(p.liking.overall.mean * 4) / 4} /> <span>Gemiddeld {nl1(p.liking.overall.mean)} van 5 over {p.liking.overall.n} koppen</span></p>
-          {[['Smaakgroep', p.liking.byCategory], ['Proces', p.liking.byProcess], ['Branding', p.liking.byRoast]].map(([label, stats]) => (
-            (stats as typeof p.liking.byCategory).some(s => s.reliable) && (
-              <div key={label as string}><h3 class="sub-h">{label as string}</h3>
-                <ul class="grouped deltas">{(stats as typeof p.liking.byCategory).filter(s => s.reliable).map(s => (
-                  <li key={s.key}><span class="dl">{groupName(label as string, s.key)}</span><span class="dn">{s.n}×</span><span class={s.delta >= 0.05 ? 'dv up' : s.delta <= -0.05 ? 'dv down' : 'dv'}>{deltaText(s.delta)}</span></li>))}</ul></div>)
-          ))}
-          <p class="meta">Verschil met je gemiddelde; kleine aantallen tellen minder mee. Pas bij 3 koppen of meer wordt een groep getoond.</p>
+          {(() => {
+            // Review 28 nov 2026, U5: een groep waar al je koppen in vallen, wijkt altijd ±0 af en zegt niets; die vallen weg.
+            const sections = comparableGroups(p.liking.overall.n, [['Smaakgroep', p.liking.byCategory], ['Proces', p.liking.byProcess], ['Branding', p.liking.byRoast]]);
+            return sections.length === 0
+              ? <p class="meta nocompare">Wat je meer of minder lekker vindt, zie je hier zodra je koppen van verschillende zakken, processen of brandingen hebt geproefd.</p>
+              : <>{sections.map(([label, rows]) => (
+                  <div key={label}><h3 class="sub-h">{label}</h3>
+                    <ul class="grouped deltas">{rows.map(s => (
+                      <li key={s.key}><span class="dl">{groupName(label, s.key)}</span><span class="dn">{s.n}×</span><span class={s.delta >= 0.05 ? 'dv up' : s.delta <= -0.05 ? 'dv down' : 'dv'}>{deltaText(s.delta)}</span></li>))}</ul></div>))}
+                <p class="meta">Verschil met je gemiddelde; kleine aantallen tellen minder mee. Pas bij 3 koppen of meer wordt een groep getoond.</p></>;
+          })()}
         </div>)}
     </section>
   );
@@ -98,9 +104,36 @@ function NoteBar({ yes, bit, no }: { yes: number; bit: number; no: number }): JS
   );
 }
 
+/**
+ * Verbeterronde 28 nov 2026, R10: hoe vaak eindigde een kop binnen de verwachte band? De band is een 80 %-band, dus ongeveer
+ * 8 van de 10 horen erin te vallen. Gemeten op Jelles eigen koppen was dat 7 van 16: de engine was te zeker (zie R8).
+ */
+function Calibration(): JSX.Element {
+  const { state } = useSnapshot();
+  const cal = endCalibration(state);
+  const MIN = 5;
+  if (!cal || cal.n < MIN) {
+    return (<div class="card calib"><h2 class="sect-h">Klopte de verwachte eindtijd?</h2>
+      <p class="muted">Nog te weinig koppen met een gemeten einde ({cal?.n ?? 0}). Vanaf {MIN} staat hier hoe vaak de voorspelling klopte.</p></div>);
+  }
+  const share = cal.inside / cal.n;
+  const verdict = share < 0.65 ? 'Dat is minder dan verwacht: de engine is nog te zeker van zijn zaak.'
+    : share > 0.95 && cal.n >= 10 ? 'Dat is meer dan verwacht: de band is ruim genomen.'
+      : 'Dat klopt ongeveer met wat je mag verwachten.';
+  const off = cal.meanOffMidSec;
+  return (
+    <div class="card calib">
+      <h2 class="sect-h">Klopte de verwachte eindtijd?</h2>
+      <p class="calib-big"><b>{cal.inside} van de laatste {cal.n}</b> koppen eindigden binnen de verwachte band.</p>
+      <p class="muted">De band is zo gekozen dat ongeveer 8 van de 10 koppen erin vallen. {verdict} {off === 0 ? 'Gemiddeld precies op het midden.' : `Gemiddeld ${Math.abs(off)} s ${off > 0 ? 'later' : 'eerder'} dan het midden.`}</p>
+    </div>
+  );
+}
+
 function Molen(): JSX.Element {
   const { state } = useSnapshot();
   const g = grindView(state);
+  const chart = grindChart(state);
   return (
     <section>
       <div class="head"><Back /><h1>Molen</h1></div>
@@ -110,6 +143,8 @@ function Molen(): JSX.Element {
         <div class="num"><b>{g.observations}</b><small>bruikbare metingen</small></div>
       </div>
       <p class="sourceline"><span class={g.learned ? 'tag ok' : 'tag'}>{g.learned ? 'Uit jouw metingen' : 'Startwaarde'}</span> {g.learned ? 'De waarde komt uit je eigen koppen.' : 'Nog niet uit jouw metingen.'}</p>
+      {chart && <GrindChart data={chart} />}
+      <Calibration />
       <ZeroCheck />
       {!g.learned && <p class="banner">Tik bij elke giet op “Doorgelopen” en zet een paar koppen met 3 klikken verschil; dan leert de molen jouw waarde.</p>}
     </section>

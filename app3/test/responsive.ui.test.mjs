@@ -80,7 +80,7 @@ for (const v of VIEWPORTS) {
     await go('#/logboek'); await page.click('.item >> nth=0'); await check('logboek-detail');
     await go('#/zetten');
     if (await sum.count() && await sum.isVisible() && (await sum.getAttribute('aria-expanded')) === 'false') await sum.click();
-    await page.click('button:has-text("Start zetsel")'); await page.waitForSelector('.timer.ready');
+    await page.click('.startbar button'); await page.waitForSelector('.timer.ready');
     const ready = await check('timer-klaar');
     await page.clock.install({ time: new Date('2026-11-09T12:00:00Z') });
     await page.click('button:has-text("Start")'); await page.waitForSelector('.pprog'); await page.clock.fastForward(50_000);

@@ -177,3 +177,17 @@ test('Chemex: de dosisregel klopt met Coffeemaster (30 g op 500 ml: klik 19 tot 
   // Jelles V60 staat op 15 tot 17; Coffeemaster zet de Chemex ongeveer 3 klikken boven de V60 (V60 16–17, Chemex 19–20).
   assert.ok(chemexClickForDose(22) - 15 === 0 && c30 - 16 >= 3 - 1 && c30 - 17 <= 3 + 1);
 });
+
+// Verbeterronde 28 nov 2026, R8: de spreiding tussen zakken is op eigen koppen gemeten (±23 %); de aanname werd ±0,25.
+test('spreiding tussen zakken: ±0,25, dus een nieuwe zak krijgt een duidelijk bredere band dan een bekende zak', () => {
+  assert.equal(GRIND_PRIORS.beanSd, 0.25);
+  const events = Array.from({ length: 8 }, (_, i) => cup(`k${i}`, 'bekend', AT0 + i * 1000, { tap: 80 })).flat();
+  const fit = fitGrind(tailObservationsOf(learnFacts(events)), 'v60', 'kasuya_46', 'nieuw');
+  const q = { technique: 'kasuya_46' as const, click: 16, waterG: 300 };
+  const known = predictTail(fit, { ...q, beanId: 'bekend' });
+  const fresh = predictTail(fit, { ...q, beanId: 'nieuw' });
+  // Zelfde verwachting (een nieuwe zak lijkt op de gemiddelde), maar de onzekerheid van de zak telt mee.
+  assert.ok(Math.abs(fresh.median - known.median) < 2, `${fresh.median} tegen ${known.median}`);
+  assert.ok(fresh.sdLn > known.sdLn + 0.05, `${fresh.sdLn} tegen ${known.sdLn}`);
+  assert.ok(fresh.sdLn > Math.hypot(GRIND_PRIORS.noiseSd, 0.2), 'de spreiding van ±0,25 zit in de band van een nieuwe zak');
+});
