@@ -61,7 +61,7 @@ De meetopstelling (`npm run e3:eval`, 60 herhalingen per wereld):
 
 | # | Prio | Bevinding | Bewijs | Voorstel |
 |---|---|---|---|---|
-| U8 | H | Proeven opslaan kan pas op de laatste stap, en bijna de helft van de koppen wordt niet geproefd | **Jouw koppen:** 23 van 42 geproefd (55 %), bij Engine 3 9 van 18. `Proeven.tsx`: "Opslaan" staat alleen bij de laatste stap. Met smaaknotities op de zak en een vorige kop zijn het 7 stappen (`stepsFor` in `core/tasting.ts`). Elke stap is al optioneel ("Volgende" werkt altijd), maar opslaan kost minstens 6× Volgende en 1× Opslaan | Vanaf de tweede stap een knop "Opslaan": wat je overslaat blijft leeg, net als nu met Volgende. De sterkte (stap 1) is wat de dosis bijstuurt. Wie weinig tijd heeft, is dan in twee tikken klaar |
+| U8 | M (was H) | Proeven opslaan kan pas op de laatste stap, en bijna de helft van de koppen wordt niet geproefd | **Jouw koppen:** 23 van 42 geproefd (55 %), bij Engine 3 9 van 18. `Proeven.tsx`: "Opslaan" staat alleen bij de laatste stap. Met smaaknotities op de zak en een vorige kop zijn het 7 stappen (`stepsFor` in `core/tasting.ts`). Elke stap is al optioneel ("Volgende" werkt altijd), maar opslaan kost minstens 6× Volgende en 1× Opslaan | Vanaf de tweede stap een knop "Opslaan": wat je overslaat blijft leeg, net als nu met Volgende. De sterkte (stap 1) is wat de dosis bijstuurt. Wie weinig tijd heeft, is dan in twee tikken klaar |
 | U7 | L | De zakdetailtegel zegt "branding onbekend" vlak onder "Licht" | De zak heeft branding licht, maar geen branddatum. De tegel bedoelt de datum (`Zakken.tsx:149`); de lijst zegt al "Branddatum onbekend" (`beans.ts:310`) | De tegel wordt "branddatum onbekend" |
 
 ## Wat goed is
