@@ -77,7 +77,7 @@ De sterktemodule van Engine 3 is gemeten met dezelfde opstelling (`node engine3/
 
 ## Engine 3, stap 4 (tijd en molen)
 
-De doorloopmaatstaf staat er nu: `node engine3/eval/grind-sim.ts 200`, met acht werelden en als vergelijking een vaste klik, 'zelf één klik bijsturen' en een orakel. Zie [13-tijd-en-molen.md](13-tijd-en-molen.md).
+`npm run e3:eval` draait sinds 28 nov 2026 alle drie de metingen (sterkte, tijd en molen, techniekkeuze), elk met 60 herhalingen. De doorloopmaatstaf staat er nu: `node engine3/eval/grind-sim.ts 200`, met acht werelden en als vergelijking een vaste klik, 'zelf één klik bijsturen' en een orakel. Zie [13-tijd-en-molen.md](13-tijd-en-molen.md).
 
 ## Engine 3, stap 5 (techniekkeuze)
 
