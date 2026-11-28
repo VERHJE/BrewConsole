@@ -8,7 +8,7 @@
 import { DOSE_LIMITS } from './data/brewer.ts';
 import { TECHNIQUE_BY_ID } from './data/techniques.ts';
 import { grindPlan, type GrindPlan } from './grind.ts';
-import { buildRecipe, referenceRatio } from './recipe.ts';
+import { buildRecipe, END_NOT_LEARNED_NOTE, referenceRatio } from './recipe.ts';
 import { factsOf, learnFacts } from './state.ts';
 import { strengthPlan, type StrengthPlan } from './strength.ts';
 import { chooseTechnique, trialProposalFor, type TechniqueChoice } from './technique.ts';
@@ -114,8 +114,9 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     ...(click === null ? {} : { grindClick: click as Clicks })
   });
   let recipe = built.recipe;
-  warnings.push(...built.warnings);
   const endBand: Band<Seconds> | null = gp && gp.nTechnique > 0 ? (gp.advice ? gp.advice.predictedEnd : gp.predictedEnd) as Band<Seconds> : null;
+  // Geleerd uit eigen koppen: dan klopt "nog niet uit eigen zetsels geleerd" niet (review 28 nov 2026, R4).
+  warnings.push(...(endBand ? built.warnings.filter(w => w !== END_NOT_LEARNED_NOTE) : built.warnings));
   if (endBand) recipe = { ...recipe, expectedEndSec: endBand };
   if (built.tempSource) reasons.push(reason('recipe', 'recipe.temperature', `Temperatuur ${recipe.tempC} °C: ${built.tempSource}.`));
 
@@ -131,7 +132,8 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     uncertainty: {
       targetTds: strength.tdsBand ? { lo: strength.tdsBand.lo as TdsPct, mid: strength.tdsBand.mid as TdsPct, hi: strength.tdsBand.hi as TdsPct } : null,
       doseG: doseBand,
-      endSec: endBand ?? recipe.expectedEndSec
+      endSec: endBand ?? recipe.expectedEndSec,
+      endFrom: endBand ? 'own' : recipe.expectedEndSec ? 'source' : null
     },
     trial,
     warnings

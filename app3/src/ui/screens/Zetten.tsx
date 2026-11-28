@@ -11,7 +11,7 @@ import {
 } from '../../core/brew.ts';
 import { BagArt, useApp, useSnapshot } from '../store-context.tsx';
 import { PourTimeline } from '../pour-timeline.tsx';
-import { finishLines, pourNotes, prepLines } from '../../core/gieten.ts';
+import { finishLines, finishSourceNote, pourNotes, prepLines } from '../../core/gieten.ts';
 import { Timer } from './Timer.tsx';
 import { Proeven } from './Proeven.tsx';
 import { Welkom } from '../Welkom.tsx';
@@ -240,7 +240,8 @@ function Advice({ outcome, beanId, beanName, onStart, onTrial }: { outcome: Extr
         {prep.length + finish.length > 0 && (
           <div class="rb-right">
             {prep.length > 0 && <div class="aprep"><strong>Voor je begint</strong><ul class="alist">{prep.map(t => <li key={t}>{t}</li>)}</ul></div>}
-            {finish.length > 0 && <div class="aprep"><strong>Na de laatste giet</strong><ul class="alist">{finish.map(t => <li key={t}>{t}</li>)}</ul></div>}
+            {finish.length > 0 && <div class="aprep"><strong>Na de laatste giet</strong><ul class="alist">{finish.map(t => <li key={t}>{t}</li>)}</ul>
+              {finishSourceNote(finish, advice.uncertainty.endFrom) && <p class="meta finishsource">{finishSourceNote(finish, advice.uncertainty.endFrom)}</p>}</div>}
           </div>)}
       </div>
       {/* U4 (review 17 nov 2026): de verwachte eindtijd staat één keer op de kaart (hierboven), niet ook nog op de knop. */}

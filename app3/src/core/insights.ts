@@ -87,3 +87,14 @@ export function grindView(state: EngineState): GrindView {
   const eff = perClickEffect(fitGrind(obs, 'v60', 'kasuya_46', null));
   return { observations: obs.length, pctPerClick: eff.pctPerClick, learned: eff.learned };
 }
+
+/**
+ * Indelingen van de waardering (smaakgroep, proces, branding) die iets te vergelijken hebben: alleen betrouwbare groepen
+ * waar niet al je koppen in vallen (zo'n groep wijkt altijd ±0 af), en alleen indelingen met minstens één zo'n groep.
+ * Review 28 nov 2026, U5.
+ */
+export function comparableGroups<T extends { readonly reliable: boolean; readonly n: number }>(
+  allCups: number, sections: ReadonlyArray<readonly [string, readonly T[]]>
+): Array<[string, T[]]> {
+  return sections.map(([label, rows]) => [label, rows.filter(s => s.reliable && s.n < allCups)] as [string, T[]]).filter(([, rows]) => rows.length > 0);
+}

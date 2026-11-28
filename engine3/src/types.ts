@@ -345,6 +345,11 @@ export interface Advice {
     readonly targetTds: Band<TdsPct> | null;
     readonly doseG: Band<Grams> | null;
     readonly endSec: Band<Seconds> | null;
+    /**
+     * Waar de verwachte eindtijd vandaan komt: 'own' = geleerd uit eigen koppen met deze techniek, 'source' = uit de bron,
+     * null = onbekend. Optioneel (contract e3-contract-1.6, review 28 nov 2026, R4/R5).
+     */
+    readonly endFrom?: 'own' | 'source' | null;
   };
   readonly trial: TrialProposal | null;
   readonly warnings: readonly string[];

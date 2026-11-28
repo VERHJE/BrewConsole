@@ -56,3 +56,16 @@ test('molen: nulpunt gecontroleerd wordt onthouden; voorkeur helderder aan/uit',
   assert.equal(await page.locator('input[name=lighter]').isChecked(), true);
   await page.close();
 });
+
+// Review 28 nov 2026, U6: de waterbedrijven staan bij elkaar; leegmaken is een losse knop.
+test('water: alleen waterbedrijven en de richtwaarde als keuzes; "Velden leegmaken" maakt de velden leeg', async () => {
+  const page = await app.browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(app.base + '#/meer/water');
+  await page.waitForSelector('[aria-label="Snel invullen"] .chip');
+  assert.equal(await page.locator('[aria-label="Snel invullen"] .chip:has-text("Wissen")').count(), 0);
+  await page.locator('[aria-label="Snel invullen"] .chip').first().click();
+  assert.notEqual(await page.locator('input[inputmode="decimal"], input[type="number"], input').first().inputValue(), '');
+  await page.click('button:has-text("Velden leegmaken")');
+  assert.equal(await page.locator('[aria-label="Snel invullen"] .chip[aria-pressed="true"]').count(), 0, 'geen keuze meer actief');
+  await page.close();
+});

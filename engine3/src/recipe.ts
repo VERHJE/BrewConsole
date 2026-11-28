@@ -51,6 +51,10 @@ export const CHEMEX_6CUP_SAFE_WATER_G = 800;
  */
 export const V60_MAX_SINGLE_POUR_G = 240;
 
+/** Melding als de eindtijd bij een andere hoeveelheid dan de bron nog uit de bron komt. Het advies haalt hem weg zodra de engine de
+ *  eindtijd uit eigen koppen leert (engine.ts; review 28 nov 2026, R4: eerst bleef hij dan ten onrechte staan). */
+export const END_NOT_LEARNED_NOTE = 'Het einde bij deze hoeveelheid is nog niet uit eigen zetsels geleerd; de band komt uit de bron.';
+
 /** Laagste dosis in de 6-kops-bronnen (Ox Coffee 22 g, Howell 25 g): daaronder wordt het bed dun (Rao: kans op kanalen en astringentie). Aanname. */
 export const CHEMEX_THIN_BED_G = 22;
 /** Boven deze dosis wordt het bed diep (Gagné: dieper dan 4 tot 5 cm geeft problemen); de bronnen gaan tot 57 g. Aanname. */
@@ -147,7 +151,7 @@ export function buildRecipe(input: RecipeInput): RecipeBuild {
   const placeholders = def.open.filter(o => /plaatshouder|aanname/i.test(o));
   for (const o of placeholders) warnings.push(o);
   if (def.id === 'kasuya_46' && pours.slice(1).some(p => p.waitForDrain)) warnings.push('Kasuya: giet pas als het water bijna helemaal door het filter is; de klok is een richtlijn.');
-  if (W !== ref.waterG) warnings.push('Het einde bij deze hoeveelheid is nog niet uit eigen zetsels geleerd; de band komt uit de bron.');
+  if (W !== ref.waterG) warnings.push(END_NOT_LEARNED_NOTE);
 
   const t = temperature(def, input.roast);
   const recipe: Recipe = {

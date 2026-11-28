@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRecipe, TECHNIQUES, type Recipe, type TechniqueId } from '../../engine3/src/index.ts';
-import { finishLines, pourGuide, pourNotes, prepLines } from '../src/core/gieten.ts';
+import { finishLines, finishSourceNote, pourGuide, pourNotes, prepLines } from '../src/core/gieten.ts';
 import { pourLines } from '../src/core/brew.ts';
 
 const recipe = (id: TechniqueId, dose = 20, water = 300): Recipe => buildRecipe({ technique: id, method: 'v60', doseG: dose, waterG: water }).recipe;
@@ -99,4 +99,13 @@ test('elke techniek met een schema geeft per giet een uitkomst zonder fouten, en
       if (r.pours[i]!.agitationAfter !== 'none') assert.ok(g.after?.todo, `${t.id} giet ${i + 1}`);
     }
   }
+});
+
+// Review 28 nov 2026, R5: een brontijd in de afronding naast een geleerde eindtijd krijgt een zin die zegt waar elk vandaan komt.
+test('finishSourceNote: alleen bij een geleerde eindtijd én een tijd in de aanwijzing', () => {
+  assert.match(finishSourceNote(['Haal de V60 eraf op 3:30.'], 'own') ?? '', /uit de bron; de verwachte eindtijd bovenaan komt uit jouw eigen koppen/);
+  assert.equal(finishSourceNote(['Haal de V60 eraf op 3:30.'], 'source'), null, 'beide uit de bron: geen tegenspraak');
+  assert.equal(finishSourceNote(['Laat ongeveer 1 minuut uitlopen.'], 'own'), null, 'geen tijd in de aanwijzing');
+  assert.equal(finishSourceNote([], 'own'), null);
+  assert.equal(finishSourceNote(['Klaar rond 2:30.'], undefined), null);
 });

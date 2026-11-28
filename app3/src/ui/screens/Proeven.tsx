@@ -68,9 +68,9 @@ function Step({ id, ctx, d, set }: { id: StepId; ctx: TastingContext; d: Tasting
         </div>
         {d.liking !== null && (
           <div class="liking-fine">
-            <button class="btn" type="button" aria-label="Een kwart ster lager" disabled={d.liking <= LIKING_MIN} onClick={() => set({ liking: nudgeLiking(d.liking!, -1) })}>−¼</button>
+            <button class="btn" type="button" disabled={d.liking <= LIKING_MIN} onClick={() => set({ liking: nudgeLiking(d.liking!, -1) })}>−¼<span class="sr-only">, een kwart ster lager</span></button>
             <span class="liking-val" role="status"><Stars value={d.liking} /> {formatLiking(d.liking)} van 5</span>
-            <button class="btn" type="button" aria-label="Een kwart ster hoger" disabled={d.liking >= LIKING_MAX} onClick={() => set({ liking: nudgeLiking(d.liking!, 1) })}>+¼</button>
+            <button class="btn" type="button" disabled={d.liking >= LIKING_MAX} onClick={() => set({ liking: nudgeLiking(d.liking!, 1) })}>+¼<span class="sr-only">, een kwart ster hoger</span></button>
           </div>)}
         <label class="field"><span>Notitie (optioneel)</span><textarea name="note" value={d.note} maxLength={500} onInput={e => set({ note: (e.currentTarget as HTMLTextAreaElement).value })} /></label></div>);
     case 'goal':

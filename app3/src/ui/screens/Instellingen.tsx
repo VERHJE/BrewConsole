@@ -47,9 +47,10 @@ export function Water(): JSX.Element {
       <Panel icon={<IconDrop />} title="Snel invullen" sub="Kies je waterbedrijf, of vul hieronder zelf in.">
         <div class="chips" role="group" aria-label="Snel invullen">
           {WATER_PRESETS.map(p => <button key={p.key} type="button" class="chip" aria-pressed={preset?.key === p.key} onClick={() => setW(p.value)}>{p.label}</button>)}
-          <button type="button" class="chip" onClick={() => setW({ hardnessMgL: null, alkalinity: null, dilution: { tapParts: 1, demiParts: 0 } })}>Wissen</button>
         </div>
         {preset?.source && <p class="meta">{preset.area ? `${preset.area}. ` : ''}{preset.source}</p>}
+        {/* Review 28 nov 2026, U6: Wissen stond tussen de waterbedrijven alsof het er een was. */}
+        <div class="actions"><button type="button" class="btn" onClick={() => setW({ hardnessMgL: null, alkalinity: null, dilution: { tapParts: 1, demiParts: 0 } })}>Velden leegmaken</button></div>
       </Panel>
 
       <Panel icon={<IconSliders />} title="Jouw kraanwater">

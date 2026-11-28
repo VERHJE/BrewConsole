@@ -7,7 +7,7 @@ import { createStore } from '../src/core/store.ts';
 import { DEFAULT_FORM, brewPlanEvent, planBrew } from '../src/core/brew.ts';
 import { finishTimer, startTimer } from '../src/core/timer.ts';
 import { contextFor, emptyDraft, tastingEvents } from '../src/core/tasting.ts';
-import { brewDeleteEvent, cupRows, grindView, profileOf } from '../src/core/insights.ts';
+import { brewDeleteEvent, cupRows, grindView, profileOf, comparableGroups } from '../src/core/insights.ts';
 
 let now = Date.UTC(2026, 10, 5, 12);
 let n = 0;
@@ -47,4 +47,16 @@ test('inzicht zonder data: profiel is "nog te weinig", molen gebruikt de startwa
   assert.equal(g.observations, 0);
   assert.equal(g.learned, false);
   assert.ok(g.pctPerClick < 0, 'grover maalt sneller: negatief percentage per klik');
+});
+
+// Review 28 nov 2026, U5: alleen indelingen met iets te vergelijken.
+test('comparableGroups: groepen met al je koppen of onbetrouwbaar vallen weg; lege indelingen ook', () => {
+  const s = (key: string, n: number, reliable = true) => ({ key, n, reliable, delta: 0 });
+  const out = comparableGroups(8, [
+    ['Smaakgroep', [s('floral', 8), s('fruity', 8)]],      // alle koppen: niets te vergelijken
+    ['Proces', [s('washed', 5), s('natural', 3)]],        // wel te vergelijken
+    ['Branding', [s('light', 6), s('dark', 2, false)]]    // licht: te vergelijken; donker: te weinig
+  ]);
+  assert.deepEqual(out.map(([l, rows]) => [l, rows.map(r => r.key)]), [['Proces', ['washed', 'natural']], ['Branding', ['light']]]);
+  assert.deepEqual(comparableGroups(8, [['Smaakgroep', [s('floral', 8)]]]), []);
 });

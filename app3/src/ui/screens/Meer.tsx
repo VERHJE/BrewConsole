@@ -3,7 +3,7 @@ import { ENGINE3_CONTRACT_VERSION, ENGINE3_VERSION } from '../../../../engine3/s
 import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
 import { CATEGORIES } from '../../core/tasting.ts';
-import { STATUS_TEXT, grindView, profileOf } from '../../core/insights.ts';
+import { STATUS_TEXT, comparableGroups, grindView, profileOf } from '../../core/insights.ts';
 import { useEffect, useState } from 'preact/hooks';
 import { backupReminder, readLastExport } from '../../core/reminder.ts';
 import { useSyncInfo } from '../use-sync-info.ts';
@@ -74,13 +74,17 @@ function Profiel(): JSX.Element {
       {p.liking.overall === null ? <EmptyState compact title="Nog geen waarderingen">Geef bij het proeven een aantal sterren, dan verschijnt hier wat je lekker vindt.</EmptyState> : (
         <div>
           <p class="avgline"><Stars value={Math.round(p.liking.overall.mean * 4) / 4} /> <span>Gemiddeld {nl1(p.liking.overall.mean)} van 5 over {p.liking.overall.n} koppen</span></p>
-          {[['Smaakgroep', p.liking.byCategory], ['Proces', p.liking.byProcess], ['Branding', p.liking.byRoast]].map(([label, stats]) => (
-            (stats as typeof p.liking.byCategory).some(s => s.reliable) && (
-              <div key={label as string}><h3 class="sub-h">{label as string}</h3>
-                <ul class="grouped deltas">{(stats as typeof p.liking.byCategory).filter(s => s.reliable).map(s => (
-                  <li key={s.key}><span class="dl">{groupName(label as string, s.key)}</span><span class="dn">{s.n}×</span><span class={s.delta >= 0.05 ? 'dv up' : s.delta <= -0.05 ? 'dv down' : 'dv'}>{deltaText(s.delta)}</span></li>))}</ul></div>)
-          ))}
-          <p class="meta">Verschil met je gemiddelde; kleine aantallen tellen minder mee. Pas bij 3 koppen of meer wordt een groep getoond.</p>
+          {(() => {
+            // Review 28 nov 2026, U5: een groep waar al je koppen in vallen, wijkt altijd ±0 af en zegt niets; die vallen weg.
+            const sections = comparableGroups(p.liking.overall.n, [['Smaakgroep', p.liking.byCategory], ['Proces', p.liking.byProcess], ['Branding', p.liking.byRoast]]);
+            return sections.length === 0
+              ? <p class="meta nocompare">Wat je meer of minder lekker vindt, zie je hier zodra je koppen van verschillende zakken, processen of brandingen hebt geproefd.</p>
+              : <>{sections.map(([label, rows]) => (
+                  <div key={label}><h3 class="sub-h">{label}</h3>
+                    <ul class="grouped deltas">{rows.map(s => (
+                      <li key={s.key}><span class="dl">{groupName(label, s.key)}</span><span class="dn">{s.n}×</span><span class={s.delta >= 0.05 ? 'dv up' : s.delta <= -0.05 ? 'dv down' : 'dv'}>{deltaText(s.delta)}</span></li>))}</ul></div>))}
+                <p class="meta">Verschil met je gemiddelde; kleine aantallen tellen minder mee. Pas bij 3 koppen of meer wordt een groep getoond.</p></>;
+          })()}
         </div>)}
     </section>
   );
