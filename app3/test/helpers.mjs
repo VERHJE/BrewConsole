@@ -20,7 +20,7 @@ export const SCHEMES = ['dark'];
 
 /**
  * Browser voor de schermtests: Chromium, of WebKit (de engine van Safari) met BC_BROWSER=webkit. In CI draait een kleine set
- * ook in WebKit, als aparte job die een merge niet blokkeert (review 17 nov 2026, O1; zie scripts/webkit-tests.mjs).
+ * ook in WebKit, als aparte job in de Playwright-container (review 17 nov 2026, O1; 28 nov, O6; zie scripts/webkit-tests.mjs).
  */
 export const BROWSER = process.env.BC_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 

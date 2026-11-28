@@ -73,3 +73,12 @@ test('npm run zip: brewconsole-<versie>.zip met index.html, sw.js, _headers en _
     assert.equal(zips[0], `brewconsole-${/const VERSION = '([0-9a-f]{12})'/.exec(sw)[1].slice(0, 7)}.zip`);
   } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });
+
+// Review 28 nov 2026, O6: de WebKit-job draait in de Playwright-container; de versie moet die van het geïnstalleerde playwright zijn.
+test('CI: de Playwright-container van de WebKit-job heeft dezelfde versie als playwright in node_modules; acties op v5', () => {
+  const ci = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  const tag = /mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-/.exec(ci)?.[1];
+  const installed = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules/playwright/package.json'), 'utf8')).version;
+  assert.equal(tag, installed, 'bij een nieuwe playwright ook de container in ci.yml bijwerken');
+  assert.doesNotMatch(ci, /actions\/(checkout|setup-node)@v4/);
+});

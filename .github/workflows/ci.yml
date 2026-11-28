@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: 'npm'
@@ -69,30 +69,31 @@ jobs:
       - name: App3 checks
         run: npm run app3:check
 
-  # Review 17 nov 2026, O1 (besluit Jelle): een kleine set schermtests in WebKit, de engine van Safari. Een aparte job, en
-  # geen vereiste check op GitHub: een WebKit-probleem is een signaal, maar blokkeert een merge niet. Na een reeks groene
-  # runs kan hij in de instellingen van de repo (Branches → regels voor main) alsnog verplicht worden.
+  # Review 17 nov 2026, O1 (besluit Jelle): een kleine set schermtests in WebKit, de engine van Safari, als aparte job.
+  # Besluit Jelle 28 nov: na de overstap naar de container wordt hij een vereiste check (in de instellingen van de repo).
   # Dekt verschillen in CSS, CSP en JavaScript; niet wat alleen iOS doet (installeren als app, scherm aan houden, camera).
   webkit:
-    name: WebKit-rooktest (Safari-engine, niet verplicht)
+    name: WebKit-rooktest (Safari-engine)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    # Review 28 nov 2026, O6: in de officiële Playwright-container staan WebKit en al zijn systeempakketten klaar, dus geen apt meer
+    # (18 nov brak een run na 20 minuten af op een trage pakketserver). De versie in de tag moet gelijk zijn aan die van playwright
+    # in package-lock.json; uitrol.test.mjs bewaakt dat.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --user 1001
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
-
-      # WebKit heeft meer systeempakketten nodig dan Chromium (o.a. GStreamer); --with-deps haalt ze via apt.
-      - name: Install Playwright WebKit
-        run: npx playwright install --with-deps webkit
 
       - name: WebKit-rooktest
         run: npm run app3:webkit
