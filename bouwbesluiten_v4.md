@@ -1946,3 +1946,16 @@ Besluit Jelle (28 nov): "ja begin ermee", in de volgorde van `docs/verbeterronde
 - **D6:** de vijf sterktekeuzes op een telefoon (onder 600 px) onder elkaar over de hele breedte, elk op één regel; breder blijft het een rij.
 - **U7:** de tegel op de zak zegt "branddatum onbekend" (was "branding onbekend", vlak onder "Licht").
 - Alle 443 tests groen (engine 188, app 255).
+
+## Uitrol 29 nov: de service worker installeerde niet (29 nov 2026)
+
+- **Wat er live stond:** versie `cd7d182`. `app.js` en `app.css` waren byte voor byte gelijk aan `main` (`4c70804`). Maar `sw.js` noemde 14 bestanden die niet uit de build komen: 13 foto's van de vorige app (samen 0,94 MB, niet meer gebruikt) en `netlify.toml`.
+- **Gevolg:** Netlify serveert `netlify.toml` niet (404). `cache.addAll` faalt dan, en de installatie van de worker mislukt overal. Een registratie in Chromium op de live site eindigde als "redundant". Toestellen die de app al hadden, blijven zo de oude versie uit hun cache tonen; een nieuw toestel krijgt de nieuwe app, maar zonder offline werken.
+- **Oorzaak:** de upload was gebouwd in een map met oude bestanden. `build-app3.mjs` nam alles wat in de uitvoermap stond mee in de voorraad en in de versie, en ruimde de map niet op. De zip van `npm run zip` had dit probleem niet, want die wordt in een lege map gebouwd.
+- **Aanpassingen:**
+  - De build zet alleen nog wat hij zelf schrijft in de voorraad en in de versie: de uitvoer van esbuild (via de metafile), `app.css`, `index.html`, de lettertypebestanden en het manifest. Een schone build geeft daardoor dezelfde versie als eerst (`4c70804`). Een oude chunk uit een vorige build in dezelfde map komt er nu ook niet meer in.
+  - Vreemde bestanden in de map geven een waarschuwing ("Let op: … komen niet uit deze build … Bouw liever in een lege map: npm run zip"). Ze gaan bij het uploaden van die map nog wel mee.
+  - `npm run live:check` controleert ook of elk bestand uit de voorraad van de live worker op de site bereikbaar is, en zegt anders dat de installatie mislukt. Op de live site meldde hij meteen: "netlify.toml (404)".
+  - Tests in `uitrol.test.mjs`: een build in een vervuilde map, en `live:check` tegen een lokale site (goed, en met een ontbrekend bestand).
+- **Herstel:** de zip `brewconsole-4c70804.zip` opnieuw uploaden, zoals hij is en niet uitgepakt in een eerdere map.
+- Alle 445 tests groen (engine 188, app 257).

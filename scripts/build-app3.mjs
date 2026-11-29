@@ -14,18 +14,21 @@ const TARGET = path.resolve(args.find(a => !a.startsWith('--')) ?? path.join(ROO
 const OUT = AT_ROOT ? TARGET : path.join(TARGET, 'app3');
 
 fs.mkdirSync(OUT, { recursive: true });
-await build({
+const bundled = await build({
   entryPoints: [path.join(ROOT, 'app3/src/main.tsx')],
   outdir: OUT, entryNames: 'app', chunkNames: 'chunk-[hash]', splitting: true,
   bundle: true, format: 'esm', target: 'es2022', platform: 'browser', minify: true, legalComments: 'none',
-  jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'warning'
+  jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'warning', metafile: true
 });
+/** Wat deze build zelf voor de app schrijft: alleen dat gaat in de voorraad van de worker en in de versie (zie onderaan). */
+const OWN = new Set(Object.keys(bundled.metafile.outputs).map(f => path.relative(OUT, path.resolve(f)).split(path.sep).join('/')));
 // De stijl in vaste volgorde (de cascade hangt ervan af). Tot 18 nov 2026 stond alles vanaf basis.css in één base.css; die is
 // op de bestaande sectiegrenzen gesplitst zonder iets te verplaatsen, dus app.css is inhoudelijk gelijk (review 17 nov, C4).
 export const STYLE_FILES = ['fonts.css', 'tokens.css', 'basis.css', 'etiket-lijsten.css', 'timer.css', 'sfeer.css', 'proeven.css',
   'zakdetail.css', 'logboek.css', 'meer.css', 'instellingen.css', 'correcties.css', 'breed-en-smal.css'];
 const css = STYLE_FILES.map(f => fs.readFileSync(path.join(ROOT, 'app3/styles', f), 'utf8')).join('\n');
 fs.writeFileSync(path.join(OUT, 'app.css'), css);
+OWN.add('app.css');
 // index.html met de CSP: de hash van elk inline script (zonder src) komt op de plaats van __INLINE_SCRIPT_HASHES__, zodat
 // het script mag draaien en een gewijzigd script zonder nieuwe hash wordt tegengehouden (audit 15 nov, P3-07).
 {
@@ -33,6 +36,7 @@ fs.writeFileSync(path.join(OUT, 'app.css'), css);
   const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   if (!html.includes('__INLINE_SCRIPT_HASHES__') || inline.length === 0) throw new Error('index.html: CSP-plaatshouder of inline script ontbreekt');
   fs.writeFileSync(path.join(OUT, 'index.html'), html.replace('__INLINE_SCRIPT_HASHES__', inline.join(' ')));
+  OWN.add('index.html');
 }
 // Lettertype voor koppen (OFL-1.1): bestand en licentietekst gaan samen mee.
 const FONT_DIR = path.join(ROOT, 'node_modules/@fontsource-variable/fraunces');
@@ -40,6 +44,7 @@ fs.mkdirSync(path.join(OUT, 'fonts'), { recursive: true });
 fs.copyFileSync(path.join(FONT_DIR, 'files/fraunces-latin-wght-normal.woff2'), path.join(OUT, 'fonts/fraunces-latin-wght-normal.woff2'));
 fs.copyFileSync(path.join(FONT_DIR, 'LICENSE'), path.join(OUT, 'fonts/Fraunces-OFL.txt'));
 fs.copyFileSync(path.join(ROOT, 'app3/manifest.webmanifest'), path.join(OUT, 'manifest.webmanifest'));
+for (const f of ['fonts/fraunces-latin-wght-normal.woff2', 'fonts/Fraunces-OFL.txt', 'manifest.webmanifest']) OWN.add(f);
 // Iconen en opstartschermen (icons/splash/): de hele map, ook de submap.
 fs.cpSync(path.join(ROOT, 'icons'), path.join(OUT, 'icons'), { recursive: true });
 
@@ -94,10 +99,21 @@ if (AT_ROOT) {
     .map(p => `${p}\n  Cache-Control: no-cache\n`).join(''));
 }
 
-// Service worker: versie uit de inhoud van alle bestanden, lijst van wat vooraf in de cache gaat.
+// Service worker: versie uit de inhoud van de bestanden van de app, lijst van wat vooraf in de cache gaat.
 // De opstartschermen (22 plaatjes, 2,7 MB) en de app-iconen haalt het toestel zelf op bij 'Zet op beginscherm'; de app toont ze
 // nergens, dus ze horen niet in de voorraad van de worker (de iconen waren 850 kB van de 1,4 MB; audit 15 nov, P3-02).
-const files = fs.readdirSync(OUT, { recursive: true }).map(String).filter(f => !f.startsWith('oud') && !f.startsWith('app3') && !f.startsWith('_') && !f.startsWith('icons') && !EXTRA_PAGES.includes(f) && fs.statSync(path.join(OUT, f)).isFile() && f !== 'sw.js').sort();
+// Alleen wat deze build zelf schreef (OWN). Tot 29 nov 2026 telde alles mee wat in de map stond: een build in een map met oude
+// bestanden (13 foto's van de vorige app en netlify.toml) zette die in de voorraad. Netlify serveert netlify.toml niet (404),
+// waardoor de installatie van de worker overal mislukte en toestellen op de oude versie bleven.
+const files = [...OWN].filter(f => fs.statSync(path.join(OUT, f)).isFile()).sort();
+// Vreemde bestanden in de map: niet in de worker, wel een waarschuwing (ze gaan bij een upload van deze map wél mee).
+const KNOWN_EXTRA = f => f === 'sw.js' || f.startsWith('oud') || f.startsWith('app3') || f.startsWith('_') || f.startsWith('icons') || EXTRA_PAGES.includes(f);
+const foreign = fs.readdirSync(OUT, { recursive: true }).map(f => String(f).split(path.sep).join('/'))
+  .filter(f => fs.statSync(path.join(OUT, f)).isFile() && !OWN.has(f) && !KNOWN_EXTRA(f)).sort();
+if (foreign.length) {
+  console.warn(`Let op: ${foreign.length} bestand${foreign.length === 1 ? '' : 'en'} in ${OUT} kom${foreign.length === 1 ? 't' : 'en'} niet uit deze build (${foreign.slice(0, 5).join(', ')}${foreign.length > 5 ? ', …' : ''}).`
+    + ' Ze gaan niet in de service worker, maar wel mee als je deze map uploadt. Bouw liever in een lege map: npm run zip.');
+}
 const hash = crypto.createHash('sha256');
 for (const f of files) hash.update(f).update(fs.readFileSync(path.join(OUT, f)));
 const version = hash.digest('hex').slice(0, 12);
