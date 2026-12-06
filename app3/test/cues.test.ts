@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CUE_SOUND_KEY, CUE_VIBRATE_KEY, CUE_VIBRATION, cueFor, readCuePrefs, saveCuePref, type CueState } from '../src/core/cues.ts';
+import { CUE_SOUND, CUE_SOUND_KEY, CUE_VIBRATE_KEY, CUE_VIBRATION, cueFor, endPhaseOf, readCuePrefs, saveCuePref, type CueState, type EndPhase } from '../src/core/cues.ts';
 
 const st = (o: Partial<CueState> = {}): CueState => ({ status: 'running', phaseKey: 'go,upcoming,upcoming', kind: 'pour', remainingSec: 20, ...o });
 
@@ -40,4 +40,18 @@ test('voorkeuren: standaard aan, uit blijft uit, kapotte opslag geeft de standaa
   assert.deepEqual(readCuePrefs({ getItem: () => { throw new Error('x'); } }), { sound: true, vibrate: true });
   assert.deepEqual(readCuePrefs(null), { sound: true, vibrate: true });
   assert.equal(CUE_VIBRATION.tick.length, 0, 'een tik trilt niet');
+});
+
+test('cueFor: na de laatste giet een seintje als de verwachte eindtijd begint en als die voorbij is (review 6 dec 2026, stap 3)', () => {
+  const d = (endPhase: EndPhase | null, o: Partial<CueState> = {}): CueState => st({ kind: 'drain', remainingSec: null, endPhase, ...o });
+  assert.equal(cueFor(d('before'), d('band')), 'check');
+  assert.equal(cueFor(d('band'), d('after')), 'check');
+  assert.equal(cueFor(d('band'), d('band')), null, 'maar één keer per overgang');
+  assert.equal(cueFor(d('after'), d('after')), null);
+  assert.equal(cueFor(d(null), d('band')), null, 'zonder vorige fase (net herladen, of de laatste giet begint net) geen seintje');
+  assert.equal(cueFor(d('before', { status: 'paused' }), d('band')), null, 'alleen als de timer loopt');
+  const band = { lo: 180, hi: 240 };
+  assert.deepEqual([100, 180, 240, 241].map(t => endPhaseOf(t, band)), ['before', 'band', 'band', 'after']);
+  assert.equal(endPhaseOf(200, null), null);
+  assert.ok(CUE_SOUND.check.length > 0 && CUE_VIBRATION.check.length > 0);
 });

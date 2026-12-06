@@ -1,5 +1,7 @@
 # 13 · Tijd en molen (bouwstap 4)
 
+> **Sinds 6 dec 2026 (contract 1.8, `e3-grind-0.2`):** een kop waarvan je zegt dat je te laat tikte, telt niet mee, en een kop die veel trager is dan het model verwacht, telt minder zwaar. Zie [21-te-late-tik.md](21-te-late-tik.md).
+
 Code: `engine3/src/grind.ts`, `engine3/src/data/grinder.ts` · tests: `engine3/test/grind.test.ts` · meetopstelling: `engine3/eval/grind-sim.ts` (uitvoer `engine3/eval/e3-grind-200.json`)
 
 `grindPlan(feiten, { method, technique, beanId, waterG, lastPourAtSec, targetEnd, currentClick })` voorspelt de doorloop na de laatste giet en het einde (met band), geeft de kans dat het einde in de gewenste band valt en adviseert zo nodig een andere klik (hooguit 4 klikken per keer, binnen het bereik van de molen).

@@ -44,3 +44,8 @@
 
 /* Verbeterronde 28 nov 2026, D5 */
 .endcheck-log { margin: 10px 0 0; font-size: var(--fs-s); }
+
+/* Review 6 dec 2026, stap 3: gestopte koppen die je nog kunt afronden en proeven. */
+.stopped .list { margin: 8px 0 0; }
+.stopped .item small { display: block; }
+.latefinish .choices { margin: 8px 0 0; }

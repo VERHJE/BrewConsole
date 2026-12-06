@@ -24,14 +24,32 @@ export function endVsBand(band: BandLike, actualSec: number): EndCheck {
 /**
  * Alleen een afgeronde kop met een gemeten einde (een tik op "doorgelopen" of "bed droog") en een band van Engine 3.
  * Een kop die achteraf is afgerond (de tijd is ingetikt, review 17 nov W2) telt niet: dat is een schatting.
- * Koppen uit de oude app hadden één verwachte tijd zonder band; die tellen ook niet.
+ * Koppen uit de oude app hadden één verwachte tijd zonder band; die tellen ook niet. Een kop waarvan je zei dat je te laat tikte
+ * (geschat of onbekend, review 6 dec 2026, stap 3) telt ook niet.
  */
 export function endCheck(cup: CupFacts): EndCheck | null {
   const b = cup.planned.expectedEndSec;
   const actual = cup.endSec ?? cup.bedDrySec;
   if (cup.status !== 'complete' || !b || b.hi <= b.lo || actual === null) return null;
+  if (cup.endTiming === 'estimated' || cup.endTiming === 'unknown') return null;
   if (cup.lastDrainSec === null && cup.bedDrySec === null) return null;
   return endVsBand(b, actual);
+}
+
+/**
+ * Na een te late tik (review 6 dec 2026, stap 3): wat er over de eindtijd te zeggen is, of null bij een gewone kop.
+ * Voor naast de tijd in de timer, bij de kop in het logboek en in Proeven.
+ */
+export function endTimingText(cup: { readonly endTiming: CupFacts['endTiming']; readonly endSec: number | null }): string | null {
+  if (cup.endTiming === 'estimated' && cup.endSec !== null) return `Te laat getikt; geschat klaar rond ${clock(cup.endSec)}. De molen leert hier niet van.`;
+  if (cup.endTiming === 'unknown') return 'Te laat getikt; de echte eindtijd is onbekend. De molen leert hier niet van.';
+  return null;
+}
+
+/** "klaar na": de tijd, met "~" bij een schatting, of null als de eindtijd onbekend is. */
+export function endClock(cup: { readonly endTiming: CupFacts['endTiming']; readonly endSec: number | null }): string | null {
+  if (cup.endSec === null || cup.endTiming === 'unknown') return null;
+  return cup.endTiming === 'estimated' ? `~${clock(cup.endSec)}` : clock(cup.endSec);
 }
 
 export function endCheckText(e: EndCheck): string {

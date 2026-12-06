@@ -7,6 +7,7 @@ import { LIKING_MAX, LIKING_MIN, nudgeLiking } from '../../../../engine3/src/ind
 import { Stars } from '../Stars.tsx';
 import { href } from '../../core/router.ts';
 import { clock, PAPER_IDS, PAPER_LABEL, techniqueName } from '../../core/brew.ts';
+import { endClock } from '../../core/voorspelling.ts';
 import {
   ACIDITY_LABEL, CATEGORIES, FINISH_LABEL, GOALHIT_LABEL, MISSED_LABEL, NOTEHIT_LABEL, STRENGTH_LABEL, VSLAST_LABEL,
   actualsProblems, contextFor, formatLiking, draftFromCup, stepsFor, tastingEvents, type StepId, type TastingContext, type TastingDraft
@@ -215,7 +216,7 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
   return (
     <section class="proeven rit">
       <div class="head"><h1>Proeven</h1></div>
-      <p class="meta peyebrow">{techniqueName(ctx.cup.technique)} · {Math.round(ctx.cup.doseG)} g · klik {ctx.cup.grindClick ?? '?'}{ctx.cup.endSec !== null ? ` · klaar in ${clock(ctx.cup.endSec)}` : ''}</p>
+      <p class="meta peyebrow">{techniqueName(ctx.cup.technique)} · {Math.round(ctx.cup.doseG)} g · klik {ctx.cup.grindClick ?? '?'}{endClock(ctx.cup) !== null ? ` · klaar in ${endClock(ctx.cup)}` : ''}</p>
       <div class="progress" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={i + 1} aria-label="Voortgang"><i style={`width:${((i + 1) / steps.length) * 100}%`} /></div>
       {step === 'goal' && trialHint && <p class="meta trialhint">{trialHint}</p>}
       <div class="pstep" key={step}><Step id={step} ctx={ctx} d={d} set={set} /></div>

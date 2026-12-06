@@ -23,6 +23,11 @@ export interface GrindWorld {
   readonly beanSd: number;
   readonly noiseSd: number;
   readonly driftPerCup: number;
+  /**
+   * Review 6 dec 2026, stap 3: bij dit aandeel koppen tikt de gebruiker "klaar" te laat, met een vertraging tussen min en max s
+   * (gelijk verdeeld). Het model ziet de getikte tijd; "op tijd" gaat over de echte. Aanname, geen meting.
+   */
+  readonly lateTap?: { readonly share: number; readonly minSec: number; readonly maxSec: number };
 }
 
 export const GRIND_WORLDS: readonly GrindWorld[] = [
@@ -33,7 +38,9 @@ export const GRIND_WORLDS: readonly GrindWorld[] = [
   { name: 'steil klikeffect (−16 %)', baseTailSec: 78, perClickLn: Math.log(0.84), beanSd: 0.10, noiseSd: 0.167, driftPerCup: 0 },
   { name: 'zakken verschillen veel', baseTailSec: 78, perClickLn: Math.log(0.886), beanSd: 0.25, noiseSd: 0.167, driftPerCup: 0 },
   { name: 'veel ruis', baseTailSec: 78, perClickLn: Math.log(0.886), beanSd: 0.10, noiseSd: 0.25, driftPerCup: 0 },
-  { name: 'drift (−0,4 % per kop)', baseTailSec: 78, perClickLn: Math.log(0.886), beanSd: 0.10, noiseSd: 0.167, driftPerCup: -0.004 }
+  { name: 'drift (−0,4 % per kop)', baseTailSec: 78, perClickLn: Math.log(0.886), beanSd: 0.10, noiseSd: 0.167, driftPerCup: -0.004 },
+  { name: 'soms te laat getikt (15 %, 30–120 s)', baseTailSec: 78, perClickLn: Math.log(0.886), beanSd: 0.10, noiseSd: 0.167, driftPerCup: 0, lateTap: { share: 0.15, minSec: 30, maxSec: 120 } },
+  { name: 'vaak te laat getikt (30 %, 30–180 s)', baseTailSec: 78, perClickLn: Math.log(0.886), beanSd: 0.10, noiseSd: 0.167, driftPerCup: 0, lateTap: { share: 0.3, minSec: 30, maxSec: 180 } }
 ];
 
 export const GRIND_SCENARIO = { bags: 8, cupsPerBag: 10, waterG: 300, doseG: 20, lastPourAtSec: 160, band: { lo: 170, mid: 210, hi: 250 }, startClick: 16 as number } as const;
@@ -132,7 +139,9 @@ export function simulateGrind(strategy: GrindStrategy, w: GrindWorld, seed: numb
       const ctx = { beanId: `zak${b + 1}`, cupInBag: k, cupIndex: idx, at: 1_790_000_000_000 + idx * 86_400_000 };
       const click = strategy.click(ctx, { medianEnd: c => sc.lastPourAtSec + medianTail(c) });
       const end = sc.lastPourAtSec + medianTail(click) * Math.exp(gauss(r) * w.noiseSd);
-      strategy.observe(ctx, click, end);
+      // Een te late tik: alleen in werelden met lateTap trekt dit extra toeval (de andere werelden blijven gelijk).
+      const late = w.lateTap && r() < w.lateTap.share ? w.lateTap.minSec + r() * (w.lateTap.maxSec - w.lateTap.minSec) : 0;
+      strategy.observe(ctx, click, end + late);
       const ok = end >= sc.band.lo && end <= sc.band.hi;
       if (ok) inBand++;
       if (Math.abs(end - sc.band.mid) <= 20) near++;

@@ -11,17 +11,18 @@
 // hier geldt de natuurkundige verwachting vanaf de eerste kop en leert de data het bij.
 //
 // De tijd die gemeten wordt is 'bed droog' (of de 'erdoor'-tik van de laatste giet) min het geplande
-// moment van de laatste giet. Bij Kasuya wacht de laatste giet soms op het doorlopen; die wachttijd
+// moment van de laatste giet. Een kop waarvan je zegt dat je te laat tikte, telt niet mee; een kop die veel trager is dan het
+// model verwacht, telt minder zwaar (review 6 dec 2026, stap 3, GRIND_ROBUST). Bij Kasuya wacht de laatste giet soms op het doorlopen; die wachttijd
 // zit dan in de gemeten tijd en dus in de ruis.
 
-import { GRIND_PRIORS, GRINDER_C3S_PRO } from './data/grinder.ts';
+import { GRIND_PRIORS, GRIND_ROBUST, GRINDER_C3S_PRO } from './data/grinder.ts';
 import { phi } from './strength.ts';
 import { TECHNIQUE_BY_ID } from './data/techniques.ts';
 import type { FactState } from './state.ts';
 import type { Method, TechniqueId, TechniqueRef } from './types.ts';
 import type { Band } from './units.ts';
 
-export const GRIND_MODEL_VERSION = 'e3-grind-0.1';
+export const GRIND_MODEL_VERSION = 'e3-grind-0.2';
 
 const P = GRIND_PRIORS;
 const Z80 = 1.2815515655446004; // 80 %-interval
@@ -47,7 +48,8 @@ export function tailObservationsOf(facts: FactState): TailObs[] {
   const out: TailObs[] = [];
   for (const id of facts.cupOrder) {
     const c = facts.cups.get(id)!;
-    if (c.status === 'abandoned' || c.grindClick === null) continue;
+    // Te laat getikt (geschat of onbekend): de getikte tijd zegt niets over de molen (review 6 dec 2026, stap 3).
+    if (c.status === 'abandoned' || c.grindClick === null || c.endTiming === 'estimated' || c.endTiming === 'unknown') continue;
     const last = c.planned.pours[c.planned.pours.length - 1];
     if (!last) continue;
     let tail: number | null = null;
@@ -128,13 +130,32 @@ export interface GrindFit {
 }
 
 export function fitGrind(obs: readonly TailObs[], method: Method, technique: TechniqueRef, beanId: string | null): GrindFit {
-  const first = solveGrind(obs, method, technique, beanId, false);
-  // Een grovere maling kan het doorlopen niet trager maken. Wijst de data (door ruis of een foute
-  // meting) die kant op, dan geldt het klikeffect als nul in plaats van positief.
-  return first.mean[0]! > 0 ? solveGrind(obs, method, technique, beanId, true) : first;
+  const once = (weights: ReadonlyMap<string, number> | null): GrindFit => {
+    const first = solveGrind(obs, method, technique, beanId, false, weights);
+    // Een grovere maling kan het doorlopen niet trager maken. Wijst de data (door ruis of een foute
+    // meting) die kant op, dan geldt het klikeffect als nul in plaats van positief.
+    return first.mean[0]! > 0 ? solveGrind(obs, method, technique, beanId, true, weights) : first;
+  };
+  let fit = once(null);
+  // Uitschieters (vooral een te late tik) tellen minder zwaar: zie GRIND_ROBUST.
+  for (let it = 0; it < GRIND_ROBUST.ITER; it++) {
+    const weights = new Map<string, number>();
+    let any = false;
+    for (const o of obs) {
+      if (o.method !== method) continue;
+      const r = (Math.log(o.tailSec) - predictTail(fit, o).muLn) / P.noiseSd;
+      const a = GRIND_ROBUST.ONE_SIDED ? r : Math.abs(r);
+      const w = a > GRIND_ROBUST.K ? GRIND_ROBUST.K / a : 1;
+      if (w < 1) any = true;
+      weights.set(o.brewId, w);
+    }
+    if (!any) break;
+    fit = once(weights);
+  }
+  return fit;
 }
 
-function solveGrind(obs: readonly TailObs[], method: Method, technique: TechniqueRef, beanId: string | null, noClickEffect: boolean): GrindFit {
+function solveGrind(obs: readonly TailObs[], method: Method, technique: TechniqueRef, beanId: string | null, noClickEffect: boolean, robust: ReadonlyMap<string, number> | null): GrindFit {
   const used = obs.filter(o => o.method === method);
   const techs = new Map<string, number>();
   const beans = new Map<string, number>();
@@ -158,7 +179,7 @@ function solveGrind(obs: readonly TailObs[], method: Method, technique: Techniqu
   const s2 = P.noiseSd ** 2;
   const sorted = [...used].sort((x, y) => x.at - y.at);
   sorted.forEach((o, k) => {
-    const w = Math.pow(0.5, (sorted.length - 1 - k) / P.forgetHalfLife);
+    const w = Math.pow(0.5, (sorted.length - 1 - k) / P.forgetHalfLife) * (robust?.get(o.brewId) ?? 1);
     const x = new Array<number>(dim).fill(0);
     const ro = refFor(method, o.technique);
     x[0] = o.click - ro.click;

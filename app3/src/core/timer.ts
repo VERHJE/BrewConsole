@@ -3,11 +3,11 @@
 
 import {
   effectiveEvents, ms, s,
-  type BrewTimerEvent, type EngineEvent, type Recipe, type Seconds, type TimerType
+  type BrewTimerEvent, type CupFacts, type EngineEvent, type Recipe, type Seconds, type TimerType
 } from '../../../engine3/src/index.ts';
 import { newId, type Env } from './ids.ts';
 import { finishLines, pourGuide, prepLines } from './gieten.ts';
-import { clock } from './brew.ts';
+import { clock, parseClock } from './brew.ts';
 
 export type TimerStatus = 'ready' | 'running' | 'paused' | 'complete' | 'abandoned';
 
@@ -78,10 +78,48 @@ export const finishTimer = (env: Env, brewId: string, tSec: number, lastIndex: n
 ];
 export const abandonTimer = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'abandon', tSec, null)];
 /**
- * Achteraf afronden (review 17 nov 2026, W2): alleen 'klaar' op de tijd die je zelf opgeeft, zonder doorgelopen-tik of bed droog.
- * De maling leert daar dus niet van (grind.ts gebruikt alleen doorgelopen en bed droog); "klaar na" toont wel deze tijd.
+ * Achteraf afronden (review 17 nov 2026, W2): 'klaar' op de tijd die je zelf opgeeft, gemarkeerd als geschat (review 6 dec 2026,
+ * stap 3). De molen leert daar niet van; "klaar na" toont deze tijd als schatting. Werkt ook na Stop (een afgebroken kop).
  */
-export const completeLate = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'complete', tSec, null)];
+export const completeLate = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] =>
+  [ev(env, brewId, 'complete', tSec, null), ev(env, brewId, 'end_estimated', tSec, null, 1)];
+
+// ───────────── te laat getikt (review 6 dec 2026, stap 3) ─────────────
+
+/** Zoveel s na de bovenkant van de verwachte eindtijd vraagt de timer of je te laat tikte. Gekozen, geen meting. */
+export const LATE_TAP_MARGIN_SEC = 15;
+
+/** Het antwoord op "Was hij nu pas klaar?": ja, eerder (met een geschatte eindtijd) of weet ik niet. */
+export const confirmEnd = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'end_confirmed', tSec, null)];
+export const estimateEnd = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'end_estimated', tSec, null)];
+export const unknownEnd = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'end_unknown', tSec, null)];
+
+/**
+ * Stop, maar de kop is gelukt en je tikte alleen te laat: klaar op de tijd van nu, met de geschatte eindtijd of 'onbekend'.
+ * Er is geen doorgelopen-tik, dus de molen leert er niet van; je kunt de kop wel proeven.
+ */
+export function finishTooLate(env: Env, brewId: string, tSec: number, estimateSec: number | null): BrewTimerEvent[] {
+  return [ev(env, brewId, 'complete', tSec, null), estimateSec !== null ? ev(env, brewId, 'end_estimated', estimateSec, null, 1) : ev(env, brewId, 'end_unknown', tSec, null, 1)];
+}
+
+/**
+ * Moet de timer vragen of je te laat tikte? Alleen bij een afgeronde kop met een getikte eindtijd, een echte verwachte band
+ * (onder- en bovenkant verschillen), ruim daarna getikt, en nog niet beantwoord.
+ */
+export function askLateTap(cup: Pick<CupFacts, 'status' | 'endTiming' | 'endSec' | 'lastDrainSec' | 'bedDrySec' | 'planned'>): boolean {
+  const b = cup.planned.expectedEndSec;
+  if (cup.status !== 'complete' || cup.endTiming !== null || !b || b.hi <= b.lo || cup.endSec === null) return false;
+  if (cup.lastDrainSec === null && cup.bedDrySec === null) return false;
+  return cup.endSec > b.hi + LATE_TAP_MARGIN_SEC;
+}
+
+/** Een geschatte eindtijd uit het invulveld (m:ss): tussen 0:30 en de getikte tijd. Anders een foutmelding. */
+export function checkEstimate(text: string, tappedSec: number): { sec: number } | { error: string } {
+  const sec = parseClock(text);
+  const max = Math.floor(tappedSec);
+  if (sec === null || sec < 30 || sec > max) return { error: `Vul een tijd in tussen 0:30 en ${clock(max)}, bijvoorbeeld 3:30.` };
+  return { sec };
+}
 
 // ───────────── per stap: wat nu, hoe lang nog, wat daarna ─────────────
 

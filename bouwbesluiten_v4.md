@@ -1998,3 +1998,43 @@ Besluit Jelle (6 dec): "ja, begin met stap 1 en 2" uit het plan in `docs/review_
   - `app3/test/proef-om-en-om.ui.test.mjs` (3 tests met axe): voorstel en start, kop 4 tot uitslag en water vastzetten, "Deze keer zonder proef".
   - Het voorstel in `engine.test.ts` verwacht nu een reeks.
 - Alle 456 tests groen (engine 196, app 260).
+
+## Review 6 dec: stap 3, te laat getikt (6 dec 2026) · contract e3-contract-1.8
+
+Antwoord van Jelle (6 dec) op de open vraag (3 koppen in een week): een paar dagen niet thuis, en een aantal keren goed gezet maar te laat op "klaar" getikt, zodat de timer veel te lang doorliep. Besluit Jelle: "ja, bouw stap 3 zoals je voorstelt". Dit vervangt de eerdere stap 3 (minder drempel); de drempel bleek het probleem niet. Ontwerp en metingen: `docs/engine3/21-te-late-tik.md`.
+
+- **In de export van 6 dec** (alleen in de werkmap van de sessie):
+  - één kop gestopt na 4:35 bij een verwachte eindtijd van 3:06–4:12;
+  - 2 koppen gestart maar nooit afgerond.
+  - Zo'n kop telde nergens mee.
+  - Een te late tik die wél wordt opgeslagen, verschuift de verwachte doorloop: één kop 60 s te laat geeft +7 % (ongeveer 0,65 klik).
+- **Seintje bij de verwachte eindtijd:**
+  - na de laatste giet een signaal (`check`) als de verwachte eindtijd begint en als die voorbij is, met een tekst onder de klok;
+  - op de iPhone alleen geluid.
+- **De vraag na een late tik:**
+  - tik je meer dan 15 s na de bovenkant van de band (gekozen, geen meting), dan vraagt de timer of de tijd klopte;
+  - "Ja" telt voor de molen;
+  - "Eerder" (met een geschatte tijd) en "Weet ik niet" tellen niet.
+- **Stop na de laatste giet:** "Gelukt, ik tikte te laat" rondt de kop af (met een schatting of onbekend), zodat je hem kunt proeven. Vóór de laatste giet blijft Stop zoals het was.
+- **Logboek:**
+  - gestopte koppen van de laatste 14 dagen staan bovenaan, met "Toch afronden en proeven" of "Tijd weet ik niet, toch proeven";
+  - een geschatte eindtijd staat als "~3:30 · klaar na (geschat)";
+  - een onbekende eindtijd staat er niet;
+  - "Klopte de verwachte eindtijd?" telt zulke koppen niet.
+- **Contract `e3-contract-1.8`:** `brew.timer` kent `end_confirmed`, `end_estimated` (tSec = schatting, wordt `endSec`) en `end_unknown`; de laatste wint.
+  - Geen `brew.actuals`: daar wint de laatste in zijn geheel, en een latere aanpassing (ook van een ouder toestel) kon de markering wissen.
+  - `validateEvent` controleert het soort tik niet; oudere versies negeren de nieuwe tikken.
+  - `completeLate` zet nu ook `end_estimated`.
+- **Molen (`e3-grind-0.2`):**
+  - koppen met een geschatte of onbekende eindtijd tellen niet;
+  - een kop die meer dan 2 keer de ruis trager is dan het model verwacht, telt minder zwaar (Huber aan één kant, 2 keer opnieuw passen, `GRIND_ROBUST`);
+  - meetopstelling, nieuwe werelden met te late tikken (aanname): dichtbij het doel van 83 naar 87 % (15 % te laat getikt) en van 67 naar 80 % (30 %);
+  - in de schone werelden hooguit 0,2 punt verschil;
+  - op de eigen koppen valt 1 van de 41 boven de grens en verandert de voorspelling niet;
+  - een tik van een minuut te laat vangt de weging niet; daarvoor is de vraag.
+- **Tests:**
+  - `grind.test.ts`: de markering, de weging en de poorten van de meetopstelling. De klikstap mag in de werelden met te late tikken tot 0,35; in de andere blijft 0,15.
+  - `eindtijd.test.ts`: de vraag, de antwoorden, Stop en afronden.
+  - `cues.test.ts`: het seintje.
+  - `te-laat.ui.test.mjs`: 4 tests met axe.
+- Alle 467 tests groen (engine 198, app 269).
