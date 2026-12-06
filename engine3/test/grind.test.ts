@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { learnFacts } from '../src/state.ts';
 import { chemexClickForDose, currentClickFor, fitGrind, grindPlan, MAX_CLICK_STEP, perClickEffect, predictTail, tailObservationsOf } from '../src/grind.ts';
 import { buildRecipe } from '../src/recipe.ts';
-import { GRINDER_C3S_PRO, GRIND_PRIORS } from '../src/data/grinder.ts';
+import { GRINDER_C3S_PRO, GRIND_PRIORS, GRIND_ROBUST } from '../src/data/grinder.ts';
 import { GRIND_SCENARIO, GRIND_WORLDS, engine3Strategy, fixedClick, simulateGrind } from '../eval/grind-sim.ts';
 import type { EngineEvent, TechniqueId } from '../src/types.ts';
 import type { Clicks, EpochMs, Seconds } from '../src/units.ts';
@@ -136,9 +136,34 @@ test('eigenschap: voorspelde doorloop daalt met de klik; kans in band ligt tusse
     assert.equal(JSON.stringify(reversed), JSON.stringify(p));
   }), { numRuns: 40 });
 });
+test('te laat getikt (review 6 dec, stap 3): geschat of onbekend telt niet voor de molen, bevestigd wel; een schatting wordt de eindtijd', () => {
+  const mark = (brewId: string, at: number, type: 'end_confirmed' | 'end_estimated' | 'end_unknown', tSec: number): EngineEvent =>
+    ({ id: `${brewId}:${type}${n++}`, at: (at + 10) as EpochMs, device: 't', v: 1, kind: 'brew.timer', data: { brewId, type, tSec: tSec as Seconds, pourIndex: null } });
+  const facts = learnFacts([
+    ...cup('a', 'b', AT0, { tap: 70 }),
+    ...cup('b', 'b', AT0 + 1000, { tap: 190 }), mark('b', AT0 + 1000, 'end_estimated', 215),
+    ...cup('c', 'b', AT0 + 2000, { tap: 200 }), mark('c', AT0 + 2000, 'end_unknown', 360),
+    ...cup('d', 'b', AT0 + 3000, { tap: 75 }), mark('d', AT0 + 3000, 'end_confirmed', 240),
+    // Eerst onbekend, daarna toch bevestigd: de laatste wint.
+    ...cup('e', 'b', AT0 + 4000, { tap: 72 }), mark('e', AT0 + 4000, 'end_unknown', 240), mark('e', AT0 + 4001, 'end_confirmed', 240)
+  ]);
+  assert.deepEqual(tailObservationsOf(facts).map(o => o.brewId), ['a', 'd', 'e']);
+  const b = facts.cups.get('b')!, c = facts.cups.get('c')!, d = facts.cups.get('d')!;
+  assert.deepEqual([b.endTiming, b.endSec], ['estimated', 215]);
+  assert.deepEqual([c.endTiming, c.endSec], ['unknown', 240], 'onbekend: de getikte eindtijd blijft staan');
+  assert.deepEqual([d.endTiming, facts.cups.get('a')!.endTiming], ['confirmed', null]);
+  // Een afgebroken kop die je achteraf afrondt (Logboek, "Toch afronden en proeven"), met een geschatte eindtijd.
+  const r = learnFacts([...cup('x', 'b', AT0, { tap: 70, abandon: true }),
+    { id: 'x:late', at: (AT0 + 50) as EpochMs, device: 't', v: 1, kind: 'brew.timer', data: { brewId: 'x', type: 'complete', tSec: 230 as Seconds, pourIndex: null } },
+    mark('x', AT0 + 50, 'end_estimated', 230)]);
+  assert.deepEqual([r.cups.get('x')?.status, r.cups.get('x')?.endSec, r.abandoned.has('x')], ['complete', 230, false]);
+  assert.deepEqual(tailObservationsOf(r), []);
+});
 test('meetopstelling: in alle werelden vaker op tijd dan een vaste klik, en rustig', () => {
   const runs = 30;
   for (const w of GRIND_WORLDS) {
+    // Een te late tik laat de klik vaker heen en weer gaan (het model ziet een te trage kop); daar geldt een ruimere grens.
+    const maxStep = w.lateTap ? 0.35 : 0.15;
     let e3 = 0, fx = 0, step = 0, first3 = 0, first0 = 0;
     for (let i = 0; i < runs; i++) {
       const a = simulateGrind(engine3Strategy(), w, 3000 + i);
@@ -148,9 +173,28 @@ test('meetopstelling: in alle werelden vaker op tijd dan een vaste klik, en rust
     assert.ok(e3 / runs >= fx / runs - 0.005, `${w.name}: ${e3 / runs} tegen ${fx / runs}`);
     assert.ok(e3 / runs >= 0.95, `${w.name} op tijd ${e3 / runs}`);
     assert.ok(first3 <= first0 + 1e-9, `${w.name} tot eerste`);
-    assert.ok(step / runs < 0.15, `${w.name} klikstap ${step / runs}`);
+    assert.ok(step / runs < maxStep, `${w.name} klikstap ${step / runs}`);
   }
   assert.equal(GRIND_SCENARIO.band.mid, 210);
+});
+
+test('meetopstelling, te late tikken (review 6 dec, stap 3): de weging van uitschieters helpt, en verandert niets in de schone werelden', () => {
+  const runs = 20;
+  const R = GRIND_ROBUST;
+  const keep = R.ITER;
+  const run = (w: typeof GRIND_WORLDS[number], iter: number): { inBand: number; near: number } => {
+    R.ITER = iter;
+    let inBand = 0, near = 0;
+    for (let i = 0; i < runs; i++) { const m = simulateGrind(engine3Strategy(), w, 4000 + i); inBand += m.inBand; near += m.nearTarget; }
+    return { inBand: inBand / runs, near: near / runs };
+  };
+  try {
+    for (const w of GRIND_WORLDS) {
+      const off = run(w, 0), on = run(w, keep);
+      if (w.lateTap) assert.ok(on.near >= off.near + 0.02, `${w.name}: ${on.near} tegen ${off.near}`);
+      else assert.ok(Math.abs(on.near - off.near) <= 0.01 && on.inBand >= off.inBand - 0.005, `${w.name}: ${JSON.stringify(on)} tegen ${JSON.stringify(off)}`);
+    }
+  } finally { R.ITER = keep; }
 });
 
 test('Chemex: beginklik 15 bij 22 g, 9 klikken grover per verdubbeling van de dosis, begrensd door het venster', () => {

@@ -4,7 +4,7 @@ Vraag van Jelle (6 dec): de app nog eens goed bekijken, kwantitatief en kwalitat
 
 Op `main` (`417e200`, live als `4c70804`). Er is niets aan de app veranderd. Gemeten met de testreeks, de meetopstelling (60 herhalingen per wereld), een koude start op een nagebootste trage telefoon, schermafbeeldingen, de code, en Jelles export van 28 november (42 koppen, 5 zakken; alleen in de werkmap van de sessie, hier alleen totalen). De nummers gaan verder waar de verbeterronde van 28 november ophield.
 
-**Deel 1: bevindingen en vragen. Deel 2: antwoorden, ronde 2 en het plan. Stand: stap 1 en 2 zijn gebouwd (zie Uitvoering onderaan).**
+**Deel 1: bevindingen en vragen. Deel 2: antwoorden, ronde 2 en het plan. Stand: stap 1, 2 en 3 zijn gebouwd (zie Uitvoering onderaan).**
 
 ## Kwantitatief
 
@@ -153,6 +153,6 @@ Op `main` (`417e200`, live als `4c70804`). Er is niets aan de app veranderd. Gem
 | 0 | aan Jelle: alkaliniteit invullen (123, waterstofcarbonaat). De waterproef zelf hoeft niet meer met de hand: stap 2 stelt hem voor |
 | 1 | **gebouwd (6 dec)**: proef om en om, uitslag na kop 4, voorstel direct onder het recept. Zie `docs/engine3/20-proef-om-en-om.md` |
 | 2 | **gebouwd (6 dec)**: smaaklus met water, techniek en maling, water per kop. Afwijking: doel en fruit sturen de lus, niet de uitslag |
-| 3 | wacht op het antwoord op de open vraag |
+| 3 | **gebouwd (6 dec), anders dan gepland.** Antwoord van Jelle: een paar dagen weg, en een aantal keren te laat op "klaar" getikt. Stap 3 werd daarom: een seintje bij de verwachte eindtijd, de vraag na een late tik, Stop als "gelukt maar te laat", gestopte koppen in het logboek alsnog afronden, en een molen die minder last heeft van een uitschieter. Zie `docs/engine3/21-te-late-tik.md` |
 | 4 | half: de proefsoort `grind` heeft nu een doel (stap 2); de sterkteproef nog niet |
 | 5 | later |

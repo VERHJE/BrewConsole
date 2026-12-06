@@ -1,11 +1,14 @@
 // Signalen tijdens het zetsel: een tikje in de laatste drie seconden voor een giet, een dubbele piep als een giet begint,
-// een aandachtssignaal als je "Doorgelopen" moet tikken, en een stijgende drieklank als het klaar is. Zuiver: de toestand van
+// een aandachtssignaal als je "Doorgelopen" moet tikken, een seintje als de verwachte eindtijd begint en als die voorbij is
+// ("kijk of het bed droog is", review 6 dec 2026, stap 3), en een stijgende drieklank als het klaar is. Zuiver: de toestand van
 // de timer erin, een signaal (of niets) eruit. Geluid en trillen zelf zitten in de schermlaag.
 
 import type { StepKind } from './timer.ts';
 import type { TimerStatus } from './timer.ts';
 
-export type Cue = 'tick' | 'pour' | 'hold' | 'done';
+export type Cue = 'tick' | 'pour' | 'hold' | 'check' | 'done';
+/** Waar het zetsel staat ten opzichte van de verwachte eindtijd (alleen na de laatste giet): ervoor, erin of erna. */
+export type EndPhase = 'before' | 'band' | 'after';
 
 export interface CueState {
   readonly status: TimerStatus;
@@ -13,6 +16,14 @@ export interface CueState {
   readonly phaseKey: string;
   readonly kind: StepKind;
   readonly remainingSec: number | null;
+  /** Na de laatste giet: voor, in of na de verwachte eindtijd; anders null of weggelaten. */
+  readonly endPhase?: EndPhase | null;
+}
+
+/** De fase ten opzichte van de verwachte eindtijd, of null als die er niet is. */
+export function endPhaseOf(tSec: number, band: { readonly lo: number; readonly hi: number } | null | undefined): EndPhase | null {
+  if (!band) return null;
+  return tSec < band.lo ? 'before' : tSec <= band.hi ? 'band' : 'after';
 }
 
 const secsLeft = (r: number | null): number | null => (r === null ? null : Math.ceil(r - 1e-9));
@@ -23,6 +34,8 @@ export function cueFor(prev: CueState | null, now: CueState): Cue | null {
   if (now.status === 'complete' && prev.status !== 'complete') return 'done';
   if (now.status !== 'running' || prev.status !== 'running') return null; // start en hervatten zijn zelf een tik van jou
   if (now.phaseKey !== prev.phaseKey) return now.kind === 'hold' ? 'hold' : 'pour';
+  // De verwachte eindtijd begint, of is voorbij: kijk of het bed droog is (één keer per overgang).
+  if (now.endPhase && prev.endPhase && now.endPhase !== prev.endPhase && now.endPhase !== 'before') return 'check';
   if ((now.kind === 'pour' || now.kind === 'wait') && now.kind === prev.kind) {
     const a = secsLeft(now.remainingSec);
     if (a !== null && a >= 1 && a <= 3 && a !== secsLeft(prev.remainingSec)) return 'tick';
@@ -49,6 +62,7 @@ export const CUE_SOUND: Readonly<Record<Cue, ReadonlyArray<readonly [number, num
   tick: [[880, 0.05]],
   pour: [[1175, 0.12], [1175, 0.12]],
   hold: [[988, 0.1], [988, 0.1], [988, 0.1]],
+  check: [[784, 0.16], [988, 0.24]],
   done: [[660, 0.18], [880, 0.18], [1175, 0.3]]
 };
-export const CUE_VIBRATION: Readonly<Record<Cue, readonly number[]>> = { tick: [], pour: [200], hold: [120, 80, 120], done: [300, 100, 300] };
+export const CUE_VIBRATION: Readonly<Record<Cue, readonly number[]>> = { tick: [], pour: [200], hold: [120, 80, 120], check: [150, 100, 150, 100, 150], done: [300, 100, 300] };

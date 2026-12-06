@@ -208,7 +208,14 @@ export type BrewPlanEvent = EventEnvelope<'brew.plan', {
   readonly legacy: Readonly<Record<string, unknown>> | null;
 }>;
 
-export type TimerType = 'start' | 'pause' | 'resume' | 'drained' | 'drained_undo' | 'bed_dry' | 'complete' | 'abandon';
+/**
+ * De eindtijd achteraf beoordeeld (review 6 dec 2026, stap 3, contract e3-contract-1.8): 'end_confirmed' = de getikte eindtijd
+ * klopt; 'end_estimated' = te laat getikt, tSec is de geschatte echte eindtijd; 'end_unknown' = te laat getikt, echte eindtijd
+ * onbekend. De laatste van de drie wint. Bij geschat of onbekend leert de molen niet van deze kop. `validateEvent` controleert het
+ * soort tik niet, dus oudere versies laten deze tikken door (en negeren ze).
+ */
+export type EndTimingType = 'end_confirmed' | 'end_estimated' | 'end_unknown';
+export type TimerType = 'start' | 'pause' | 'resume' | 'drained' | 'drained_undo' | 'bed_dry' | 'complete' | 'abandon' | EndTimingType;
 
 export type BrewTimerEvent = EventEnvelope<'brew.timer', {
   readonly brewId: string;

@@ -3,7 +3,7 @@ import { factsOf } from '../../../../engine3/src/index.ts';
 import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
 import { METHOD_LABEL, OPEN_BREW_HOURS, paperLabel, clock, isStale, nl1, nl2, parseClock, pourLines, techniqueName } from '../../core/brew.ts';
-import { completeLate } from '../../core/timer.ts';
+import { completeLate, finishTooLate } from '../../core/timer.ts';
 import type { CupFacts } from '../../../../engine3/src/index.ts';
 import { cupRows, brewDeleteEvent } from '../../core/insights.ts';
 import { EmptyState } from '../EmptyState.tsx';
@@ -17,12 +17,24 @@ import { Trends } from '../Insights.tsx';
 import { useMedia } from '../use-media.ts';
 import { labelStyle, Topo, useApp, useSnapshot } from '../store-context.tsx';
 import { PourTimeline } from '../pour-timeline.tsx';
-import { endCheck, endCheckText } from '../../core/voorspelling.ts';
+import { endCheck, endCheckText, endClock, endTimingText } from '../../core/voorspelling.ts';
 
 const STATUS: Record<string, string> = { planned: 'Niet gestart', brewing: 'Bezig', complete: 'Klaar', abandoned: 'Afgebroken' };
 /** 'Bezig' of 'Niet gestart' bij een zetsel van dagen geleden is misleidend: dat is nooit afgerond. */
 const statusText = (status: string, atMs: number, nowMs: number): string => ((status === 'planned' || status === 'brewing') && isStale(atMs, nowMs) ? 'Niet afgerond' : STATUS[status] ?? status);
 const BREWER_SHORT = { v60: 'V60', chemex: 'Chemex' } as const;
+
+/**
+ * Review 6 dec 2026, stap 3: koppen die met Stop zijn afgebroken nadat ze een minuut liepen, van de laatste 14 dagen. Vaak tikte
+ * je alleen te laat; zo kun je ze nog afronden en proeven. Annuleren voor de start (op 0 s) of meteen stoppen telt niet.
+ */
+function stoppedCups(state: ReturnType<typeof useSnapshot>['state'], nowMs: number): { id: string; at: number; name: string; stopSec: number }[] {
+  const f = factsOf(state);
+  return [...f.abandoned.values()]
+    .filter(c => c.startedAtSec !== null && c.endSec !== null && c.endSec >= 60 && nowMs - c.at <= 14 * 86_400_000)
+    .sort((a, b) => b.at - a.at)
+    .map(c => ({ id: c.brewId, at: c.at, name: (c.beanId ? f.beans.get(c.beanId)?.fields.name : null) ?? techniqueName(c.technique), stopSec: c.endSec! }));
+}
 const dateText = (ms: number): string => new Date(ms).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /**
@@ -35,7 +47,7 @@ function Row({ r, active, multi, now }: { r: ReturnType<typeof cupRows>[number];
   const mon = d.toLocaleString('nl-NL', { month: 'short' }).replace('.', '');
   const time = d.toLocaleString('nl-NL', { hour: '2-digit', minute: '2-digit' });
   // Compact: titel met waardering rechts, dan brewer en techniek, dan de cijfers op één regel en (als je die hebt) de smaakregel op één regel.
-  const nums = [`${nl1(r.doseG)} g`, r.click !== null ? `klik ${r.click}` : null, r.endSec !== null ? clock(r.endSec) : null, r.status !== 'complete' ? statusText(r.status, r.at, now) : null].filter(Boolean).join(' · ');
+  const nums = [`${nl1(r.doseG)} g`, r.click !== null ? `klik ${r.click}` : null, endClock(r), r.status !== 'complete' ? statusText(r.status, r.at, now) : null].filter(Boolean).join(' · ');
   const todo = r.status === 'complete' && !r.tasted;
   return (
     <li><a class="item go logrow" href={href('logboek', r.id)} aria-current={active ? 'true' : undefined}>
@@ -58,9 +70,18 @@ function List({ activeId = null, overview = false }: { activeId?: string | null;
   const all = cupRows(state);
   const multi = new Set(all.map(r => r.beanName)).size > 1;
   const rows = q.trim() ? all.filter(r => matches(`${r.beanName ?? ''} ${techniqueName(r.technique)} ${dateText(r.at)}`, q)) : all;
+  const stopped = stoppedCups(state, now);
   return (
     <section>
       {activeId ? <h2 class="list-title">Logboek</h2> : <h1>Logboek</h1>}
+      {stopped.length > 0 && (
+        <section class="card stopped" aria-labelledby="stopped-h">
+          <h2 id="stopped-h" class="sect-h">Gestopt, maar misschien wel gezet</h2>
+          <p class="meta">Een gestopte kop telt niet mee. Tikte je alleen te laat? Rond hem dan alsnog af en proef hem.</p>
+          <ul class="list">{stopped.map(s => (
+            <li key={s.id}><a class="item go" href={href('logboek', s.id)} aria-current={s.id === activeId ? 'true' : undefined}>
+              <span>{s.name}</span><small class="meta">{dateText(s.at)} · gestopt na {clock(s.stopSec)}</small></a></li>))}</ul>
+        </section>)}
       {all.length > 1 && !overview && <details class="card trendcard"><summary>Verloop van alle koppen</summary><Trends beanId={null} /></details>}
       {all.length > 5 && <label class="field search"><span class="sr-only">Zoek in koppen</span><input type="search" name="zoek" placeholder="Zoek op zak, techniek of datum" value={q} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} /></label>}
       {all.length === 0 ? <EmptyState icon={<IconLog />} title="Nog geen koppen" action={{ label: 'Zet je eerste kop', href: href('zetten') }}>Elk zetsel dat je afrondt komt hier te staan, met wat je ervan vond.</EmptyState>
@@ -89,7 +110,8 @@ function Compare({ a, b }: { a: string; b: string }): JSX.Element {
 
 /**
  * Een zetsel dat niet afgerond is toch afronden en proeven (review 17 nov 2026, W2). Vraagt hoe lang het duurde: die tijd staat
- * daarna bij "klaar na". De maling leert er niet van (er is geen doorgelopen-moment), zie completeLate in core/timer.ts.
+ * daarna bij "klaar na", als schatting. De maling leert er niet van, zie completeLate in core/timer.ts. Ook voor een gestopte kop
+ * (review 6 dec 2026, stap 3); daar kan ook "Weet ik niet": dan blijft de eindtijd onbekend.
  */
 function LateFinish({ cup }: { cup: CupFacts }): JSX.Element {
   const { store, env } = useApp();
@@ -104,13 +126,21 @@ function LateFinish({ cup }: { cup: CupFacts }): JSX.Element {
     await store.append(completeLate(env, cup.brewId, sec));
     location.hash = href('proeven', cup.brewId);
   };
+  const stoppedAt = cup.status === 'abandoned' ? cup.endSec : null;
+  const unknown = async (): Promise<void> => {
+    await store.append(finishTooLate(env, cup.brewId, stoppedAt ?? 0, null));
+    location.hash = href('proeven', cup.brewId);
+  };
   return (
     <form class="latefinish" onSubmit={finish}>
       <label class="field"><span>Klaar na (minuten:seconden)</span>
         <input name="endclock" inputMode="numeric" placeholder="m:ss" value={text} aria-invalid={err ? 'true' : undefined} aria-describedby="latefinish-hint"
           onInput={ev => { setText((ev.currentTarget as HTMLInputElement).value); setErr(''); }} /></label>
       {err ? <p class="err" id="latefinish-hint" role="alert">{err}</p> : <p class="meta" id="latefinish-hint">Een schatting mag ({hint}). De app leert de maling hier niet van.</p>}
-      <button class="btn primary" type="submit">Toch afronden en proeven</button>
+      <div class="choices">
+        <button class="btn primary" type="submit">Toch afronden en proeven</button>
+        {stoppedAt !== null && <button class="btn" type="button" onClick={() => void unknown()}>Tijd weet ik niet, toch proeven</button>}
+      </div>
     </form>
   );
 }
@@ -119,7 +149,8 @@ function Detail({ id }: { id: string }): JSX.Element {
   const { store, env } = useApp();
   const { state } = useSnapshot();
   const facts = factsOf(state);
-  const c = facts.cups.get(id);
+  // Ook een gestopte kop (review 6 dec 2026, stap 3): die kun je hier alsnog afronden.
+  const c = facts.cups.get(id) ?? facts.abandoned.get(id);
   if (!c) return <section><h1>Kop niet gevonden</h1><a class="btn" href={href('logboek')}>Terug</a></section>;
   const bean = c.beanId ? facts.beans.get(c.beanId) : undefined;
   const t = c.tasting;
@@ -155,17 +186,22 @@ function Detail({ id }: { id: string }): JSX.Element {
           <LateFinish cup={c} />
           <button class="btn" type="button" onClick={del}>Verwijderen</button>
         </div>)}
+      {c.status === 'abandoned' && (
+        <div class="banner" role="status">
+          <p>Je stopte dit zetsel na {clock(c.endSec ?? 0)}. Was de kop wel gezet en tikte je alleen te laat? Rond hem dan alsnog af en proef hem. Anders hoef je niets te doen: een gestopte kop telt niet mee.</p>
+          <LateFinish cup={c} />
+        </div>)}
       {(c.status === 'planned' || c.status === 'brewing') && !stale && <p><a class="btn primary" href={href('timer', id)}>{c.status === 'brewing' ? 'Terug naar de timer' : 'Naar de timer'}</a></p>}
       <div class="numbers">
         <div class="num"><b>{nl1(c.doseG)} g</b><small>koffie</small></div>
         <div class="num"><b>{Math.round(c.waterG)} g</b><small>water{c.bypassG > 0 ? ` + ${Math.round(c.bypassG)} g bypass` : ''}</small></div>
         {c.grindClick !== null && <div class="num"><b>klik {c.grindClick}</b><small>molen</small></div>}
-        {c.endSec !== null && <div class="num"><b>{clock(c.endSec)}</b><small>klaar na</small></div>}
+        {c.status !== 'abandoned' && endClock(c) !== null && <div class="num"><b>{endClock(c)}</b><small>klaar na{c.endTiming === 'estimated' ? ' (geschat)' : ''}</small></div>}
         {c.filter !== null && <div class="num"><b>{paperLabel(c.filter)}</b><small>filter</small></div>}
         {c.tdsPct !== null && <div class="num"><b>{nl2(c.tdsPct)} %</b><small>TDS</small></div>}
       </div>
       {/* Verbeterronde 28 nov 2026, D5: de echte eindtijd naast de verwachting. */}
-      {(() => { const e = endCheck(c); if (!e) return null; const s = endCheckText(e); return <p class="muted endcheck-log">{s[0]!.toUpperCase() + s.slice(1)}.</p>; })()}
+      {(() => { const note = endTimingText(c); if (note) return <p class="muted endcheck-log">{note}</p>; const e = endCheck(c); if (!e) return null; const s = endCheckText(e); return <p class="muted endcheck-log">{s[0]!.toUpperCase() + s.slice(1)}.</p>; })()}
       <h2 class="sect-h">Gieten</h2>
       <PourTimeline label="Gietschema" rows={lines.map(l => { const d = c.drainedAtSec.get(l.index); return { index: l.index, at: l.at, add: l.add, to: l.to, how: l.how, state: d !== undefined ? 'past' as const : '' as const, note: d !== undefined ? `doorgelopen ${clock(d)}` : null }; })} />
       {c.lastDrainSec !== null && <p class="muted small-note">De laatste giet liep in {clock(c.lastDrainSec)} door.</p>}

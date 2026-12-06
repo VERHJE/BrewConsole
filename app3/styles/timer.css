@@ -107,3 +107,14 @@
 
 /* Review 6 dec 2026: een kop van een proef om en om (welke kop van de reeks, welke kant). */
 .timer .ttrial { margin: 2px 0 0; font-size: var(--fs-s); color: var(--accent); letter-spacing: .02em; }
+
+/* Review 6 dec 2026, stap 3: te laat getikt. Een seintje rond de verwachte eindtijd, de vraag na een late tik en de keuze bij Stop. */
+.timer .tendhint { text-align: center; margin: 6px auto 0; max-width: 30rem; font-size: var(--fs-s); color: var(--accent); }
+.timer .tendhint.late { color: var(--text); }
+.timer .latetap { margin: 14px auto 0; max-width: 30rem; width: 100%; text-align: left; }
+.timer .latetap p { margin: 0 0 8px; }
+.timer .latetap .choices, .timer .stopchoice .choices { margin: 8px 0; }
+.timer .stopchoice { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-s); background: rgb(241 232 216 / .05); }
+.timer .stopchoice p { margin: 0 0 8px; }
+.timer .endestimate .field input { max-width: 12rem; }
+.timer .stopnote { text-align: center; margin: 0 0 10px; }

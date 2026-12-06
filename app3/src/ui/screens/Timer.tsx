@@ -5,13 +5,15 @@ import { factsOf, mixLabel, seriesStepOf } from '../../../../engine3/src/index.t
 import { href } from '../../core/router.ts';
 import { clock, nl1, pourLines, techniqueName } from '../../core/brew.ts';
 import {
-  abandonTimer, drainedTap, drainedUndo, finishTimer, pauseTimer, resumeTimer, startTimer, pourStates, stepGuide, timerEventsFor, timerView, type StepKind
+  abandonTimer, askLateTap, drainedTap, drainedUndo, finishTimer, finishTooLate, pauseTimer, resumeTimer, startTimer, pourStates, stepGuide,
+  timerEventsFor, timerView, type StepKind
 } from '../../core/timer.ts';
-import { cueFor, readCuePrefs, type CueState } from '../../core/cues.ts';
+import { cueFor, endPhaseOf, readCuePrefs, type CueState } from '../../core/cues.ts';
+import { EndEstimate, LateTapCard } from '../eindtijd.tsx';
 import { playCue, unlockAudio } from '../cues.ts';
 import { useApp, useSnapshot } from '../store-context.tsx';
 import { useMedia } from '../use-media.ts';
-import { endCheckText, endVsBand } from '../../core/voorspelling.ts';
+import { endCheckText, endTimingText, endVsBand } from '../../core/voorspelling.ts';
 
 /**
  * De ring (richting "Ritueel"): loopt rond tot het einde van de stap. In het midden het gewicht waar je naartoe giet,
@@ -85,12 +87,16 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
   useTicker(running);
   useWakeLock(running || view?.status === 'paused');
   const [confirmStop, setConfirmStop] = useState(false);
+  const [lateForm, setLateForm] = useState(false);
   const wide = useMedia(WIDE);
 
   // Signalen (geluid en trillen) bij een giet, een wacht-op-doorlopen, de laatste drie seconden voor een giet en het einde.
   const prevCue = useRef<CueState | null>(null);
   const cueGuide = recipe && view ? stepGuide(recipe, view, recipe.expectedEndSec?.mid ?? null) : null;
-  const cueNow: CueState | null = view && cueGuide ? { status: view.status, phaseKey: view.phases.join(','), kind: cueGuide.kind, remainingSec: cueGuide.remainingSec } : null;
+  // Na de laatste giet: voor, in of na de verwachte eindtijd (review 6 dec 2026, stap 3: een seintje om te kijken of het bed droog is).
+  const endPhase = recipe && view && view.status === 'running' && cueGuide?.kind === 'drain' && view.current === recipe.pours.length - 1
+    ? endPhaseOf(view.elapsedSec, recipe.expectedEndSec) : null;
+  const cueNow: CueState | null = view && cueGuide ? { status: view.status, phaseKey: view.phases.join(','), kind: cueGuide.kind, remainingSec: cueGuide.remainingSec, endPhase } : null;
   useEffect(() => {
     if (!cueNow) return;
     const cue = cueFor(prevCue.current, cueNow);
@@ -127,6 +133,11 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
   const end = recipe.expectedEndSec ? clock(recipe.expectedEndSec.mid) : null;
   const band = recipe.expectedEndSec && recipe.expectedEndSec.hi > recipe.expectedEndSec.lo ? recipe.expectedEndSec : null;
   const check = band ? endVsBand(band, Math.round(t)) : null;
+  // Te laat getikt (review 6 dec 2026, stap 3): de vraag, of wat er over de eindtijd te zeggen is.
+  const done = facts.cups.get(brewId);
+  const timingNote = done ? endTimingText(done) : null;
+  const shownSec = done?.endTiming === 'estimated' && done.endSec !== null ? done.endSec : t;
+  const lastStarted = view.current === lastIdx;
   // Op de telefoon is het schema alleen voor de start open (dan staat Start vast onderin); daarna één stap tegelijk.
   const schemaOpen = wide || view.status === 'ready';
 
@@ -156,9 +167,14 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
           <strong>Daarna{guide.after.todo ? `: ${guide.after.todo}` : ''}</strong>
           {guide.after.detail && <span>{guide.after.detail}</span>}
         </div>)}
-      <div class="clock" aria-label={`Totale tijd ${clock(Math.floor(t))}`}>{clock(Math.floor(t))}<small>totaal{end && view.status !== 'complete' ? ` · verwacht ${end}` : ''}</small></div>
+      <div class="clock" aria-label={`Totale tijd ${clock(Math.floor(shownSec))}`}>{done?.endTiming === 'estimated' ? '~' : ''}{clock(Math.floor(shownSec))}<small>totaal{end && view.status !== 'complete' ? ` · verwacht ${end}` : ''}</small></div>
+      {endPhase === 'band' && band && <p class="tendhint" role="status">Verwacht klaar tussen {clock(band.lo)} en {clock(band.hi)}: kijk of het bed droog is.</p>}
+      {endPhase === 'after' && <p class="tendhint late" role="status">Later dan verwacht. Is het bed al droog? Tik dan op “Alles doorgelopen”.</p>}
       {/* Verbeterronde 28 nov 2026, D5: na het zetten hoe de kop zich verhield tot de verwachting. */}
-      {view.status === 'complete' && band && <p class={check!.offSec === 0 ? 'endcheck in' : 'endcheck'}>{endCheckText(check!)}</p>}
+      {view.status === 'complete' && (timingNote
+        ? <p class="endcheck">{timingNote}</p>
+        : band && <p class={check!.offSec === 0 ? 'endcheck in' : 'endcheck'}>{endCheckText(check!)}</p>)}
+      {view.status === 'complete' && done && askLateTap(done) && <LateTapCard cup={done} />}
       </div>
       <div class="tplan">
       {prep.length > 0 && (
@@ -187,10 +203,24 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
             {view.status === 'running'
               ? <button class="btn" type="button" onClick={() => send(pauseTimer(env, brewId, t))}>Pauze</button>
               : <button class="btn primary" type="button" onClick={() => { unlockAudio(); send(resumeTimer(env, brewId, t)); }}>Verder</button>}
-            {confirmStop
+            {confirmStop && !lastStarted
               ? <button class="btn" type="button" onClick={() => send(abandonTimer(env, brewId, t))}>Echt stoppen</button>
-              : <button class="btn" type="button" onClick={() => setConfirmStop(true)}>Stop</button>}
+              : <button class="btn" type="button" aria-expanded={lastStarted ? confirmStop : undefined} onClick={() => { setConfirmStop(!confirmStop); setLateForm(false); }}>Stop</button>}
           </div>
+          {/* Review 6 dec 2026, stap 3: na de laatste giet is "te laat getikt" vaker de reden dan een mislukte kop. */}
+          {confirmStop && lastStarted && (
+            <div class="stopchoice" role="group" aria-labelledby="stopchoice-h">
+              <p id="stopchoice-h"><strong>Stoppen.</strong> Is de kop wel gezet en tikte je alleen te laat?</p>
+              {lateForm
+                ? <EndEstimate id="stopest" tappedSec={t} band={recipe.expectedEndSec} saveLabel="Opslaan en afronden"
+                    onSave={sec => send(finishTooLate(env, brewId, t, sec))} onUnknown={() => send(finishTooLate(env, brewId, t, null))} />
+                : (
+                  <div class="choices">
+                    <button class="btn primary" type="button" onClick={() => setLateForm(true)}>Gelukt, ik tikte te laat</button>
+                    <button class="btn" type="button" onClick={() => send(abandonTimer(env, brewId, t))}>Echt stoppen (telt niet mee)</button>
+                    <button class="btn" type="button" onClick={() => setConfirmStop(false)}>Verder met de timer</button>
+                  </div>)}
+            </div>)}
         </div>
       )}
       {view.status === 'complete' && (
@@ -198,7 +228,12 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
           <a class="btn primary big" href={href('proeven', brewId)}>Proeven</a>
           <a class="btn big leave" href={href('zetten')}>Later proeven, naar Zetten</a>
         </div>)}
-      {view.status === 'abandoned' && <a class="btn big" href={href('zetten')}>Terug</a>}
+      {view.status === 'abandoned' && (
+        <div>
+          {/* Review 6 dec 2026, stap 3: een gestopte kop kun je in het logboek alsnog afronden en proeven. */}
+          {t >= 60 && <p class="meta stopnote">Was de kop wel gezet en tikte je alleen te laat? <a href={href('logboek', brewId)}>Rond hem in het logboek alsnog af</a>.</p>}
+          <a class="btn big" href={href('zetten')}>Terug</a>
+        </div>)}
       </div>
     </section>
   );

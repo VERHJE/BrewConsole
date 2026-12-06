@@ -13,6 +13,9 @@ import type {
   BeanFields, BeanUpsertEvent, BrewActualsEvent, BrewPlanEvent, BrewTimerEvent, EngineEvent, EngineState,
   FieldSource, Goal, Method, PairArm, PairTrialEvent, Recipe, SettingEvent, TastingEvent, TechniqueRef, TimerType, WaterMix
 } from './types.ts';
+
+/** Klopte de eindtijd? Zie CupFacts.endTiming. */
+export type EndTiming = 'confirmed' | 'estimated' | 'unknown';
 import type { Clicks, EpochMs, Grams, Seconds, TdsPct } from './units.ts';
 
 export interface BeanFacts {
@@ -61,6 +64,11 @@ export interface CupFacts {
   readonly drainedAtSec: ReadonlyMap<number, Seconds>;
   /** Tijd van de laatste giet-start tot 'erdoor' na die giet. Alleen als beide bekend zijn. */
   readonly lastDrainSec: Seconds | null;
+  /**
+   * Klopte de eindtijd (review 6 dec 2026, stap 3)? 'confirmed' = ja; 'estimated' = te laat getikt, endSec is een schatting;
+   * 'unknown' = te laat getikt, endSec is de (te late) tik. null = niet gevraagd. Bij geschat of onbekend leert de molen niet.
+   */
+  readonly endTiming: EndTiming | null;
   readonly status: 'planned' | 'brewing' | 'complete' | 'abandoned';
   readonly tasting: TastingEvent['data'] | null;
   readonly tastedAt: EpochMs | null;
@@ -155,7 +163,7 @@ export function learnFacts(events: readonly EngineEvent[]): FactState {
     const p = plan.data;
     const a = actuals.get(brewId)?.data ?? null;
     const t = tastings.get(brewId) ?? null;
-    const { drained, startedAtSec, endSec, bedDrySec, status } = foldTimer(timers.get(brewId) ?? []);
+    const { drained, startedAtSec, endSec, bedDrySec, status, endTiming } = foldTimer(timers.get(brewId) ?? []);
     const lastIndex = p.recipe.pours.length - 1;
     const lastPour = p.recipe.pours[lastIndex];
     const lastDrainAt = drained.get(lastIndex);
@@ -186,6 +194,7 @@ export function learnFacts(events: readonly EngineEvent[]): FactState {
       bedDrySec,
       drainedAtSec: drained,
       lastDrainSec: lastPour && lastDrainAt !== undefined && lastDrainAt >= lastPour.atSec ? ((lastDrainAt - lastPour.atSec) as Seconds) : null,
+      endTiming,
       status,
       tasting: t ? t.data : null,
       tastedAt: t ? t.at : null
@@ -227,12 +236,15 @@ function dilutionOf(legacy: Readonly<Record<string, unknown>> | null): number {
 
 function foldTimer(list: readonly BrewTimerEvent[]): {
   drained: Map<number, Seconds>; startedAtSec: Seconds | null; endSec: Seconds | null; bedDrySec: Seconds | null; status: CupFacts['status'];
+  endTiming: EndTiming | null;
 } {
   const drained = new Map<number, Seconds>();
   let startedAtSec: Seconds | null = null;
   let endSec: Seconds | null = null;
   let bedDrySec: Seconds | null = null;
   let status: CupFacts['status'] = 'planned';
+  let endTiming: EndTiming | null = null;
+  let estimate: Seconds | null = null;
   const ended = (type: TimerType): boolean => type === 'complete' || type === 'abandon';
   for (const ev of list) { // list staat al op tijd (effectiveEvents)
     const d = ev.data;
@@ -241,8 +253,13 @@ function foldTimer(list: readonly BrewTimerEvent[]): {
     else if (d.type === 'drained_undo' && d.pourIndex !== null) drained.delete(d.pourIndex);
     else if (d.type === 'bed_dry') bedDrySec = d.tSec;
     else if (ended(d.type)) { endSec = d.tSec; status = d.type === 'complete' ? 'complete' : 'abandoned'; }
+    else if (d.type === 'end_confirmed') { endTiming = 'confirmed'; estimate = null; }
+    else if (d.type === 'end_estimated') { endTiming = 'estimated'; estimate = d.tSec; }
+    else if (d.type === 'end_unknown') { endTiming = 'unknown'; estimate = null; }
   }
-  return { drained, startedAtSec, endSec, bedDrySec, status };
+  // Een geschatte eindtijd vervangt de te late tik (review 6 dec 2026, stap 3).
+  if (endTiming === 'estimated' && estimate !== null && status === 'complete') endSec = estimate;
+  return { drained, startedAtSec, endSec, bedDrySec, status, endTiming };
 }
 
 // ───────────────────────────── lezen ─────────────────────────────

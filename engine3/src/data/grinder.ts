@@ -83,3 +83,11 @@ export const GRIND_PRIORS = {
   /** Een zetsel van 30 zetsels geleden telt half. */
   forgetHalfLife: 30
 } as const;
+
+/**
+ * Een uitschieter telt minder zwaar (review 6 dec 2026, stap 3). Een te late tik maakt de gemeten doorloop alleen langer, nooit
+ * korter. Daarom telt een kop die meer dan K keer de ruis trager is dan het model verwacht, minder: gewicht K / afwijking
+ * (Huber, één kant). ITER keer opnieuw passen. Gekozen met de meetopstelling (engine3/eval/grind-sim.ts, werelden met te late
+ * tikken); zie docs/engine3/21-te-late-tik.md. ITER 0 zet het uit.
+ */
+export const GRIND_ROBUST = { K: 2, ONE_SIDED: true, ITER: 2 };

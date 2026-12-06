@@ -17,6 +17,8 @@ export interface CupRow {
   readonly waterG: number;
   readonly click: number | null;
   readonly endSec: number | null;
+  /** Te laat getikt (review 6 dec 2026, stap 3): geschat, onbekend, bevestigd of null. */
+  readonly endTiming: CupFacts['endTiming'];
   readonly status: CupFacts['status'];
   readonly strength: number | null;
   readonly liking: number | null;
@@ -57,7 +59,7 @@ export function cupRows(state: EngineState, beanId: string | null = null): CupRo
     if (beanId !== null && c.beanId !== beanId) continue;
     rows.push({
       id: c.brewId, at: c.at, beanName: c.beanId ? facts.beans.get(c.beanId)?.fields.name ?? null : null, technique: c.technique, method: c.method,
-      doseG: c.doseG, waterG: c.waterG, click: c.grindClick, endSec: c.endSec, status: c.status,
+      doseG: c.doseG, waterG: c.waterG, click: c.grindClick, endSec: c.endSec, endTiming: c.endTiming, status: c.status,
       strength: c.tasting?.strength ?? null, liking: c.tasting?.liking ?? null, tasted: c.tasting !== null, taste: tasteLine(c.tasting)
     });
   }
