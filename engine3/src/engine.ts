@@ -38,7 +38,9 @@ function strengthReasons(sp: StrengthPlan): Reason[] {
   else if (sp.mode === 'rust') out.push(reason('strength', 'strength.rest', `Je zit op je doel (${f1(sp.targetTds)} % TDS): dosis ${f1(sp.doseG)} g.`));
   else out.push(reason('strength', 'strength.hold', `Nog niet genoeg bewijs om te schuiven: dosis ${f1(sp.doseG)} g.`));
   if (sp.bean.applies) out.push(reason('strength', 'strength.bean_offset', 'Deze zak proefde consequent anders dan je gemiddelde; daar is rekening mee gehouden.'));
-  if (sp.calibration) out.push(reason('strength', 'strength.calibration_pair', `Nog onzeker over je voorkeur: een blind paar met ${sp.calibration.pct} % verschil in dosis zou het scherper maken.`));
+  // Review 6 dec 2026, stap 4 (R14): hier stond een blind paar met een andere dosis, maar zo'n proef kan de app niet zetten (en
+  // tijdens een proef om en om ligt de dosis vast). Wat wel kan: de sterkte invullen; daar leert de dosis van.
+  if (sp.calibration) out.push(reason('strength', 'strength.uncertain', 'Je voorkeur voor de sterkte is nog niet zeker. Die wordt scherper met elke kop waarbij je invult of hij te slap of te sterk was.'));
   return out;
 }
 

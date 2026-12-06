@@ -181,3 +181,14 @@ test('dezelfde vraag geeft twee keer exact hetzelfde advies (zuiver)', () => {
   const r = req({ at: 99 as EpochMs });
   assert.equal(JSON.stringify(E.plan(st, r)), JSON.stringify(E.plan(st, r)));
 });
+
+test('review 6 dec, stap 4 (R14): geen advies dat de app niet kan uitvoeren; bij een onzekere sterkte een uitleg die wel kan', () => {
+  let ev: EngineEvent[] = [bean()];
+  for (const s of [0, 1, -1] as StrengthOrd[]) ev = brewAndTaste(ev, ask(ev), 'z', s);
+  const a = ask(ev);
+  const codes = a.reasons.map(r => r.code);
+  assert.ok(codes.includes('strength.uncertain'), codes.join());
+  assert.ok(!codes.includes('strength.calibration_pair'));
+  assert.equal(a.reasons.find(r => r.code === 'strength.uncertain')!.text, 'Je voorkeur voor de sterkte is nog niet zeker. Die wordt scherper met elke kop waarbij je invult of hij te slap of te sterk was.');
+  assert.ok(a.reasons.every(r => !/blind paar/.test(r.text)), 'geen blind paar meer in het advies');
+});

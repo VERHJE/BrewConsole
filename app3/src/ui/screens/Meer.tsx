@@ -17,7 +17,8 @@ import { nl1 } from '../../core/brew.ts';
 import { Gegevens } from './Gegevens.tsx';
 import { Sync } from './Sync.tsx';
 import { Voorkeuren, Water, ZeroCheck } from './Instellingen.tsx';
-import { endCalibration, grindChart } from '../../core/voorspelling.ts';
+import { endByFilter, endCalibration, filterTracking, grindChart } from '../../core/voorspelling.ts';
+import { paperLabel } from '../../core/brew.ts';
 import { GrindChart } from '../GrindChart.tsx';
 
 const pct = (n: number | null): string => (n === null ? '–' : `${Math.round(n * 100)} %`);
@@ -126,6 +127,32 @@ function Calibration(): JSX.Element {
       <h2 class="sect-h">Klopte de verwachte eindtijd?</h2>
       <p class="calib-big"><b>{cal.inside} van de laatste {cal.n}</b> koppen eindigden binnen de verwachte band.</p>
       <p class="muted">De band is zo gekozen dat ongeveer 8 van de 10 koppen erin vallen. {verdict} {off === 0 ? 'Gemiddeld precies op het midden.' : `Gemiddeld ${Math.abs(off)} s ${off > 0 ? 'later' : 'eerder'} dan het midden.`}</p>
+      <ByFilter />
+    </div>
+  );
+}
+
+/**
+ * Review 6 dec 2026, stap 5: wat het filter doet, als je het bijhoudt. Per filter hoe vaak de kop binnen de verwachte band eindigde
+ * en gemiddeld waar. Zonder filters een regel hoe je het bijhoudt. De molen rekent (nog) niet met het filter.
+ */
+function ByFilter(): JSX.Element | null {
+  const { state } = useSnapshot();
+  const rows = endByFilter(state);
+  const tr = filterTracking(state);
+  if (!rows) {
+    if (tr.v60 >= 5 && tr.withFilter === 0) return <p class="meta filterhint">Wil je zien wat je filter doet? Kies bij Zetten onder Filter welk papier je gebruikt; de app onthoudt dat. Vanaf twee filters met elk drie koppen staat hier een vergelijking.</p>;
+    return null;
+  }
+  const off = (s: number): string => (s === 0 ? 'op het midden' : `${Math.abs(s)} s ${s > 0 ? 'later' : 'eerder'}`);
+  return (
+    <div class="byfilter">
+      <h3 class="sect-h">Per filter</h3>
+      <table class="plain filtertable">
+        <thead><tr><th scope="col">Filter</th><th scope="col">Binnen de band</th><th scope="col">Gemiddeld</th></tr></thead>
+        <tbody>{rows.map(r => <tr key={r.filter}><th scope="row">{paperLabel(r.filter)}</th><td>{r.inside} van {r.n}</td><td>{off(r.meanOffMidSec)}</td></tr>)}</tbody>
+      </table>
+      <p class="meta">Loopt één filter steeds later of eerder dan het midden, dan zie je dat hier. De molen rekent nog niet met het filter.</p>
     </div>
   );
 }

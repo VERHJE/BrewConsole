@@ -3,7 +3,7 @@ import { createEngine, type EngineEvent } from '../../engine3/src/index.ts';
 import type { Env } from '../src/core/ids.ts';
 import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
-import { DEFAULT_FORM, brewPlanEvent, planBrew, seriesPlanEvent } from '../src/core/brew.ts';
+import { DEFAULT_FORM, brewPlanEvent, planBrew, seriesPlanEvent, type PaperId } from '../src/core/brew.ts';
 import { waterEvent } from '../src/core/settings.ts';
 import { beanUpsert, editForm, scanText, validateForm } from '../src/core/beans.ts';
 import { finishTimer, startTimer } from '../src/core/timer.ts';
@@ -12,7 +12,7 @@ import { exportLog } from '../src/core/backup.ts';
 
 export const SEED_BEAN = 'Verloopzak';
 
-export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: string } = {}): Promise<{ events: EngineEvent[]; json: string }> {
+export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: string; roastDate?: string; filters?: readonly PaperId[] } = {}): Promise<{ events: EngineEvent[]; json: string }> {
   let now = Date.UTC(2026, 9, 1, 8);
   let n = 0;
   const env: Env = { now: () => now, uuid: () => `seed${++n}`, device: 'seed' };
@@ -21,6 +21,7 @@ export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: st
   let form = editForm(scanText(env, 'Notes: jasmine, peach\nProcess: Washed\nRoast: Light'), 'name', SEED_BEAN);
   if (extra.bagSizeG) form = editForm(form, 'bagSizeG', extra.bagSizeG);
   if (extra.shopUrl) form = editForm(form, 'shopUrl', extra.shopUrl);
+  if (extra.roastDate) form = editForm(form, 'roastDate', extra.roastDate);
   const r = validateForm(form, env);
   if (!r.ok) throw new Error('zak');
   const bean = beanUpsert(env, null, r);
@@ -29,7 +30,8 @@ export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: st
   const likings = [2, 3, 3, 4, 4, 3, 5, 5] as const;
   const ends = [250, 235, 228, 215, 210, 205, 200, 198];
   for (let i = 0; i < cups; i++) {
-    const form = { ...DEFAULT_FORM, beanId: bean.data.beanId };
+    // Review 6 dec 2026, stap 5: om de beurt een filter (als gevraagd), zoals bij Zetten onder Filter.
+    const form = { ...DEFAULT_FORM, beanId: bean.data.beanId, ...(extra.filters?.length ? { filter: extra.filters[i % extra.filters.length]! } : {}) };
     const out = planBrew(engine, store.snapshot().state, env, form);
     if (!out.ok) throw new Error('plan');
     const plan = brewPlanEvent(env, out.advice, form);

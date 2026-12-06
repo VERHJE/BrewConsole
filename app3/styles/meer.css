@@ -56,3 +56,10 @@ ul.deltas li { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; a
 .calib { margin: 14px 0; }
 .calib .sect-h { margin-top: 0; }
 .calib-big { font-size: var(--fs-m); margin: 4px 0 6px; }
+
+/* Review 6 dec 2026, stap 5: wat het filter doet (als je het bijhoudt). */
+.calib .byfilter { margin-top: 12px; }
+.calib .filtertable { width: 100%; font-size: var(--fs-s); }
+.calib .filtertable th { white-space: normal; }
+.calib .filtertable th[scope=row] { text-align: left; font-weight: 600; }
+.calib .filterhint { margin: 10px 0 0; }
