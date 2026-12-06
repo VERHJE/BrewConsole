@@ -2064,3 +2064,25 @@ Besluit Jelle: "Ga verder met stap 4 en 5". Ontwerp en bronnen: `docs/engine3/22
   - `leeftijd-filter.ui.test.mjs` (2 tests, met axe).
   - `seedLog` kan een branddatum en filters meegeven.
 - Alle 472 tests groen (engine 199, app 273).
+
+## Na stap 5: drie kleine verbeteringen (6 dec 2026)
+
+Besluit Jelle: "ja, begin met punt 1, 2 en 3".
+
+- **1. Water zonder alkaliniteit:**
+  - Op Jelles eigen gegevens sloeg de smaaklus het water zonder uitleg over, omdat de alkaliniteit leeg was. Hij stelde een maalproef voor.
+  - Nu eindigt het proefvoorstel dan met "Eerst het water proberen? Vul bij Meer → Water de alkaliniteit in; dan kan de app een waterproef voorstellen." (`WATER_HINT`).
+  - Is er geen voorstel, dan staat dezelfde zin bij de redenen (`trial.water_unknown`).
+  - Alleen als de smaaklus aanstaat en water nog niet beslist is.
+  - Test in `series.test.ts`.
+- **2. Twee eindtijden die elkaar tegenspraken:**
+  - In het recept stond "Haal de V60 eraf op 3:30" (bron), erboven "Verwacht klaar tussen 3:35 en 4:19" (eigen koppen).
+  - De bron blijft staan: bij Kasuya hoort het eraf halen op 3:30 bij de methode.
+  - De uitleg eronder noemt nu de getallen: "De bron noemt 3:30; bij jou verwacht de app 3:35–4:19. De molen stuurt de maling bij naar de tijd van de bron." Dat klopt met de code: `grindPlan` krijgt de band van de bron als doel.
+  - Liggen alle tijden uit de bron binnen de verwachting, dan staat er geen zin.
+  - Test in `gieten.test.ts`.
+- **3. Een test die elke run 30 s wachtte:**
+  - `zetten-layout.ui.test.mjs` koos een techniek in een dichte keuzelijst en ving de fout stil op.
+  - Nu opent de test eerst "Meer opties". Van 31 s naar 2 s.
+- **Vraag van Jelle over de Hoffmann Ultimate V60:** giet 3 komt snel na giet 2. Dat klopt met de bron (Hario USA): 0:45–1:15 tot 60 %, 1:15–1:45 tot 100 %. Giet 2 duurt dus zelf ongeveer 30 s, en giet 3 sluit erop aan. Geen wijziging.
+- Alle 473 tests groen (engine 200, app 273).

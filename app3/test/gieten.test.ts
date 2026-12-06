@@ -108,4 +108,8 @@ test('finishSourceNote: alleen bij een geleerde eindtijd én een tijd in de aanw
   assert.equal(finishSourceNote(['Laat ongeveer 1 minuut uitlopen.'], 'own'), null, 'geen tijd in de aanwijzing');
   assert.equal(finishSourceNote([], 'own'), null);
   assert.equal(finishSourceNote(['Klaar rond 2:30.'], undefined), null);
+  // Review 6 dec 2026: met de verwachte band erbij de getallen; binnen de band geen zin.
+  assert.equal(finishSourceNote(['Haal de V60 eraf op 3:30.'], 'own', { lo: 215, hi: 259 }), 'De bron noemt 3:30; bij jou verwacht de app 3:35–4:19. De molen stuurt de maling bij naar de tijd van de bron.');
+  assert.equal(finishSourceNote(['Haal de V60 eraf op 3:30.'], 'own', { lo: 190, hi: 240 }), null, 'de bron valt binnen de verwachting');
+  assert.equal(finishSourceNote(['Laat alles doorlopen (meestal tussen 2:30 en 3:30).'], 'own', { lo: 100, hi: 140 }), 'De bron noemt 2:30 en 3:30; bij jou verwacht de app 1:40–2:20. De molen stuurt de maling bij naar de tijd van de bron.');
 });

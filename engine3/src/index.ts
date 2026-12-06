@@ -39,6 +39,6 @@ export type { QrReading, QrKind } from './bean/qr.ts';
 export { tasteProfile, beanFit, ALL_CATEGORIES, PROFILE_MODEL_VERSION } from './profile.ts';
 export type { TasteProfile, CategorySensitivity, SensitivityStatus, NoteRecognition, LikingStat, BeanFit } from './profile.ts';
 // Review 6 dec 2026, stap 1 en 2: proef om en om, smaaklus en water.
-export { activeSeries, armLabels, isTrialId, parseTrialId, seriesById, seriesOutcomes, seriesStepOf, seriesVerdict, sidesOf, tasteSignals, SERIES_LENGTH, SERIES_MODEL_VERSION } from './series.ts';
+export { activeSeries, armLabels, isTrialId, tasteLoopOn, WATER_HINT, waterHintNeeded, parseTrialId, seriesById, seriesOutcomes, seriesStepOf, seriesVerdict, sidesOf, tasteSignals, SERIES_LENGTH, SERIES_MODEL_VERSION } from './series.ts';
 export type { ActiveSeries, SeriesOutcome, SeriesVerdict, TasteSignals } from './series.ts';
 export { HCO3_TO_CACO3, SCA_ALKALINITY, SCA_ALKALINITY_TARGET, SCA_HARDNESS, TAP_ONLY, WATER_MIXES, mixLabel, mixed, sameMix, waterTrialMix } from './data/water.ts';

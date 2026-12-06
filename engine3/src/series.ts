@@ -267,6 +267,20 @@ export function tasteSignals(facts: FactState, beanId: string | null): TasteSign
   return { tasted: recent.length, misses, bitterOrDrying, sourOrHollow };
 }
 
+/** Wat het voorstel zegt als de alkaliniteit ontbreekt (en water dus niet als eerste proef kan). */
+export const WATER_HINT = 'Eerst het water proberen? Vul bij Meer → Water de alkaliniteit in; dan kan de app een waterproef voorstellen.';
+
+/** Water is nog niet beslist, maar de alkaliniteit is onbekend: dan kan de smaaklus geen waterproef voorstellen. */
+export function waterHintNeeded(facts: FactState, water: WaterInfo | undefined): boolean {
+  return water !== undefined && water.alkalinityCaCO3 === null && !waterOutcome(facts);
+}
+
+/** Smaaklus aan voor deze zak en dit doel (dezelfde voorwaarde als in proposeSeries)? */
+export function tasteLoopOn(facts: FactState, beanId: string | null, goal: Goal | null): boolean {
+  const sig = tasteSignals(facts, beanId);
+  return goal === 'bright' && sig.tasted >= TASTE_LOOP.MIN_TASTED && sig.misses >= TASTE_LOOP.MIN_MISSES;
+}
+
 export interface SeriesProposal {
   readonly id: string;
   readonly lever: TrialLever;
@@ -305,8 +319,11 @@ export function proposeSeries(facts: FactState, inp: ProposeInput): SeriesPropos
   const last = cupsOfBean(facts, beanId).filter(gezet).at(-1);
   if (last && last.trialId !== null) return null;
   const sig = tasteSignals(facts, beanId);
-  const loop = inp.goal === 'bright' && sig.tasted >= TASTE_LOOP.MIN_TASTED && sig.misses >= TASTE_LOOP.MIN_MISSES;
+  const loop = tasteLoopOn(facts, beanId, inp.goal);
   const missText = `In ${sig.misses} van je laatste ${sig.tasted} koppen van deze zak was de zuurgraad vlak, kwam het fruit niet door of werd je doel niet helemaal geraakt.`;
+  // Water komt eerst, maar alleen met een bekende alkaliniteit. Ontbreekt die, dan zegt het voorstel hoe je water alsnog kunt
+  // proberen (6 dec 2026: zonder alkaliniteit sloeg de smaaklus het water zonder uitleg over).
+  const hint = loop && waterHintNeeded(facts, inp.water) ? ` ${WATER_HINT}` : '';
   if (loop) {
     // 1. Water: alleen als de alkaliniteit bekend en te hoog is, en er nog geen waterproef beslist is.
     if (inp.water && !waterOutcome(facts)) {
@@ -324,7 +341,7 @@ export function proposeSeries(facts: FactState, inp: ProposeInput): SeriesPropos
     if (inp.techniqueCandidate) {
       const t = inp.techniqueCandidate.variant;
       return { id: unusedId(facts, 'technique', beanId, t), lever: 'technique', key: t, basis: 'taste', code: 'trial.taste_technique',
-        why: `${missText} Een andere techniek kan dat veranderen: ${nameOf(t)} tegen ${nameOf(inp.technique)}.` };
+        why: `${missText} Een andere techniek kan dat veranderen: ${nameOf(t)} tegen ${nameOf(inp.technique)}.${hint}` };
     }
     // 3. Maling: alleen als je eigen afdronk een richting geeft (bitter of droog → grover; zuur of hol → fijner), en nog niet beslist.
     const decided = seriesOutcomes(facts).some(o => o.lever === 'grind' && o.beanId === beanId);
@@ -332,7 +349,7 @@ export function proposeSeries(facts: FactState, inp: ProposeInput): SeriesPropos
     if (!decided && d !== 0 && inp.click !== null) {
       const key = d > 0 ? '+1' : '-1';
       return { id: unusedId(facts, 'grind', beanId, key), lever: 'grind', key, basis: 'taste', code: 'trial.taste_grind',
-        why: `${missText} Je proefde ${d > 0 ? 'bitter of droog' : 'zuur of hol'}; de gangbare vuistregel is dan ${d > 0 ? 'iets grover' : 'iets fijner'} malen. Of het je kop beter maakt, beslist de proef: klik ${inp.click} tegen klik ${inp.click + d}.` };
+        why: `${missText} Je proefde ${d > 0 ? 'bitter of droog' : 'zuur of hol'}; de gangbare vuistregel is dan ${d > 0 ? 'iets grover' : 'iets fijner'} malen. Of het je kop beter maakt, beslist de proef: klik ${inp.click} tegen klik ${inp.click + d}.${hint}` };
     }
     return null;
   }

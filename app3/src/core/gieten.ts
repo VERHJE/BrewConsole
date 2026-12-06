@@ -4,6 +4,9 @@
 
 import { TECHNIQUE_BY_ID, type Agitation, type PourStyle, type Recipe } from '../../../engine3/src/index.ts';
 
+/** m:ss (zoals clock in brew.ts; brew.ts importeert dit bestand, dus hier een eigen kopie). */
+const clock = (sec: number): string => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
 const STYLE_TEXT: Readonly<Record<PourStyle, string>> = { spiral: 'in spiraal', center: 'in het midden', circles: 'in rondjes' };
 /** Korte vorm voor in een tabel of schema. */
 export const AGITATION_SHORT: Readonly<Record<Agitation, string>> = { none: '', swirl: 'swirl', gentle_swirl: 'zacht swirlen', stir: 'roeren', rao_spin: 'Rao-spin' };
@@ -45,10 +48,18 @@ export function finishLines(recipe: Recipe): readonly string[] { return TECHNIQU
 /**
  * Een tijd in de aanwijzingen na de laatste giet ("klaar rond 2:30", "haal de V60 eraf op 3:30") komt uit de bron. Komt de verwachte
  * eindtijd uit eigen koppen, dan kunnen die twee verschillen; deze zin zegt waar elk vandaan komt (review 28 nov 2026, R5).
+ * Sinds 6 dec 2026 met de getallen erbij: wat de bron noemt, wat de app bij jou verwacht, en dat de molen naar de tijd van de bron
+ * stuurt (engine.ts: grindPlan krijgt de band van de bron als doel). Liggen alle tijden uit de bron binnen de verwachting, dan geen zin.
  */
-export function finishSourceNote(finish: readonly string[], endFrom: 'own' | 'source' | null | undefined): string | null {
-  return endFrom === 'own' && finish.some(l => /\b\d:\d\d\b/.test(l))
-    ? 'Tijden in deze aanwijzingen komen uit de bron; de verwachte eindtijd bovenaan komt uit jouw eigen koppen.' : null;
+export function finishSourceNote(finish: readonly string[], endFrom: 'own' | 'source' | null | undefined, band?: { readonly lo: number; readonly hi: number } | null): string | null {
+  if (endFrom !== 'own') return null;
+  const times = [...new Set(finish.flatMap(l => [...l.matchAll(/\b(\d):([0-5]\d)\b/g)].map(m => m[0])))];
+  if (times.length === 0) return null;
+  if (!band) return 'Tijden in deze aanwijzingen komen uit de bron; de verwachte eindtijd bovenaan komt uit jouw eigen koppen.';
+  const secs = times.map(t => { const [m, s] = t.split(':'); return Number(m) * 60 + Number(s); });
+  if (secs.every(x => x >= band.lo && x <= band.hi)) return null;
+  const list = times.length === 1 ? times[0] : `${times.slice(0, -1).join(', ')} en ${times.at(-1)}`;
+  return `De bron noemt ${list}; bij jou verwacht de app ${clock(band.lo)}–${clock(band.hi)}. De molen stuurt de maling bij naar de tijd van de bron.`;
 }
 
 /** Per giet de aanwijzing (tempo en wat daarna), voor een uitklapbaar blok op het receptscherm. Giet zonder aanwijzing ontbreekt. */

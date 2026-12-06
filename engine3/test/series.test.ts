@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEngine } from '../src/engine.ts';
 import { learnFacts } from '../src/state.ts';
-import { activeSeries, grindBiasFor, parseTrialId, seriesById, seriesOutcomes, seriesVerdict, tasteSignals } from '../src/series.ts';
+import { activeSeries, grindBiasFor, parseTrialId, seriesById, seriesOutcomes, seriesVerdict, tasteSignals, WATER_HINT } from '../src/series.ts';
 import { mixed, waterTrialMix } from '../src/data/water.ts';
 import { TECH_WORLDS, simulateTechnique, type StrategyName } from '../eval/technique-sim.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
@@ -181,6 +181,30 @@ test('maling: zonder waterproef en zonder techniekkandidaat geeft je afdronk de 
   assert.equal(grindBiasFor(learnFacts(ev), 'z'), 1);
   const later = ask(ev);
   assert.ok(later.reasons.some(r => r.code === 'grind_time.trial_won'), later.reasons.map(r => r.code).join());
+});
+
+test('alkaliniteit onbekend: het voorstel zegt hoe water alsnog kan; zonder voorstel staat het bij de redenen; met alkaliniteit niet', () => {
+  const bitter: Taste = { ...DUNE, finish: ['bitter'] };
+  const noAlk: WaterInfo = { alkalinityCaCO3: null, hardnessMgL: 129, dilution: { tapParts: 1, demiParts: 0 } };
+  let ev: EngineEvent[] = [bean()];
+  ev = brew(ev, ask(ev, { water: noAlk }), bitter);
+  ev = brew(ev, ask(ev, { water: noAlk }), bitter);
+  const a = ask(ev, { water: noAlk });
+  assert.equal(a.trial?.kind, 'grind', 'zonder alkaliniteit springt de lus over het water heen');
+  assert.ok(a.trial!.series!.why.endsWith(WATER_HINT), a.trial!.series!.why);
+  // Met de alkaliniteit: eerst water, en dan geen hint.
+  const w = ask(ev, { water: TAP_101 });
+  assert.equal(w.trial?.kind, 'water');
+  assert.ok(!w.trial!.series!.why.includes(WATER_HINT));
+  // Geen richting voor de maling en geen techniekkandidaat: geen voorstel, de hint staat bij de redenen.
+  let ev2: EngineEvent[] = [bean()];
+  ev2 = brew(ev2, ask(ev2, { water: noAlk }), { ...DUNE, finish: ['hollow'] });
+  ev2 = brew(ev2, ask(ev2, { water: noAlk }), { ...DUNE, finish: ['bitter'] });
+  const b = ask(ev2, { water: noAlk });
+  assert.equal(b.trial, null);
+  assert.equal(b.reasons.find(r => r.code === 'trial.water_unknown')?.text, WATER_HINT);
+  // Zonder smaaklus (ander doel) geen hint.
+  assert.ok(!ask(ev2, { water: noAlk, goal: 'balanced' }).reasons.some(r => r.code === 'trial.water_unknown'));
 });
 
 test('smaaksignalen: alleen de laatste vier geproefde koppen van de zak', () => {
