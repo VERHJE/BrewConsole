@@ -4,7 +4,7 @@ Vraag van Jelle (6 dec): de app nog eens goed bekijken, kwantitatief en kwalitat
 
 Op `main` (`417e200`, live als `4c70804`). Er is niets aan de app veranderd. Gemeten met de testreeks, de meetopstelling (60 herhalingen per wereld), een koude start op een nagebootste trage telefoon, schermafbeeldingen, de code, en Jelles export van 28 november (42 koppen, 5 zakken; alleen in de werkmap van de sessie, hier alleen totalen). De nummers gaan verder waar de verbeterronde van 28 november ophield.
 
-**Deel 1: bevindingen en vragen. Deel 2: antwoorden, ronde 2 en het plan. Stand: stap 1, 2 en 3 zijn gebouwd (zie Uitvoering onderaan).**
+**Deel 1: bevindingen en vragen. Deel 2: antwoorden, ronde 2 en het plan. Stand: stap 1 tot en met 5 zijn gebouwd (zie Uitvoering onderaan).**
 
 ## Kwantitatief
 
@@ -154,5 +154,5 @@ Op `main` (`417e200`, live als `4c70804`). Er is niets aan de app veranderd. Gem
 | 1 | **gebouwd (6 dec)**: proef om en om, uitslag na kop 4, voorstel direct onder het recept. Zie `docs/engine3/20-proef-om-en-om.md` |
 | 2 | **gebouwd (6 dec)**: smaaklus met water, techniek en maling, water per kop. Afwijking: doel en fruit sturen de lus, niet de uitslag |
 | 3 | **gebouwd (6 dec), anders dan gepland.** Antwoord van Jelle: een paar dagen weg, en een aantal keren te laat op "klaar" getikt. Stap 3 werd daarom: een seintje bij de verwachte eindtijd, de vraag na een late tik, Stop als "gelukt maar te laat", gestopte koppen in het logboek alsnog afronden, en een molen die minder last heeft van een uitschieter. Zie `docs/engine3/21-te-late-tik.md` |
-| 4 | half: de proefsoort `grind` heeft nu een doel (stap 2); de sterkteproef nog niet |
-| 5 | later |
+| 4 | **gebouwd (6 dec)**: de zin over een blind paar voor de sterkte is vervangen door een uitleg die wel kan (elke kop de sterkte invullen); geen sterkteproef gebouwd (nooit getoetst, en de dosis ligt tijdens een proef vast). De proefsoort `grind` kreeg in stap 2 een doel. Zie `docs/engine3/22-opruimen-leeftijd-filter.md` |
+| 5 | **gebouwd (6 dec)**: de versheid bij de zak met bronnen (SCA, Smrke e.a. 2022, Glöss e.a. 2014) in plaats van een vuistregel zonder bron; de leeftijd per kop in het logboek; per filter op Meer → Molen als je het filter bijhoudt. Geen regel voor het recept |

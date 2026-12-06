@@ -83,6 +83,40 @@ export function endCalibration(state: EngineState, last = 20): Calibration | nul
   };
 }
 
+/** Per filter (review 6 dec 2026, stap 5): hoe vaak een V60-kop binnen de verwachte band eindigde, en gemiddeld waar. */
+export interface FilterEnd { readonly filter: string; readonly n: number; readonly inside: number; readonly meanOffMidSec: number }
+
+/**
+ * Zoals endCalibration, maar per filter: alleen V60-koppen met een gekozen filter en een gemeten einde, de laatste `last` per
+ * filter. Pas als er minstens twee filters zijn met elk `min` koppen; anders null. Informatie: de molen rekent niet met het filter.
+ */
+export function endByFilter(state: EngineState, min = 3, last = 20): FilterEnd[] | null {
+  const f = factsOf(state);
+  const by = new Map<string, { check: EndCheck; mid: number }[]>();
+  for (const id of f.cupOrder) {
+    const c = f.cups.get(id)!;
+    if (c.method !== 'v60' || c.filter === null) continue;
+    const check = endCheck(c);
+    if (!check) continue;
+    const list = by.get(c.filter) ?? [];
+    list.push({ check, mid: c.planned.expectedEndSec!.mid });
+    by.set(c.filter, list);
+  }
+  const rows = [...by.entries()].map(([filter, all]) => {
+    const r = all.slice(-last);
+    return { filter, n: r.length, inside: r.filter(x => x.check.offSec === 0).length, meanOffMidSec: Math.round(r.reduce((a, x) => a + (x.check.actualSec - x.mid), 0) / r.length) };
+  }).filter(r => r.n >= min);
+  return rows.length >= 2 ? rows.sort((a, b) => b.n - a.n || (a.filter < b.filter ? -1 : 1)) : null;
+}
+
+/** Hoeveel afgeronde V60-koppen er zijn, en hoeveel daarvan een filter hebben. */
+export function filterTracking(state: EngineState): { readonly v60: number; readonly withFilter: number } {
+  const f = factsOf(state);
+  let v60 = 0, withFilter = 0;
+  for (const c of f.cups.values()) if (c.method === 'v60' && c.status === 'complete') { v60++; if (c.filter !== null) withFilter++; }
+  return { v60, withFilter };
+}
+
 export interface GrindChart {
   readonly technique: TechniqueRef;
   readonly method: Method;

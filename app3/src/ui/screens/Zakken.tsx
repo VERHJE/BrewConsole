@@ -12,7 +12,7 @@ import { cupRows } from '../../core/insights.ts';
 import { rememberBean } from '../../core/brew.ts';
 import { matches } from '../../core/zoeken.ts';
 import { readFavs, toggleFav } from '../../core/favorieten.ts';
-import { restView } from '../../core/rust.ts';
+import { AGE_SOURCES, restView } from '../../core/rust.ts';
 import {
   FILTER_KEYS, FILTER_LABEL, SORT_LABEL, filterBeans, isDefault, readListPrefs, saveListPrefs, sortBeans,
   type BeanFacts, type FilterKey, type ListPrefs, type SortMode
@@ -151,9 +151,17 @@ function Detail({ beanId }: { beanId: string }): JSX.Element {
         {stock.remainingG !== null
           ? <div class="num stock"><b>± {stock.remainingG} g</b><small>{stock.low ? <span class="tag warn">Bijna op</span> : 'voorraad'}</small></div>
           : <div class="num"><b>–</b><small>voorraad onbekend</small></div>}
-        <div class="num"><b>{rest ? rest.label : '–'}</b><small>rust</small></div>
+        <div class="num"><b>{rest ? rest.label : '–'}</b><small>versheid</small></div>
       </div>
-      {rest && <p class="rest muted">{rest.hint}</p>}
+      {rest && (
+        <div class="rest">
+          <p class="muted">{rest.hint}</p>
+          {/* Review 6 dec 2026, stap 5: de leeftijd is informatie met bron, geen regel. */}
+          <details class="fold agesources"><summary>Waar komt dit vandaan?</summary>
+            <p class="meta">De app past het recept niet aan op de leeftijd van de koffie: daarvoor is geen gemeten regel.</p>
+            <ul>{AGE_SOURCES.map(s => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span class="sr-only"> (opent in een nieuw tabblad)</span></a>: {s.says}</li>)}</ul>
+          </details>
+        </div>)}
       {d.shopUrl
         ? <p><a class={stock.low ? 'btn primary' : 'btn'} href={d.shopUrl} target="_blank" rel="noopener noreferrer">Opnieuw kopen <span class="sr-only">(opent de winkel in een nieuw tabblad)</span></a></p>
         : stock.low && <p class="muted">Bijna op. Voeg bij Bewerken een webadres toe om hem met één tik opnieuw te kopen.</p>}

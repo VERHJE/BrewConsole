@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { groupByMonth, matches, monthLabel } from '../src/core/zoeken.ts';
 import { readFavs, toggleFav } from '../src/core/favorieten.ts';
-import { restView } from '../src/core/rust.ts';
+import { AGE_SOURCES, restView } from '../src/core/rust.ts';
 
 test('matches: alle woorden, zonder hoofdletters en accenten', () => {
   assert.equal(matches('Finca La Esperanza · Colombia', 'colombia esper'), true);
@@ -28,11 +28,10 @@ test('favorieten: aan/uit, eerst in de lijst, rommel in opslag wordt genegeerd',
   assert.equal(readFavs(s).size, 0);
 });
 
-test('restView: grenzen en onbekend', () => {
+test('restView (review 6 dec 2026, stap 5): vers tot ongeveer drie weken na branding (SCA), daarna niet meer; geen advies zonder bron', () => {
   assert.equal(restView(null), null);
-  assert.equal(restView(2)!.label, 'Nog jong');
-  assert.equal(restView(5)!.label, 'Bijna op dreef');
-  assert.equal(restView(14)!.label, 'Op dreef');
-  assert.equal(restView(40)!.label, 'Nog goed');
-  assert.equal(restView(90)!.label, 'Oud');
+  assert.equal(restView(-3), null, 'een branddatum in de toekomst');
+  assert.deepEqual([0, 2, 21, 22, 40, 90].map(d => restView(d)!.label), ['Vers', 'Vers', 'Vers', 'Na 3 weken', 'Na 3 weken', 'Na 3 weken']);
+  for (const d of [2, 40]) assert.ok(!/malen|scherp|op haar best/.test(restView(d)!.hint), 'geen beweringen zonder bron');
+  assert.ok(AGE_SOURCES.length >= 2 && AGE_SOURCES.every(s => /^https:\/\//.test(s.url) && s.says.length > 0));
 });

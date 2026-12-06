@@ -6,6 +6,7 @@ import { METHOD_LABEL, OPEN_BREW_HOURS, paperLabel, clock, isStale, nl1, nl2, pa
 import { completeLate, finishTooLate } from '../../core/timer.ts';
 import type { CupFacts } from '../../../../engine3/src/index.ts';
 import { cupRows, brewDeleteEvent } from '../../core/insights.ts';
+import { daysSinceRoast } from '../../core/beans.ts';
 import { EmptyState } from '../EmptyState.tsx';
 import { IconLog } from '../icons.tsx';
 import { Stars } from '../Stars.tsx';
@@ -153,6 +154,8 @@ function Detail({ id }: { id: string }): JSX.Element {
   const c = facts.cups.get(id) ?? facts.abandoned.get(id);
   if (!c) return <section><h1>Kop niet gevonden</h1><a class="btn" href={href('logboek')}>Terug</a></section>;
   const bean = c.beanId ? facts.beans.get(c.beanId) : undefined;
+  // Review 6 dec 2026, stap 5: hoe oud de koffie was bij deze kop (dagen na de branddatum van de zak).
+  const cupAge = daysSinceRoast(typeof bean?.fields.roastDate === 'string' ? bean.fields.roastDate : null, new Date(c.at).toISOString().slice(0, 10));
   const t = c.tasting;
   const lines = pourLines(c.planned);
   const others = cupRows(state, c.beanId).filter(o => o.id !== id && o.status === 'complete').slice(0, 20);
@@ -196,6 +199,7 @@ function Detail({ id }: { id: string }): JSX.Element {
         <div class="num"><b>{nl1(c.doseG)} g</b><small>koffie</small></div>
         <div class="num"><b>{Math.round(c.waterG)} g</b><small>water{c.bypassG > 0 ? ` + ${Math.round(c.bypassG)} g bypass` : ''}</small></div>
         {c.grindClick !== null && <div class="num"><b>klik {c.grindClick}</b><small>molen</small></div>}
+        {cupAge !== null && <div class="num"><b>{cupAge} d</b><small>na branding</small></div>}
         {c.status !== 'abandoned' && endClock(c) !== null && <div class="num"><b>{endClock(c)}</b><small>klaar na{c.endTiming === 'estimated' ? ' (geschat)' : ''}</small></div>}
         {c.filter !== null && <div class="num"><b>{paperLabel(c.filter)}</b><small>filter</small></div>}
         {c.tdsPct !== null && <div class="num"><b>{nl2(c.tdsPct)} %</b><small>TDS</small></div>}

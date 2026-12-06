@@ -52,3 +52,9 @@
 .thumb .bagart.label:not(.large) .l-topo path, .advthumb .l-topo path { stroke-opacity: .12; }
 .thumb .bagart.label:not(.large) .l-topo path.major, .advthumb .l-topo path.major { stroke-opacity: .24; }
 @media (min-width: 900px) { .wide-list ul.thumbs .item .thumb .l-topo path { stroke-opacity: .17; } .wide-list ul.thumbs .item .thumb .l-topo path.major { stroke-opacity: .34; } }
+
+/* Review 6 dec 2026, stap 5: de versheid met de bronnen eronder (geen regel, informatie). */
+.beandetail .rest { display: block; margin: 0 0 14px; }
+.beandetail .rest p { margin: 0 0 6px; }
+.beandetail .agesources ul { margin: 6px 0 0; padding-left: 1.1em; }
+.beandetail .agesources li { margin: 0 0 6px; font-size: var(--fs-s); }

@@ -2038,3 +2038,28 @@ Antwoord van Jelle (6 dec) op de open vraag (3 koppen in een week): een paar dag
   - `cues.test.ts`: het seintje.
   - `te-laat.ui.test.mjs`: 4 tests met axe.
 - Alle 467 tests groen (engine 198, app 269).
+
+## Review 6 dec: stap 4 en 5, opruimen, leeftijd van de koffie en het filter (6 dec 2026)
+
+Besluit Jelle: "Ga verder met stap 4 en 5". Ontwerp en bronnen: `docs/engine3/22-opruimen-leeftijd-filter.md`.
+
+- **Stap 4, R14:**
+  - De engine schreef bij een onzekere sterkte "een blind paar met x % verschil in dosis zou het scherper maken". Dat kon de app niet.
+  - Geen sterkteproef gebouwd: het kalibratiepaar uit Engine 2 is in de meetopstelling nooit getoetst, de sterkte leert al van elke kop, en de dosis ligt tijdens een proef om en om vast.
+  - Nieuwe reden `strength.uncertain`: "Je voorkeur voor de sterkte is nog niet zeker. Die wordt scherper met elke kop waarbij je invult of hij te slap of te sterk was."
+  - Test in `engine.test.ts`: geen reden noemt nog een blind paar.
+- **Stap 5a, leeftijd van de koffie:**
+  - De vuistregel zonder bron in `core/rust.ts` (vijf fases, met onder meer "een tikje fijner malen kan helpen") is vervangen door twee fases uit de SCA: vers tot ongeveer drie weken na branding, daarna niet meer.
+  - De tegel heet "versheid". Onder "Waar komt dit vandaan?" staan de bronnen als links: SCA "Coffee Decoded", Smrke e.a. 2022 (Food Packaging and Shelf Life 33) en Glöss e.a. 2014 (Chimia 68).
+  - Het logboek toont per kop hoeveel dagen na branding de koffie was.
+  - Geen regel voor het recept. Op de export van 6 dec (koppen 18 tot 66 dagen na branding, mediaan 39) was geen verband met "vlak of fruit gemist" te zien.
+- **Stap 5b, het filter:**
+  - Het filter kon al bij Zetten gekozen worden, maar stond bij 3 van de 57 koppen.
+  - Op Meer → Molen staat nu "Per filter" (binnen de band, gemiddeld ten opzichte van het midden), vanaf twee filters met elk 3 koppen.
+  - Wie het filter niet bijhoudt, ziet één regel hoe dat aangaat.
+  - De molen rekent niet met het filter.
+- **Contract:** niets veranderd.
+- **Tests:**
+  - `engine.test.ts` (R14), `lijsten.test.ts` (versheid) en `filter.test.ts` (per filter).
+  - `leeftijd-filter.ui.test.mjs` (2 tests, met axe).
+  - `seedLog` kan een branddatum en filters meegeven.
