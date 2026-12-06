@@ -96,7 +96,7 @@ test('proef om en om: A, B, A, B met dezelfde dosis; de uitslag komt uit "vergel
   assert.equal(v.preferred, 'variant');
   assert.equal(v.votes, 3);
   assert.equal(v.nVotes, 3);
-  assert.match(v.text, /^1 deel kraan, 1 deel demiwater wint: .*per saldo 3 keer beter.* gemiddeld 0,63 ster hoger\.$/);
+  assert.equal(v.text, '1 deel kraan, 1 deel demiwater wint. Kop 2 en 4 (1 deel kraan, 1 deel demiwater) waren per saldo 3 keer beter dan de kop ervoor (3 vergelijkingen) en kregen gemiddeld 0,63 ster meer.');
   // Klaar: geen lopende proef meer, ook zonder vastgelegde keuze telt de uitslag (uit de koppen).
   assert.equal(activeSeries(facts, 'z'), null);
   assert.equal(seriesOutcomes(facts).find(o => o.id === id)?.preferred, 'variant');

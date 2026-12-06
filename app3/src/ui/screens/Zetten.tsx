@@ -1,14 +1,15 @@
 import type { JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Goal, TechniqueId } from '../../../../engine3/src/index.ts';
-import { TECHNIQUES, fitsMethod } from '../../../../engine3/src/index.ts';
+import type { Goal, TechniqueId, TrialSeries } from '../../../../engine3/src/index.ts';
+import { TECHNIQUES, fitsMethod, mixLabel } from '../../../../engine3/src/index.ts';
 import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
 import { beanRows } from '../../core/beans.ts';
 import {
   CHEMEX_PORTIONS, DEFAULT_FORM, FORM_KEY, nl2, PAPER_IDS, PAPER_LABEL, paperLabel, lastFilter, clampCup, cupRange, openBrew, parseCup, FEEDBACK_LABEL, GOAL_LABEL, METHOD_LABEL,
-  bandText, portionOf, techniqueFits, techniqueOptions, brewPlanEvent, clock, nl1, planBrew, pourLines, splitWarnings, techniqueName, type BrewForm, type PaperId
+  bandText, portionOf, techniqueFits, techniqueOptions, brewPlanEvent, seriesPlanEvent, clock, nl1, planBrew, pourLines, splitWarnings, techniqueName, type BrewForm, type PaperId
 } from '../../core/brew.ts';
+import { settingsOf } from '../../core/settings.ts';
 import { BagArt, useApp, useSnapshot } from '../store-context.tsx';
 import { PourTimeline } from '../pour-timeline.tsx';
 import { finishLines, finishSourceNote, pourNotes, prepLines } from '../../core/gieten.ts';
@@ -16,7 +17,6 @@ import { Timer } from './Timer.tsx';
 import { Proeven } from './Proeven.tsx';
 import { Welkom } from '../Welkom.tsx';
 import { markeerWelkomGezien, toonWelkom, welkomGezien } from '../../core/welkom.ts';
-import { trialPlanEvent, type TrialArm } from '../../core/trials.ts';
 
 function loadForm(): BrewForm {
   try {
@@ -45,7 +45,10 @@ function Plan(): JSX.Element {
   const beanId = form.beanId && rows.some(r => r.id === form.beanId) ? form.beanId : form.noBean || rows.length === 0 ? null : rows[0]!.id;
   const eff = useMemo(() => ({ ...form, beanId }), [form, beanId]);
   useEffect(() => saveForm(eff), [eff]);
-  const outcome = useMemo(() => planBrew(engine, state, env, eff), [engine, revision, eff]);
+  // "Deze keer zonder proef" (review 6 dec 2026): het gewone recept; zet je dat, dan stopt een lopende proef om en om.
+  const [noTrial, setNoTrial] = useState(false);
+  const outcome = useMemo(() => planBrew(engine, state, env, eff, { noTrial }), [engine, revision, eff, noTrial]);
+  const dilution = settingsOf(state).water.dilution;
   const set = (p: Partial<BrewForm>): void => {
     let next = { ...eff, ...p, ...('beanId' in p ? { noBean: p.beanId === null } : {}) };
     // Wissel naar de Chemex: begin bij één kop (340 g, de maat van het recept), anders geeft 250 g een te dunne laag.
@@ -64,17 +67,20 @@ function Plan(): JSX.Element {
   const portion = eff.method === 'chemex' ? portionOf(eff.cupG) : null;
   const prevFilter = useMemo(() => lastFilter(state), [revision]);
 
+  // Startknop: loopt er een proef om en om, dan is dit recept de volgende kant ervan; anders een gewone kop.
   const start = async (): Promise<void> => {
     if (!outcome.ok) return;
-    const ev = brewPlanEvent(env, outcome.advice, eff);
+    const running = outcome.advice.trial?.series?.status === 'running';
+    const ev = running ? seriesPlanEvent(env, outcome.advice, eff, dilution) : brewPlanEvent(env, outcome.advice, eff, undefined, dilution);
     try { await store.append([ev]); location.hash = href('timer', ev.data.brewId); }
     catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
   };
 
-  const startTrial = async (arm: TrialArm): Promise<void> => {
+  /** Een voorgestelde proef om en om beginnen: kop 1 is de controle (het gewone recept), met de proef erbij. */
+  const startSeries = async (): Promise<void> => {
     if (!outcome.ok) return;
     try {
-      const ev = trialPlanEvent(env, outcome.advice, eff, arm);
+      const ev = seriesPlanEvent(env, outcome.advice, eff, dilution);
       await store.append([ev]); location.hash = href('timer', ev.data.brewId);
     } catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
   };
@@ -170,7 +176,7 @@ function Plan(): JSX.Element {
 
       </div>
       <div class="zadvice-col">
-      {!outcome.ok ? <p class="banner warn" role="alert">{outcome.message}</p> : <Advice outcome={outcome} beanId={beanId} beanName={beanId ? beanName : null} onStart={start} onTrial={startTrial} />}
+      {!outcome.ok ? <p class="banner warn" role="alert">{outcome.message}</p> : <Advice outcome={outcome} beanId={beanId} beanName={beanId ? beanName : null} onStart={start} onSeries={startSeries} onSkip={() => setNoTrial(true)} />}
       {err && <p class="banner warn" role="alert">{err}</p>}
       </div>
       </div>
@@ -206,7 +212,7 @@ function ChemexGuide({ current, onPick }: { current: TechniqueId | null; onPick:
   );
 }
 
-function Advice({ outcome, beanId, beanName, onStart, onTrial }: { outcome: Extract<ReturnType<typeof planBrew>, { ok: true }>; beanId: string | null; beanName: string | null; onStart: () => void; onTrial: (arm: TrialArm) => void }): JSX.Element {
+function Advice({ outcome, beanId, beanName, onStart, onSeries, onSkip }: { outcome: Extract<ReturnType<typeof planBrew>, { ok: true }>; beanId: string | null; beanName: string | null; onStart: () => void; onSeries: () => void; onSkip: () => void }): JSX.Element {
   const { advice } = outcome;
   const r = advice.recipe;
   const { notes, cautions } = splitWarnings(advice.warnings);
@@ -214,7 +220,9 @@ function Advice({ outcome, beanId, beanName, onStart, onTrial }: { outcome: Extr
   const doseB = advice.uncertainty.doseG;
   const tdsB = advice.uncertainty.targetTds;
   const lines = pourLines(r);
-  const prep = prepLines(r), finish = finishLines(r), notesPerPour = pourNotes(r);
+  const series = advice.trial?.series ?? null;
+  // Bij een lopende waterproef staat het water van deze kop bovenaan "Voor je begint".
+  const prep = [...(series?.status === 'running' && series.lever === 'water' && series.water ? [`Water: ${mixLabel(series.water)}.`] : []), ...prepLines(r)], finish = finishLines(r), notesPerPour = pourNotes(r);
   return (
     <div>
       <div class="card recipe">
@@ -245,8 +253,9 @@ function Advice({ outcome, beanId, beanName, onStart, onTrial }: { outcome: Extr
           </div>)}
       </div>
       {/* U4 (review 17 nov 2026): de verwachte eindtijd staat één keer op de kaart (hierboven), niet ook nog op de knop. */}
-      <div class="startbar"><button class="btn primary" type="button" onClick={onStart}><span>{advice.trial ? 'Zet gewoon dit recept' : 'Start zetsel'}</span></button></div>
+      <div class="startbar"><button class="btn primary" type="button" onClick={onStart}><span>Start zetsel</span></button></div>
       </div>
+      {series && <TrialCard series={series} onSeries={onSeries} onSkip={onSkip} />}
       {notesPerPour.length > 0 && (
         <details class="card fold"><summary>Aanwijzingen per giet</summary>
           <ol class="pournotes">{notesPerPour.map(n => (
@@ -264,14 +273,33 @@ function Advice({ outcome, beanId, beanName, onStart, onTrial }: { outcome: Extr
             {tdsB && <li>De sterkte van de kop (doel-TDS) komt tussen {nl2(tdsB.lo)} en {nl2(tdsB.hi)} %.</li>}
           </ul>
         </details>)}
-      {advice.trial && (
-        <div class="card"><p>{advice.trial.text.startsWith('Proef:') ? <><strong>Proef:</strong>{advice.trial.text.slice(6)}</> : advice.trial.text}</p>
-          <div class="actions">
-            <button class="btn" type="button" onClick={() => onTrial('control')}>Zet kop 1: {techniqueName(advice.trial.control.technique)}</button>
-            <button class="btn" type="button" onClick={() => onTrial('variant')}>Zet kop 2: {techniqueName(advice.trial.variant.technique)}</button>
-          </div></div>)}
     </div>
   );
+}
+
+/**
+ * Proef om en om (review 6 dec 2026, stap 1 en 2), direct onder het recept. Een voorstel begin je met een eigen knop (kop 1 is het
+ * gewone recept); een lopende proef zegt welke kant deze kop is. "Deze keer zonder proef" geeft het gewone recept.
+ */
+function TrialCard({ series: s, onSeries, onSkip }: { series: TrialSeries; onSeries: () => void; onSkip: () => void }): JSX.Element {
+  const pattern = `Kop 1 en 3: ${s.controlLabel}. Kop 2 en 4: ${s.variantLabel}.`;
+  if (s.status === 'running') {
+    return (
+      <div class="card trialcard running" role="status">
+        <p class="trialhead"><strong>Proef om en om · kop {s.step} van {s.of}</strong></p>
+        <p>Deze kop: <b>{s.armLabel}</b>.{s.water && s.lever === 'water' ? ` Water: ${mixLabel(s.water)}.` : ''}</p>
+        <p class="meta">{pattern} Dosis, water door het bed en maling blijven gelijk. Vul bij het proeven in hoe hij was ten opzichte van de vorige kop: daar komt de uitslag uit.</p>
+        <div class="actions"><button class="btn" type="button" onClick={onSkip}>Deze keer zonder proef</button></div>
+        <p class="meta small-note">Zet je een kop zonder proef, dan stopt de proef.</p>
+      </div>);
+  }
+  return (
+    <div class="card trialcard">
+      <p class="trialhead"><strong>Voorstel: proef om en om</strong></p>
+      <p>{s.why}</p>
+      <p class="meta">{pattern} Om de beurt, op momenten die jou uitkomen. Je proeft zoals altijd; de uitslag komt uit "vergeleken met de vorige kop" en je sterren.</p>
+      <div class="actions"><button class="btn primary" type="button" onClick={onSeries}>Begin de proef: kop 1, {s.controlLabel}</button></div>
+    </div>);
 }
 
 export function Zetten({ route }: { route: Route }): JSX.Element {

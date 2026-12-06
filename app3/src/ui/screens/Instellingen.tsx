@@ -3,11 +3,12 @@ import { playCue, unlockAudio } from '../cues.ts';
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import type { WaterSetting } from '../../../../engine3/src/index.ts';
+import { mixed } from '../../../../engine3/src/index.ts';
 import { href } from '../../core/router.ts';
 import { nl1 } from '../../core/brew.ts';
 import {
   DILUTIONS, SCA_ALKALINITY, SCA_HARDNESS, WATER_PRESETS, brightLighterEvent, dilutionKey, effectiveWater, grinderEvent,
-  settingsOf, validateWater, verdictOf, waterEvent, type Verdict
+  settingsOf, validateWater, verdictOf, waterEvent, waterInfoOf, type Verdict
 } from '../../core/settings.ts';
 import { TYPE_KEY, TYPE_LABEL, applyPrefs, readType, savePref, type TypePref } from '../../core/prefs.ts';
 import { IconBell, IconDrop, IconSliders, IconTaste, IconType } from '../icons.tsx';
@@ -26,6 +27,8 @@ export function Water(): JSX.Element {
   const problems = validateWater(w);
   const dirty = JSON.stringify(w) !== JSON.stringify(saved);
   const eff = effectiveWater(w);
+  // Het kraanwater zelf (vóór verdunnen), voor de tabel met mengsels (review 6 dec 2026).
+  const tap = waterInfoOf(w);
   const hv = verdictOf(eff.hardnessMgL, SCA_HARDNESS);
   const av = verdictOf(eff.alkalinityCaCO3, SCA_ALKALINITY);
   const preset = WATER_PRESETS.find(p => p.value.hardnessMgL === w.hardnessMgL && p.value.alkalinity?.value === w.alkalinity?.value && p.value.alkalinity?.unit === w.alkalinity?.unit);
@@ -39,9 +42,9 @@ export function Water(): JSX.Element {
   return (
     <section class="settings">
       <div class="head"><Back /><h1>Water</h1></div>
-      <p class="muted">Eenmalig invullen. Het wordt bewaard en verandert geen receptgetal.</p>
-      <details class="tech-note"><summary>Waarom verandert dit niets?</summary>
-        <p class="engine-note">Voor hardheid en alkaliniteit is geen gevalideerde omrekening naar temperatuur of maling gevonden. Wel zegt Gagné (natuurkundige, podcast) dat veel bicarbonaat (alkaliniteit) het zuur dempt en fruitige koffies saai maakt. Het getal staat op het waterrapport van je kraanwater.</p></details>
+      <p class="muted">Eenmalig invullen. Het verandert geen receptgetal. Is de alkaliniteit te hoog en proef je vlak of mis je het fruit, dan stelt de app een waterproef om en om voor.</p>
+      <details class="tech-note"><summary>Waarom verandert dit geen receptgetal?</summary>
+        <p class="engine-note">Voor hardheid en alkaliniteit is geen gevalideerde omrekening naar temperatuur of maling gevonden. Wel buffert alkaliniteit de zuren uit de koffie: hoe hoger, hoe minder zuur de kop (BWT, 2016; Gagné zegt hetzelfde). De SCA mikt op ongeveer 40 mg/L CaCO3; Nederlands leidingwater zit vaak op 110 tot 170. Of je het verschil proeft, beslist een proef om en om: kraanwater tegen een mengsel met demiwater.</p></details>
       {msg && <p class="banner" role="status">{msg}</p>}
 
       <Panel icon={<IconDrop />} title="Snel invullen" sub="Kies je waterbedrijf, of vul hieronder zelf in.">
@@ -65,7 +68,8 @@ export function Water(): JSX.Element {
               <option value="CaCO3">mg/L CaCO3</option><option value="HCO3">mg/L HCO3</option>
             </select>
           </div>
-          {problems.alkalinity && <div class="err" role="alert">{problems.alkalinity}</div>}</div>
+          {problems.alkalinity && <div class="err" role="alert">{problems.alkalinity}</div>}
+          {w.alkalinity?.value == null && <p class="meta alkhint">Leeg: dan kan de app geen waterproef voorstellen. Op de kwaliteitspagina van je waterbedrijf heet het meestal “waterstofcarbonaat”; kies dan mg/L HCO3.</p>}</div>
         <label class="field"><span>Verdunning kraan : gedemineraliseerd (optioneel)</span>
           <select name="dilution" value={dilutionKey(w.dilution)} onChange={e => setW({ ...w, dilution: DILUTIONS.find(d => d.key === (e.currentTarget as HTMLSelectElement).value)!.value })}>
             {DILUTIONS.map(d => <option key={d.key} value={d.key}>{d.label}</option>)}
@@ -80,6 +84,12 @@ export function Water(): JSX.Element {
             {av && <span class={`tag verdict ${av}`}>{VERDICT[av]} de SCA-richtwaarde ({SCA_ALKALINITY.low}–{SCA_ALKALINITY.high})</span>}</div>
         </div>
         <p class="meta">Waterstofcarbonaat (HCO3) wordt omgerekend met ×0,82. Demiwater telt als 0. Zoek je waarden op de kwaliteitspagina van je waterbedrijf (“totale hardheid” en “waterstofcarbonaat”).</p>
+        {tap.alkalinityCaCO3 !== null && tap.hardnessMgL !== null && (<>
+          <h3 class="sub-h">Met demiwater</h3>
+          <table class="plain mixtable"><thead><tr><th>Kraan : demi</th><th class="n">Alkaliniteit</th><th class="n">Hardheid</th><th>Binnen de SCA-waarden?</th></tr></thead>
+            <tbody>{DILUTIONS.map(d => { const m = mixed(tap, d.value); const ok = verdictOf(m.alkalinityCaCO3, SCA_ALKALINITY) === 'within' && verdictOf(m.hardnessMgL, SCA_HARDNESS) === 'within';
+              return <tr key={d.key}><td>{d.key}</td><td class="n">{Math.round(m.alkalinityCaCO3!)}</td><td class="n">{Math.round(m.hardnessMgL!)}</td><td>{ok ? 'ja' : 'nee'}</td></tr>; })}</tbody></table>
+        </>)}
       </div>
       <div class="actions"><button class="btn primary" type="button" onClick={save} disabled={!dirty || Object.keys(problems).length > 0}>Opslaan</button></div>
     </section>

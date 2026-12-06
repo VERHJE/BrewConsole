@@ -1,6 +1,6 @@
 // Engine 3 · proef om en om en de smaaklus (review 6 dec 2026, stap 1 en 2).
 //
-// Waarom: een blind paar (twee koppen vlak na elkaar) zet Jelle zelden. In de praktijk zet hij twee dagen na elkaar, of twee keer
+// Waarom: een blind paar (twee koppen vlak na elkaar) zet Jelle zelden. In de praktijk zet Jelle twee dagen na elkaar, of twee keer
 // op een dag. Een proef wordt daarom een reeks koppen van dezelfde zak, om en om: A (de controle), B (de variant), A, B. Dosis,
 // water door het bed en maling blijven gelijk, behalve wat de proef test. De uitslag komt uit wat je bij het proeven toch al
 // invult: "vergeleken met de vorige kop" (een stem als de vorige geproefde kop de andere kant was) en de sterren per kant.
@@ -21,7 +21,7 @@ export const SERIES_MODEL_VERSION = 'e3-series-0.1';
 /** Koppen per proef: A, B, A, B. */
 export const SERIES_LENGTH = 4;
 /**
- * Beslisregel (gekozen met de meetopstelling, zie docs/engine3/19-proef-om-en-om.md): elke stem "beter/slechter dan de vorige kop
+ * Beslisregel (gekozen met de meetopstelling, zie docs/engine3/20-proef-om-en-om.md): elke stem "beter/slechter dan de vorige kop
  * (de andere kant)" telt 1; een halve ster gemiddeld verschil telt als LIKING_PER_VOTE stemmen; vanaf DECIDE wint een kant.
  * Gemeten (60 herhalingen): drempel 1 was in elke wereld gelijk of net beter dan 1,5 of 2; het gewicht van de sterren maakte
  * weinig uit (0,5 of 1 gelijk).
@@ -113,11 +113,15 @@ export function seriesStepOf(facts: FactState, brewId: string): { id: string; le
   const c = facts.cups.get(brewId);
   if (!c || !c.trialId || c.trialArm === null || !c.beanId) return null;
   const s = seriesFrom(facts, c.trialId, c.beanId);
-  if (!s) return null;
-  const i = s.cups.findIndex(x => x.brewId === brewId);
+  // Een kop die net klaargezet is (nog niet gestart) telt hier wel mee: de timer toont dan al welke kop van de reeks het is.
+  const cups = cupsOfBean(facts, c.beanId).filter(x => x.trialId === c.trialId && (gezet(x) || x.brewId === brewId));
+  const i = cups.findIndex(x => x.brewId === brewId);
   if (i < 0) return null;
-  const labels = armLabels(s.lever, s.key, s.base);
-  return { id: s.id, lever: s.lever, step: i + 1, of: SERIES_LENGTH, arm: c.trialArm, label: c.trialArm === 'control' ? labels.control : labels.variant };
+  const base = s?.base ?? { method: c.method, technique: c.technique, doseG: c.planned.doseG, waterG: c.planned.waterG, grindClick: c.planned.grindClick, water: c.water };
+  const p = parseTrialId(c.trialId);
+  if (!p) return null;
+  const labels = armLabels(p.lever, p.key, base);
+  return { id: c.trialId, lever: p.lever, step: i + 1, of: SERIES_LENGTH, arm: c.trialArm, label: c.trialArm === 'control' ? labels.control : labels.variant };
 }
 
 /** De namen van de twee kanten, in gewone taal. */
@@ -174,11 +178,12 @@ export function seriesVerdict(facts: FactState, s: Pick<ActiveSeries, 'id' | 'cu
   }
   const score = votes + (likingDiff === null ? 0 : (likingDiff / 0.5) * SERIES_DECISION.LIKING_PER_VOTE);
   const preferred: PairArm | 'none' = score >= SERIES_DECISION.DECIDE ? 'variant' : score <= -SERIES_DECISION.DECIDE ? 'control' : 'none';
+  // Altijd vanuit kop 2 en 4 (de variant) verteld, zodat "beter" en "slechter" niet van kant wisselen.
   const parts: string[] = [];
-  if (nVotes) parts.push(`${labels.variant} was ${votes > 0 ? `per saldo ${votes} keer beter` : votes < 0 ? `per saldo ${-votes} keer slechter` : 'even vaak beter als slechter'} dan de kop ervoor (${nVotes} ${nVotes === 1 ? 'vergelijking' : 'vergelijkingen'})`);
-  if (likingDiff !== null) parts.push(`gemiddeld ${Math.abs(Math.round(likingDiff * 100) / 100).toString().replace('.', ',')} ster ${likingDiff >= 0 ? 'hoger' : 'lager'}`);
+  if (nVotes) parts.push(`waren per saldo ${votes > 0 ? `${votes} keer beter` : votes < 0 ? `${-votes} keer slechter` : 'even vaak beter als slechter'} dan de kop ervoor (${nVotes} ${nVotes === 1 ? 'vergelijking' : 'vergelijkingen'})`);
+  if (likingDiff !== null) parts.push(`kregen gemiddeld ${Math.abs(Math.round(likingDiff * 100) / 100).toString().replace('.', ',')} ster ${likingDiff >= 0 ? 'meer' : 'minder'}`);
   const head = preferred === 'variant' ? `${cap(labels.variant)} wint` : preferred === 'control' ? `${cap(labels.control)} wint` : 'Geen duidelijk verschil';
-  return { preferred, votes, nVotes, likingDiff, text: `${head}: ${parts.join(', ')}.` };
+  return { preferred, votes, nVotes, likingDiff, text: `${head}. Kop 2 en 4 (${labels.variant}) ${parts.join(' en ')}.` };
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 

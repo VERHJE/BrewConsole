@@ -24,6 +24,7 @@ Engine 3 is de nieuwe rekenkern van Brew Console. Hij wordt vanaf nul gebouwd en
 | Samenstellen (stap 8) | [15-samenstellen.md](15-samenstellen.md) | klaar, contract 1.0 |
 | Zakherkenning (stap 6) | [16-zakherkenning.md](16-zakherkenning.md) | klaar |
 | Smaakprofiel (stap 7) | [17-smaakprofiel.md](17-smaakprofiel.md) | klaar |
+| Proef om en om en de smaaklus (review 6 dec, stap 1 en 2) | [20-proef-om-en-om.md](20-proef-om-en-om.md) | klaar, contract 1.7 |
 
 ## Draaien
 
