@@ -197,6 +197,13 @@ export type BrewPlanEvent = EventEnvelope<'brew.plan', {
   readonly recipe: Recipe;
   /** Een proef die in deze kop wordt getest (bijvoorbeeld een klik grover). */
   readonly trialId: string | null;
+  /**
+   * Bij een proef om en om: welke kant deze kop is. Weggelaten bij oudere koppen (contract e3-contract-1.7, review 6 dec 2026,
+   * stap 1); een kop met trialId zonder trialArm is een proef uit de tijd van het blinde paar.
+   */
+  readonly trialArm?: PairArm | null;
+  /** Het water van deze kop (verhouding kraan : demi), als dat bekend is. Optioneel (contract e3-contract-1.7). */
+  readonly water?: WaterMix | null;
   /** Uit de huidige app: diagnose, tip en de uitkomst van die tip, ongewijzigd bewaard. */
   readonly legacy: Readonly<Record<string, unknown>> | null;
 }>;
@@ -261,15 +268,21 @@ export type TastingEvent = EventEnvelope<'tasting', {
 
 export type PairArm = 'control' | 'variant';
 
+/** Water als verhouding kraan : gedemineraliseerd (1:0 = puur kraanwater). */
+export interface WaterMix { readonly tapParts: number; readonly demiParts: number }
+
+/** Eén kant van een proef: wat er gezet is. `water` bij een waterproef (contract e3-contract-1.7). */
+export interface PairSide { readonly doseG: Grams; readonly technique: TechniqueRef | null; readonly grindClick: Clicks | null; readonly water?: WaterMix | null }
+
 export type PairTrialEvent = EventEnvelope<'pair.trial', {
   readonly trialId: string;
   readonly beanId: string | null;
   readonly method: Method;
   readonly waterG: Grams;
-  /** Waar de proef over gaat. */
-  readonly kind: 'strength' | 'technique' | 'grind' | 'other';
-  readonly control: { readonly doseG: Grams; readonly technique: TechniqueRef | null; readonly grindClick: Clicks | null };
-  readonly variant: { readonly doseG: Grams; readonly technique: TechniqueRef | null; readonly grindClick: Clicks | null };
+  /** Waar de proef over gaat. 'water' sinds contract e3-contract-1.7. */
+  readonly kind: 'strength' | 'technique' | 'grind' | 'water' | 'other';
+  readonly control: PairSide;
+  readonly variant: PairSide;
   readonly preferred: PairArm | 'none';
   readonly brighter: PairArm | 'none' | null;
 }>;
@@ -313,12 +326,46 @@ export interface Reason {
   readonly text: string;
 }
 
+/** Waar een proef om en om over gaat (review 6 dec 2026, stap 1 en 2). */
+export type TrialLever = 'technique' | 'water' | 'grind';
+
+/**
+ * Een proef om en om: koppen van dezelfde zak, afwisselend A (de controle) en B (de variant), met dezelfde dosis, hetzelfde
+ * water door het bed en dezelfde maling, behalve wat de proef test. De uitslag komt uit wat je bij het proeven toch al invult.
+ */
+export interface TrialSeries {
+  readonly lever: TrialLever;
+  /** 'proposal' = voorgesteld, nog niet begonnen; 'running' = loopt, en deze kop hoort erbij. */
+  readonly status: 'proposal' | 'running';
+  /** Welke kop van de reeks dit wordt (vanaf 1) en hoeveel het er zijn. */
+  readonly step: number;
+  readonly of: number;
+  readonly arm: PairArm;
+  readonly armLabel: string;
+  readonly controlLabel: string;
+  readonly variantLabel: string;
+  /** Het water voor deze kop, alleen bij een waterproef. */
+  readonly water: WaterMix | null;
+  /** Waarom deze proef, in gewone taal. */
+  readonly why: string;
+}
+
 export interface TrialProposal {
   readonly id: string;
-  readonly kind: 'strength_pair' | 'technique' | 'grind';
+  readonly kind: 'strength_pair' | 'technique' | 'grind' | 'water';
   readonly text: string;
   readonly control: Recipe;
   readonly variant: Recipe;
+  /** Proef om en om (contract e3-contract-1.7). Ontbreekt bij een oud blind paar. */
+  readonly series?: TrialSeries;
+}
+
+/** Leidingwater zoals ingesteld (vóór verdunnen) en de huidige verdunning; de engine rekent zelf de mengsels uit. */
+export interface WaterInfo {
+  /** Alkaliniteit van het kraanwater als CaCO3 (mg/L), of null als onbekend. */
+  readonly alkalinityCaCO3: number | null;
+  readonly hardnessMgL: number | null;
+  readonly dilution: WaterMix | null;
 }
 
 /** Klachten die de engine niet zelf uit het logboek kan afleiden; de frontend geeft ze mee. */
@@ -335,6 +382,10 @@ export interface PlanRequest {
   readonly technique: TechniqueId | null;
   /** Optioneel: extra klachten, bijvoorbeeld 'uneven_drain' (ongelijk doorlopen). */
   readonly feedback?: readonly FeedbackSignal[];
+  /** Optioneel: het water (contract e3-contract-1.7); zonder dit geen waterproef. */
+  readonly water?: WaterInfo;
+  /** Optioneel: deze kop zonder proef (een lopende proef stopt dan). */
+  readonly noTrial?: boolean;
 }
 
 export interface Advice {

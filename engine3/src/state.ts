@@ -11,7 +11,7 @@
 import { effectiveEvents, mergeLogs } from './events.ts';
 import type {
   BeanFields, BeanUpsertEvent, BrewActualsEvent, BrewPlanEvent, BrewTimerEvent, EngineEvent, EngineState,
-  FieldSource, Goal, Method, PairTrialEvent, Recipe, SettingEvent, TastingEvent, TechniqueRef, TimerType
+  FieldSource, Goal, Method, PairArm, PairTrialEvent, Recipe, SettingEvent, TastingEvent, TechniqueRef, TimerType, WaterMix
 } from './types.ts';
 import type { Clicks, EpochMs, Grams, Seconds, TdsPct } from './units.ts';
 
@@ -34,6 +34,10 @@ export interface CupFacts {
   readonly goal: Goal | null;
   readonly engine: BrewPlanEvent['data']['engine'];
   readonly trialId: string | null;
+  /** Bij een proef om en om: welke kant (contract e3-contract-1.7); null bij een gewone kop of een oud blind paar. */
+  readonly trialArm: PairArm | null;
+  /** Het water van deze kop (kraan : demi), als dat bij het plannen is vastgelegd. */
+  readonly water: WaterMix | null;
   readonly planned: Recipe;
   readonly technique: TechniqueRef;
   readonly method: Method;
@@ -163,6 +167,8 @@ export function learnFacts(events: readonly EngineEvent[]): FactState {
       goal: p.goal,
       engine: p.engine,
       trialId: p.trialId,
+      trialArm: p.trialArm === 'control' || p.trialArm === 'variant' ? p.trialArm : null,
+      water: p.water && Number.isFinite(p.water.tapParts) && Number.isFinite(p.water.demiParts) ? { tapParts: p.water.tapParts, demiParts: p.water.demiParts } : null,
       planned: p.recipe,
       technique: a?.technique ?? p.recipe.technique,
       method: p.recipe.method,

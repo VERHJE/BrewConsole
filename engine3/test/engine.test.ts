@@ -136,7 +136,10 @@ test('techniek: na twee geproefde Kasuya-koppen van een bloemige zak komt er een
   assert.equal(a.trial!.control.doseG, a.recipe.doseG);
   assert.equal(a.trial!.variant.doseG, a.recipe.doseG);
   assert.equal(a.trial!.variant.grindClick, a.recipe.grindClick);
-  assert.ok(a.reasons.some(r => r.code === 'technique.trial'));
+  // Sinds 6 dec 2026 een proef om en om: kop 1 is de controle, en dat is het gewone recept.
+  assert.ok(a.reasons.some(r => r.code === 'trial.rule_technique'));
+  assert.deepEqual({ ...a.trial!.series!, why: '' }, { lever: 'technique', status: 'proposal', step: 1, of: 4, arm: 'control', armLabel: 'Kasuya 4:6', controlLabel: 'Kasuya 4:6', variantLabel: 'Wendelboe pour-over', water: null, why: '' });
+  assert.deepEqual(a.trial!.control, a.recipe);
 });
 test('molen: een te late doorloop geeft een grovere klik en een einde uit eigen koppen', () => {
   let ev: EngineEvent[] = [bean()];

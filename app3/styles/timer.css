@@ -104,3 +104,6 @@
 /* Verbeterronde 28 nov 2026, D5: na het zetten de verwachting naast de echte tijd; binnen de band in het groen van "Klaar". */
 .timer .endcheck { text-align: center; margin: 2px 0 0; font-size: var(--fs-s); color: var(--text-2); }
 .timer .endcheck.in { color: var(--ok); }
+
+/* Review 6 dec 2026: een kop van een proef om en om (welke kop van de reeks, welke kant). */
+.timer .ttrial { margin: 2px 0 0; font-size: var(--fs-s); color: var(--accent); letter-spacing: .02em; }

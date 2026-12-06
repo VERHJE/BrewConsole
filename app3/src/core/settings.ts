@@ -7,9 +7,10 @@
 import { factsOf, ms, type EngineEvent, type EngineState, type SettingEvent, type WaterSetting } from '../../../engine3/src/index.ts';
 import { newId, type Env } from './ids.ts';
 
-export const HCO3_TO_CACO3 = 0.82; // stoichiometrisch, SCA 310-2021
-export const SCA_HARDNESS = { low: 50, high: 175 } as const;
-export const SCA_ALKALINITY = { low: 40, high: 70 } as const;
+// De richtwaarden staan sinds 6 dec 2026 in de engine (data/water.ts), zodat de engine en de app dezelfde gebruiken.
+import { HCO3_TO_CACO3, SCA_ALKALINITY, SCA_HARDNESS } from '../../../engine3/src/index.ts';
+import type { WaterInfo } from '../../../engine3/src/index.ts';
+export { HCO3_TO_CACO3, SCA_ALKALINITY, SCA_HARDNESS };
 
 export interface WaterPreset { readonly key: string; readonly label: string; readonly area: string | null; readonly value: WaterSetting; readonly source: string | null }
 
@@ -25,7 +26,8 @@ export const WATER_PRESETS: readonly WaterPreset[] = [
 export const DILUTIONS: ReadonlyArray<{ key: string; label: string; value: NonNullable<WaterSetting['dilution']> }> = [
   { key: '1:0', label: 'Geen verdunning (puur kraanwater)', value: { tapParts: 1, demiParts: 0 } },
   { key: '2:1', label: '2 delen kraan : 1 deel gedemineraliseerd', value: { tapParts: 2, demiParts: 1 } },
-  { key: '1:1', label: '1 deel kraan : 1 deel gedemineraliseerd', value: { tapParts: 1, demiParts: 1 } }
+  { key: '1:1', label: '1 deel kraan : 1 deel gedemineraliseerd', value: { tapParts: 1, demiParts: 1 } },
+  { key: '1:2', label: '1 deel kraan : 2 delen gedemineraliseerd', value: { tapParts: 1, demiParts: 2 } }
 ];
 export const dilutionKey = (d: WaterSetting['dilution']): string => (d ? `${d.tapParts}:${d.demiParts}` : '1:0');
 
@@ -37,6 +39,12 @@ export function effectiveWater(w: WaterSetting): { hardnessMgL: number | null; a
   const share = w.dilution && total > 0 ? w.dilution.tapParts / total : 1;
   const alk = w.alkalinity && w.alkalinity.value !== null ? (w.alkalinity.unit === 'HCO3' ? w.alkalinity.value * HCO3_TO_CACO3 : w.alkalinity.value) : null;
   return { hardnessMgL: w.hardnessMgL === null ? null : w.hardnessMgL * share, alkalinityCaCO3: alk === null ? null : alk * share };
+}
+
+/** Het kraanwater (vóór verdunnen) en de verdunning, voor de engine: die stelt er een waterproef mee voor (review 6 dec 2026). */
+export function waterInfoOf(w: WaterSetting): WaterInfo {
+  const alk = w.alkalinity && w.alkalinity.value !== null ? (w.alkalinity.unit === 'HCO3' ? w.alkalinity.value * HCO3_TO_CACO3 : w.alkalinity.value) : null;
+  return { alkalinityCaCO3: alk, hardnessMgL: w.hardnessMgL, dilution: w.dilution ?? TAP };
 }
 
 export type Verdict = 'below' | 'within' | 'above';

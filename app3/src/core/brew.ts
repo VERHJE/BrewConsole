@@ -3,9 +3,10 @@
 import {
   TECHNIQUE_BY_ID, TECHNIQUES, RecipeError, fitsMethod, ms, g, CUP_LIMITS, factsOf,
   type Advice, type Band, type Engine, type EngineState, type FeedbackSignal, type Goal, type Method,
-  type PlanRequest, type Pour, type Recipe, type TechniqueId, type TechniqueRef, type BrewPlanEvent
+  type PlanRequest, type Pour, type Recipe, type TechniqueId, type TechniqueRef, type BrewPlanEvent, type WaterMix
 } from '../../../engine3/src/index.ts';
 import { newId, type Env } from './ids.ts';
+import { settingsOf, waterInfoOf } from './settings.ts';
 import { AGITATION_SHORT, pourGuide } from './gieten.ts';
 
 export interface BrewForm {
@@ -88,14 +89,18 @@ export type PlanOutcome =
   | { readonly ok: true; readonly advice: Advice; readonly request: PlanRequest }
   | { readonly ok: false; readonly message: string };
 
-export function planBrew(engine: Engine, state: EngineState, env: Env, form: BrewForm): PlanOutcome {
+/** `noTrial`: deze kop zonder proef (een lopende proef om en om stopt als je hem zet). */
+export function planBrew(engine: Engine, state: EngineState, env: Env, form: BrewForm, opts: { noTrial?: boolean } = {}): PlanOutcome {
   const { min, max } = cupRange(form.method);
   if (!Number.isFinite(form.cupG) || form.cupG < min || form.cupG > max) {
     return { ok: false, message: `Kies voor ${METHOD_SHORT[form.method]} een kop tussen ${min} en ${max} gram. Daarbuiten past de koffie niet in de brewer en klopt de verhouding niet meer.` };
   }
   const request: PlanRequest = {
     at: ms(env.now()), beanId: form.beanId, method: form.method, cupG: g(form.cupG), goal: form.goal, technique: form.technique,
-    ...(form.feedback.length ? { feedback: form.feedback } : {})
+    ...(form.feedback.length ? { feedback: form.feedback } : {}),
+    // Het water uit de instellingen: daarmee kan de engine een waterproef voorstellen (review 6 dec 2026, stap 2).
+    water: waterInfoOf(settingsOf(state).water),
+    ...(opts.noTrial ? { noTrial: true } : {})
   };
   try {
     return { ok: true, advice: engine.plan(state, request), request };
@@ -140,15 +145,28 @@ export function techniqueName(ref: string): string {
 }
 
 /**
- * Een gewone kop: hoort bij geen proef, ook als het advies er een voorstelt ("Zet gewoon dit recept"). Tot 28 nov 2026 kreeg
- * deze kop wel de id van de voorgestelde proef; die proef bleef dan voorgoed open en blokkeerde elke nieuwe (verbeterronde, R11).
- * Een kop van een proef komt uit trialPlanEvent.
+ * Een gewone kop: hoort bij geen proef, ook als het advies er een voorstelt ("Start zetsel" naast het proefvoorstel). Tot 28 nov
+ * 2026 kreeg deze kop wel de id van de voorgestelde proef; die proef bleef dan voorgoed open en blokkeerde elke nieuwe
+ * (verbeterronde, R11). Het water van deze kop gaat mee (review 6 dec 2026, stap 2). Een kop van een proef om en om komt uit
+ * seriesPlanEvent; trialPlanEvent (core/trials.ts) is van het oude blinde paar.
  */
-export function brewPlanEvent(env: Env, advice: Advice, form: BrewForm, brewId?: string): BrewPlanEvent {
+export function brewPlanEvent(env: Env, advice: Advice, form: BrewForm, brewId?: string, water?: WaterMix | null): BrewPlanEvent {
   return {
     id: newId(env, 'ev'), at: ms(env.now()), device: env.device, v: 1, kind: 'brew.plan',
-    data: { brewId: brewId ?? newId(env, 'brew'), beanId: form.beanId, goal: form.goal, engine: advice.engine, recipe: advice.recipe, trialId: null, legacy: form.method === 'v60' && form.filter ? { filter: form.filter } : null }
+    data: { brewId: brewId ?? newId(env, 'brew'), beanId: form.beanId, goal: form.goal, engine: advice.engine, recipe: advice.recipe, trialId: null,
+      ...(water ? { water } : {}), legacy: form.method === 'v60' && form.filter ? { filter: form.filter } : null }
   };
+}
+
+/**
+ * Een kop van een proef om en om (review 6 dec 2026, stap 1): het recept van deze kant komt uit het advies, met de proef-id, de
+ * kant en het water. Bij een voorstel is dit kop 1 (de controle); daarmee begint de proef.
+ */
+export function seriesPlanEvent(env: Env, advice: Advice, form: BrewForm, water?: WaterMix | null): BrewPlanEvent {
+  const s = advice.trial?.series;
+  if (!advice.trial || !s) throw new Error('dit advies bevat geen proef om en om');
+  const base = brewPlanEvent(env, advice, form, undefined, s.water ?? water ?? null);
+  return { ...base, data: { ...base.data, trialId: advice.trial.id, trialArm: s.arm } };
 }
 
 /**

@@ -1,5 +1,7 @@
 # 14 · Techniekkeuze (bouwstap 5)
 
+> **Sinds 6 dec 2026 (contract 1.7)** is een techniekproef geen blind paar meer, maar een proef om en om over 4 koppen (A, B, A, B). De keuze hieronder (wanneer, welke kandidaat, wat een gewonnen proef doet) is gelijk gebleven; hoe de proef loopt en beslist staat in [20-proef-om-en-om.md](20-proef-om-en-om.md).
+
 Code: `engine3/src/technique.ts` · data: `engine3/src/data/selection-rules.ts` · tests: `engine3/test/technique.test.ts` · meetopstelling: `engine3/eval/technique-sim.ts` (uitvoer `engine3/eval/e3-technique-200.json`)
 
 `chooseTechnique(feiten, { beanId, method, cupG, technique, feedback })` geeft de techniek die nu gezet wordt, het aandeel van de eerste Kasuya-giet, de reden (`reasons`), hooguit één voorstel voor een paar-proef en een eventueel lopende proef. `trialProposalFor(keuze, { dosis, water, … })` maakt van dat voorstel twee recepten (controle en variant) met gelijke dosis, water en maling.

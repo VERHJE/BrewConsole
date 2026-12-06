@@ -11,8 +11,11 @@ import { grindPlan, type GrindPlan } from './grind.ts';
 import { buildRecipe, END_NOT_LEARNED_NOTE, referenceRatio } from './recipe.ts';
 import { factsOf, learnFacts } from './state.ts';
 import { strengthPlan, type StrengthPlan } from './strength.ts';
-import { chooseTechnique, trialProposalFor, type TechniqueChoice } from './technique.ts';
-import type { Advice, Engine, EngineEvent, EngineState, Goal, PlanRequest, Reason, RoastLevel } from './types.ts';
+import { chooseTechnique, type TechniqueChoice } from './technique.ts';
+import { activeSeries, armLabels, grindBiasFor, proposeSeries, SERIES_LENGTH, type ActiveSeries } from './series.ts';
+import { TAP_ONLY, parseMixKey } from './data/water.ts';
+import type { Advice, Engine, EngineEvent, EngineState, Goal, Method, PlanRequest, Reason, Recipe, RoastLevel, TechniqueId, TrialProposal, TrialSeries } from './types.ts';
+import type { FactState } from './state.ts';
 import type { Band, Clicks, Grams, Seconds, TdsPct } from './units.ts';
 
 export const ENGINE3_VERSION = 'e3-2026.1';
@@ -120,8 +123,60 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   if (endBand) recipe = { ...recipe, expectedEndSec: endBand };
   if (built.tempSource) reasons.push(reason('recipe', 'recipe.temperature', `Temperatuur ${recipe.tempC} °C: ${built.tempSource}.`));
 
-  // 5. Proef
-  const trial = trialProposalFor(choice, { doseG: dose, waterG: water, method: request.method, roast, ...(click === null ? {} : { grindClick: click }) });
+  // 5. Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen (review 6 dec 2026, stap 2).
+  let finalClick = click;
+  let finalEnd = endBand;
+  const bias = request.technique === null ? grindBiasFor(facts, request.beanId) : 0;
+  if (bias !== 0 && click !== null) {
+    const at = recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, click: click + bias });
+    recipe = at.recipe; finalClick = click + bias; finalEnd = at.learnedEnd;
+    reasons.push(reason('grind_time', 'grind_time.trial_won', `Je proef om en om met deze zak: klik ${click + bias} (${bias > 0 ? 'grover' : 'fijner'}) smaakte beter dan klik ${click}. Die klik blijft staan.`));
+  }
+
+  // 6. Proef om en om (review 6 dec 2026, stap 1 en 2): een lopende proef bepaalt deze kop; anders misschien een voorstel.
+  // De oude tekst van de techniekkeuze over een proef maakt plaats voor die van de proef zelf.
+  const noTrialText = (r: Reason): boolean => !/^technique\.trial/.test(r.code);
+  let trial: TrialProposal | null = null;
+  const series = request.noTrial || request.technique !== null ? null : activeSeries(facts, request.beanId);
+  if (series && series.next && series.base.method === request.method) {
+    const arm = series.next.arm;
+    const labels = armLabels(series.lever, series.key, series.base);
+    const sides = seriesRecipes(facts, series, request.method, request.beanId, roast, share, finalClick);
+    recipe = arm === 'control' ? sides.control.recipe : sides.variant.recipe;
+    finalEnd = arm === 'control' ? sides.control.learnedEnd : sides.variant.learnedEnd;
+    const armWater = series.lever === 'water' ? (arm === 'variant' ? parseMixKey(series.key) : (series.base.water ?? TAP_ONLY)) : null;
+    const info: TrialSeries = {
+      lever: series.lever, status: 'running', step: series.next.step, of: SERIES_LENGTH, arm,
+      armLabel: arm === 'control' ? labels.control : labels.variant, controlLabel: labels.control, variantLabel: labels.variant,
+      water: armWater, why: `Proef om en om: ${labels.control} tegen ${labels.variant}.`
+    };
+    trial = { id: series.id, kind: series.lever, text: info.why, control: sides.control.recipe, variant: sides.variant.recipe, series: info };
+    const kept = reasons.filter(noTrialText);
+    reasons.length = 0;
+    reasons.push(reason('technique', 'trial.series_next', `Proef om en om, kop ${info.step} van ${info.of}: ${info.armLabel}. Dosis, water door het bed en maling blijven gelijk aan kop 1, zodat alleen ${series.lever === 'technique' ? 'de techniek' : series.lever === 'water' ? 'het water' : 'de klik'} verschilt.`), ...kept);
+  } else if (!request.noTrial && request.technique === null) {
+    const p = proposeSeries(facts, {
+      beanId: request.beanId, goal: request.goal, ...(request.water ? { water: request.water } : {}), technique, click: finalClick,
+      techniqueCandidate: choice.trial ? { variant: choice.trial.variant, basis: choice.trial.basis === 'similar' ? 'similar' : 'rule' } : null
+    });
+    if (p) {
+      const base = { technique, grindClick: finalClick, water: request.water?.dilution ?? TAP_ONLY };
+      const labels = armLabels(p.lever, p.key, base);
+      const variantRecipe: Recipe = p.lever === 'technique'
+        ? recipeAt(facts, { technique: p.key as TechniqueId, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share: null, click: finalClick }).recipe
+        : p.lever === 'grind' && finalClick !== null
+          ? recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, click: finalClick + Number(p.key) }).recipe
+          : recipe;
+      const info: TrialSeries = {
+        lever: p.lever, status: 'proposal', step: 1, of: SERIES_LENGTH, arm: 'control', armLabel: labels.control,
+        controlLabel: labels.control, variantLabel: labels.variant, water: p.lever === 'water' ? base.water : null, why: p.why
+      };
+      trial = { id: p.id, kind: p.lever, text: p.why, control: recipe, variant: variantRecipe, series: info };
+      const kept = reasons.filter(noTrialText);
+      reasons.length = 0;
+      reasons.push(...kept, reason('technique', p.code, `Voorstel: een proef om en om. ${p.why}`));
+    }
+  }
 
   const doseBand: Band<Grams> | null = strength.band
     ? { lo: (water / strength.band.highRatio) as Grams, mid: dose as Grams, hi: (water / strength.band.lowRatio) as Grams } : null;
@@ -132,12 +187,36 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     uncertainty: {
       targetTds: strength.tdsBand ? { lo: strength.tdsBand.lo as TdsPct, mid: strength.tdsBand.mid as TdsPct, hi: strength.tdsBand.hi as TdsPct } : null,
       doseG: doseBand,
-      endSec: endBand ?? recipe.expectedEndSec,
-      endFrom: endBand ? 'own' : recipe.expectedEndSec ? 'source' : null
+      endSec: finalEnd ?? recipe.expectedEndSec,
+      endFrom: finalEnd ? 'own' : recipe.expectedEndSec ? 'source' : null
     },
     trial,
     warnings
   };
+}
+
+/** Een recept bij een gegeven techniek, klik, dosis en water, met de eindtijd uit eigen koppen als die er is. */
+function recipeAt(facts: FactState, q: { technique: TechniqueId; method: Method; beanId: string | null; doseG: number; waterG: number; roast: RoastLevel | null; share: number | null; click: number | null }): { recipe: Recipe; learnedEnd: Band<Seconds> | null } {
+  const shareArg = q.technique === 'kasuya_46' && q.share !== null ? { kasuyaFirstPourShare: q.share } : {};
+  const built = buildRecipe({ technique: q.technique, method: q.method, doseG: q.doseG, waterG: q.waterG, roast: q.roast, ...shareArg, ...(q.click === null ? {} : { grindClick: q.click as Clicks }) });
+  const src = built.recipe.expectedEndSec;
+  if (!src || q.click === null) return { recipe: built.recipe, learnedEnd: null };
+  const lastPourAt = built.recipe.pours[built.recipe.pours.length - 1]!.atSec;
+  const gp = grindPlan(facts, { method: q.method, technique: q.technique, beanId: q.beanId, waterG: q.waterG, doseG: q.doseG, lastPourAtSec: lastPourAt, targetEnd: src, currentClick: q.click });
+  const learnedEnd = gp.nTechnique > 0 ? (gp.predictedEnd as Band<Seconds>) : null;
+  return { recipe: learnedEnd ? { ...built.recipe, expectedEndSec: learnedEnd } : built.recipe, learnedEnd };
+}
+
+/** De twee kanten van een lopende proef: dosis, water door het bed en de basisklik uit kop 1; alleen de hefboom verschilt. */
+function seriesRecipes(facts: FactState, s: ActiveSeries, method: Method, beanId: string | null, roast: RoastLevel | null, share: number | null, fallbackClick: number | null) {
+  const click = s.base.grindClick ?? fallbackClick;
+  const baseTech = (s.base.technique.startsWith('legacy:') ? 'kasuya_46' : s.base.technique) as TechniqueId;
+  const q = { method, beanId, doseG: s.base.doseG, waterG: s.base.waterG, roast, share };
+  const control = recipeAt(facts, { ...q, technique: baseTech, click });
+  const variant = s.lever === 'technique' ? recipeAt(facts, { ...q, technique: s.key as TechniqueId, share: null, click })
+    : s.lever === 'grind' && click !== null ? recipeAt(facts, { ...q, technique: baseTech, click: click + Number(s.key) })
+      : control;
+  return { control, variant };
 }
 
 export function createEngine(): Engine {

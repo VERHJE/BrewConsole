@@ -14,6 +14,7 @@ import { summarize } from './metrics.ts';
 import { buildRecipe } from '../src/recipe.ts';
 import { learnFacts } from '../src/state.ts';
 import { chooseTechnique, ruleCandidateFor } from '../src/technique.ts';
+import { SERIES_LENGTH, armAt, seriesById, seriesVerdict } from '../src/series.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
 import type { EngineEvent, ProcessBase, RoastLevel, TechniqueId, WheelCategory } from '../src/types.ts';
 import type { EpochMs, Grams } from '../src/units.ts';
@@ -42,7 +43,13 @@ interface SimBag { readonly beanId: string; readonly process: ProcessBase; reado
 const pick = <T>(r: () => number, xs: readonly T[]): T => xs[Math.min(xs.length - 1, Math.floor(r() * xs.length))]!;
 
 export interface TechStrategy { readonly name: string }
-export const STRATEGIES = ['altijd Kasuya', 'Engine 3 (regels + proeven)', 'proef elke techniek', 'orakel (kent de beste)'] as const;
+export const STRATEGIES = ['altijd Kasuya', 'Engine 3 (regels + proeven)', 'Engine 3 (om en om)', 'Engine 3 (om en om, 55 % geproefd)', 'proef elke techniek', 'orakel (kent de beste)'] as const;
+/**
+ * Review 6 dec 2026: een proef om en om (A, B, A, B over dagen) in plaats van een blind paar. Aanname, geen meting: een oordeel
+ * over "de vorige kop" uit het geheugen is MEMORY keer zo ruizig als twee koppen blind naast elkaar. De sterren volgen de
+ * ervaren kwaliteit: 0,5 ster per eenheid effect (het verschil tussen de beste techniek en de rest).
+ */
+export const ALTERNATE = { MEMORY: 1.4, STARS_PER_EFFECT: 0.5, STAR_BASE: 3.75 } as const;
 export type StrategyName = typeof STRATEGIES[number];
 
 export interface TechMetrics {
@@ -105,12 +112,52 @@ export function simulateTechnique(strategy: StrategyName, w: TechWorld, seed: nu
       return preferred === 'variant' ? variant : control;
     };
 
+    // Proef om en om: koppen A, B, A, B met een oordeel per kop ("vergeleken met de vorige" en sterren); de uitslag komt uit de
+    // echte beslisregel van de engine (seriesVerdict) en wordt vastgelegd zoals de app dat doet.
+    const tasteRate = strategy === 'Engine 3 (om en om, 55 % geproefd)' ? 0.55 : 1;
+    const runSeries = (control: TechniqueId, variant: TechniqueId, id: string): void => {
+      const sdCup = (w.trialNoiseSd * ALTERNATE.MEMORY) / Math.SQRT2;
+      let prevP: number | null = null;
+      const n = Math.min(SERIES_LENGTH, left);
+      for (let i = 0; i < n; i++) {
+        const arm = armAt(i);
+        const tech = arm === 'control' ? control : variant;
+        const brewId = `t_${seq++}`;
+        const { recipe } = buildRecipe({ technique: tech, method: 'v60', doseG: sc.doseG, waterG: sc.waterG });
+        events.push({ id: `${brewId}:plan`, at: (at += 1000) as EpochMs, device: 'sim', v: 1, kind: 'brew.plan', data: { brewId, beanId: bag.beanId, goal: null, engine: { name: 'sim', version: '1' }, recipe, trialId: id, trialArm: arm, legacy: null } });
+        events.push({ id: `${brewId}:start`, at: (at += 1) as EpochMs, device: 'sim', v: 1, kind: 'brew.timer', data: { brewId, type: 'complete', tSec: 200 as never, pourIndex: null } });
+        score(bag, tech); last = tech; left--; k++;
+        if (!found && tech === bag.best) { found = true; toBest += k; }
+        if (r() >= tasteRate) continue;
+        const p = bag.quality.get(tech)! + gauss(r) * sdCup;
+        const liking = Math.min(5, Math.max(1, Math.round((ALTERNATE.STAR_BASE + ALTERNATE.STARS_PER_EFFECT * p) * 4) / 4));
+        const vsLast = prevP === null ? null : p - prevP > w.tie ? 'better' : p - prevP < -w.tie ? 'worse' : 'same';
+        prevP = p;
+        events.push({ id: `${brewId}:tasting`, at: (at += 1000) as EpochMs, device: 'sim', v: 1, kind: 'tasting', data: { brewId, minutesAfter: null, late: false, strength: 0, acidity: null, finish: [], liking: liking as never, goalHit: null, vsLast, missed: null, cata: [], noteHits: [], legacyScores: null, note: '' } });
+      }
+      trials++;
+      if (control === bag.best) superfluous++;
+      const facts = learnFacts(events);
+      const s = seriesById(facts, id, bag.beanId);
+      const v = s ? seriesVerdict(facts, s) : null;
+      if (!v || v.preferred === null) return;
+      events.push({ id: `${id}:result`, at: (at += 1000) as EpochMs, device: 'sim', v: 1, kind: 'pair.trial', data: {
+        trialId: id, beanId: bag.beanId, method: 'v60', waterG: sc.waterG as Grams, kind: 'technique',
+        control: { doseG: sc.doseG as Grams, technique: control, grindClick: null }, variant: { doseG: sc.doseG as Grams, technique: variant, grindClick: null }, preferred: v.preferred, brighter: null } });
+    };
+
     if (strategy === 'altijd Kasuya') { while (left > 0) brew('kasuya_46', null); }
     else if (strategy === 'orakel (kent de beste)') { while (left > 0) brew(bag.best, null); }
     else if (strategy === 'proef elke techniek') {
       let incumbent: TechniqueId = 'kasuya_46';
       for (const t of TECHS.slice(1)) { if (left < 2) break; incumbent = runTrial(incumbent, t, `naief:${bag.beanId}:${t}`); }
       while (left > 0) brew(incumbent, null);
+    } else if (strategy.startsWith('Engine 3 (om en om')) {
+      while (left > 0) {
+        const choice = chooseTechnique(learnFacts(events), { beanId: bag.beanId, method: 'v60', cupG: bag.cupG, technique: null });
+        if (choice.trial && left >= 2) runSeries(choice.trial.control, choice.trial.variant, choice.trial.id);
+        else brew(choice.technique, null);
+      }
     } else {
       while (left > 0) {
         const choice = chooseTechnique(learnFacts(events), { beanId: bag.beanId, method: 'v60', cupG: bag.cupG, technique: null });

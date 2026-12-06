@@ -1,7 +1,7 @@
 import { PourTimeline } from '../pour-timeline.tsx';
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { factsOf } from '../../../../engine3/src/index.ts';
+import { factsOf, mixLabel, seriesStepOf } from '../../../../engine3/src/index.ts';
 import { href } from '../../core/router.ts';
 import { clock, nl1, pourLines, techniqueName } from '../../core/brew.ts';
 import {
@@ -120,6 +120,10 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
   const soon = guide.kind === 'pour' && guide.remainingSec !== null && guide.remainingSec <= 5 && view.current < lastIdx;
   const name = techniqueName(recipe.technique);
   const eyebrow = `${name} · ${nl1(recipe.doseG)} g`;
+  // Proef om en om (review 6 dec 2026): welke kop van de reeks, en bij een waterproef het water bovenaan "Voor je begint".
+  const step = seriesStepOf(facts, brewId);
+  const cupWater = facts.cups.get(brewId)?.water ?? null;
+  const prep = [...(step?.lever === 'water' && cupWater ? [`Water: ${mixLabel(cupWater)}.`] : []), ...guide.prep];
   const end = recipe.expectedEndSec ? clock(recipe.expectedEndSec.mid) : null;
   const band = recipe.expectedEndSec && recipe.expectedEndSec.hi > recipe.expectedEndSec.lo ? recipe.expectedEndSec : null;
   const check = band ? endVsBand(band, Math.round(t)) : null;
@@ -136,6 +140,7 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
           <span class="pdots" aria-hidden="true">{Array.from({ length: guide.progress.count }, (_, i) => <i key={i} class={i + 1 < guide.progress!.index ? 'd done' : i + 1 === guide.progress!.index ? 'd now' : 'd'} />)}</span>
         </div>)}
       <p class="teyebrow">{eyebrow}</p>
+      {step && <p class="ttrial">Proef {step.step} van {step.of} · {step.label}</p>}
       <div class={`stepcard ${guide.kind}`}>
         {guide.kind === 'ready' ? <ReadyDial waterG={recipe.waterG} endText={end} /> : <Ring fraction={guide.fraction} kind={guide.kind} label={center} big={big} unit={big ? 'g' : null} soon={soon} />}
         <div class="stepcopy" role="status" key={`${guide.kind}-${guide.progress?.index ?? 0}`}>
@@ -156,8 +161,8 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
       {view.status === 'complete' && band && <p class={check!.offSec === 0 ? 'endcheck in' : 'endcheck'}>{endCheckText(check!)}</p>}
       </div>
       <div class="tplan">
-      {guide.prep.length > 0 && (
-        <div class="stepprep"><strong>Voor je begint</strong><ol>{guide.prep.map(t => <li key={t}>{t}</li>)}</ol></div>)}
+      {prep.length > 0 && (
+        <div class="stepprep"><strong>Voor je begint</strong><ol>{prep.map(t => <li key={t}>{t}</li>)}</ol></div>)}
       {guide.finish.length > 0 && (
         <div class="stepprep"><strong>Na de laatste giet</strong><ol>{guide.finish.map(t => <li key={t}>{t}</li>)}</ol></div>)}
       {guide.next && <p class="stepnext">{guide.next}</p>}

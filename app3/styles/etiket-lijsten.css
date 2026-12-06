@@ -166,3 +166,8 @@ dialog.guide::backdrop { background: rgb(20 14 8 / .45); }
 .guide-list p { margin: 4px 0; font-size: var(--fs-s); color: var(--text-2); }
 .guide-list .lbl { display: block; margin-bottom: 1px; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); }
 .guide-list .btn { margin-top: 6px; }
+
+/* Review 6 dec 2026: de proef om en om direct onder het recept. */
+.trialcard { border-color: var(--accent); }
+.trialcard .trialhead { margin: 0 0 6px; }
+.trialcard p { margin: 6px 0; }

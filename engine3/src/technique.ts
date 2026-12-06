@@ -15,6 +15,7 @@ import { SELECTION_RULES, type SelectionRule } from './data/selection-rules.ts';
 import { TAG_CATEGORY } from './data/flavor-wheel.ts';
 import { TECHNIQUE_BY_ID, fitsMethod } from './data/techniques.ts';
 import { buildRecipe } from './recipe.ts';
+import { isTrialId, seriesOutcomes } from './series.ts';
 import type { CupFacts, FactState, TrialFacts } from './state.ts';
 import type { FeedbackSignal, Method, Reason, Recipe, RoastLevel, TechniqueId, TechniqueRef, TrialProposal, WheelCategory } from './types.ts';
 
@@ -184,8 +185,12 @@ export function chooseTechnique(facts: FactState, req: TechniqueRequest): Techni
     return finish(req.technique, 'user', null, null, null);
   }
 
-  // 2. Eigen uitkomsten voor deze zak.
-  const own = outcomesOf(facts.trials.values(), b => b === req.beanId);
+  // 2. Eigen uitkomsten voor deze zak. Naast de vastgelegde proeven ook een volle proef om en om waarvan de uitslag uit de koppen
+  // komt (review 6 dec 2026): zo telt een proef ook als de laatste kop niet geproefd is.
+  const derived = seriesOutcomes(facts).filter(o => !o.recorded);
+  const allTrials: TrialFacts[] = [...facts.trials.values(), ...derived.filter(o => o.lever === 'technique').map(o => ({ at: o.at as never, data: {
+    trialId: o.id, beanId: o.beanId, method: req.method, waterG: 0 as never, kind: 'technique' as const, control: o.control, variant: o.variant, preferred: o.preferred, brighter: null } }))];
+  const own = outcomesOf(allTrials, b => b === req.beanId);
   const decisiveOwn = own.filter(o => o.decisive);
   // De laatste winnaar die bij deze brewer past (een V60-winnaar telt niet voor de Chemex).
   const latestWin = [...decisiveOwn].reverse().find(o => o.winner && !String(o.winner).startsWith('legacy:') && usable(o.winner as TechniqueId, req.method));
@@ -199,7 +204,7 @@ export function chooseTechnique(facts: FactState, req: TechniqueRequest): Techni
   const tried = new Set<TechniqueRef | null>(own.map(o => o.variant));
   const similarIds = new Set<string>();
   for (const [id, b] of facts.beans) if (id !== req.beanId && similarBeans(profile, profileOf(facts, id))) similarIds.add(b.beanId);
-  const sim = outcomesOf(facts.trials.values(), b => b !== null && similarIds.has(b)).filter(o => o.decisive);
+  const sim = outcomesOf(allTrials, b => b !== null && similarIds.has(b)).filter(o => o.decisive);
   const net = new Map<string, number>();
   for (const o of sim) {
     if (o.winner) net.set(String(o.winner), (net.get(String(o.winner)) ?? 0) + 1);
@@ -229,10 +234,12 @@ export function chooseTechnique(facts: FactState, req: TechniqueRequest): Techni
   const cups = facts.cupOrder.map(id => facts.cups.get(id)!).filter(c => c.beanId === req.beanId);
   // Een proef zonder uitslag loopt nog, tot er daarna een gewone kop van deze zak is gezet: dan vervalt hij (verbeterronde
   // 28 nov 2026, R11). Anders blokkeert een tweede kop die er nooit kwam voorgoed elke nieuwe proef voor deze zak.
+  // Sinds 6 dec 2026 ook een proef om en om over water of maling; een volle reeks met een uitslag uit de koppen loopt niet meer.
+  const decidedIds = new Set(derived.map(o => o.id));
   const pendingIds = new Set<string>();
   cups.forEach((c, i) => {
-    if (!c.trialId || !c.trialId.startsWith('tech:') || facts.trials.has(c.trialId)) return;
-    if (!cups.slice(i + 1).some(x => x.trialId === null)) pendingIds.add(c.trialId);
+    if (!isTrialId(c.trialId) || facts.trials.has(c.trialId!) || decidedIds.has(c.trialId!)) return;
+    if (!cups.slice(i + 1).some(x => x.trialId === null)) pendingIds.add(c.trialId!);
   });
   const pending = [...pendingIds][0] ?? null;
   const controlCups = cups.filter((c: CupFacts) => c.technique === control && c.tasting !== null && c.trialId === null).length;
@@ -261,7 +268,7 @@ export function chooseTechnique(facts: FactState, req: TechniqueRequest): Techni
       let n = 1;
       while (facts.trials.has(idFor(n)) || cups.some(c => c.trialId === idFor(n))) n++;
       trial = { id: idFor(n), control, variant: cand.t, basis: cand.basis, ruleId: cand.ruleId };
-      reasons.push(reason('technique.trial', `Proef: ${nameOf(cand.t)} tegen ${nameOf(control)} met deze zak, blind en met gelijke dosis, water en maling.`));
+      reasons.push(reason('technique.trial', `Proef om en om: ${nameOf(cand.t)} tegen ${nameOf(control)} met deze zak, met gelijke dosis, water en maling.`));
     }
   }
   return finish(control, source, chemexDirect ? top.id : first ? first.id : top.id, trial, pending);

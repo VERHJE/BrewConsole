@@ -1959,3 +1959,42 @@ Besluit Jelle (28 nov): "ja begin ermee", in de volgorde van `docs/verbeterronde
   - Tests in `uitrol.test.mjs`: een build in een vervuilde map, en `live:check` tegen een lokale site (goed, en met een ontbrekend bestand).
 - **Herstel:** de zip `brewconsole-4c70804.zip` opnieuw uploaden, zoals hij is en niet uitgepakt in een eerdere map.
 - Alle 445 tests groen (engine 188, app 257).
+
+## Review 6 dec: stap 1 en 2, proef om en om en de smaaklus (6 dec 2026) · contract e3-contract-1.7
+
+Besluit Jelle (6 dec): "ja, begin met stap 1 en 2" uit het plan in `docs/review_6dec.md`. Het ontwerp, de beslisregel en de metingen staan in `docs/engine3/20-proef-om-en-om.md`.
+
+- **Stap 1, proef om en om:** een proef is een reeks van 4 koppen van dezelfde zak: controle, variant, controle, variant. Ze lopen over dagen, niet tegelijk. Dit vervangt het blinde paar.
+  - Dosis, water door het bed, maling en techniek komen van kop 1. Alleen de hefboom verschilt.
+  - `brew.plan` krijgt `trialArm` en `water`. Een gewone kop laat een lopende proef vervallen (zoals R11). Na een proef komt eerst één gewone kop.
+  - **Uitslag:** "vergeleken met de vorige kop" telt als stem als die vorige geproefde kop de andere kant van dezelfde proef was. Een halve ster gemiddeld verschil telt als één stem. Vanaf +1 of −1 wint een kant.
+  - Een volle reeks zonder vastgelegde keuze telt ook mee (vergeten proeven kwam vaak voor).
+  - **Afwijking van het plan:** "doel geraakt" en gemist fruit sturen de smaaklus, niet de uitslag. Alleen de regel met stemmen en sterren is in de meetopstelling getoetst.
+- **Stap 2, smaaklus (R12):** het doel is "Helder en fris" en in 2 van de laatste 4 geproefde koppen van de zak was de zuurgraad vlak, het fruit gemist of het doel niet (helemaal) geraakt. Dan stelt de engine één hefboom voor:
+  1. water, als de alkaliniteit boven 70 mg/L ligt en water nog niet beslist is;
+  2. techniek uit de regels;
+  3. één klik anders, alleen als de eigen afdronk een richting geeft. Bitter of droog geeft grover, zuur of hol fijner.
+  - Een gewonnen maalproef blijft staan: de molen adviseert voor die zak die klik ernaast (`grind_time.trial_won`, hooguit ±2).
+  - Een gewonnen waterproef: Proeven biedt "Zet {mengsel} vast" aan.
+  - Een verloren of onbesliste hefboom komt niet terug: water nergens meer, maling niet bij deze zak, en dezelfde techniek niet bij deze zak.
+- **Water:** de richtwaarden (SCA, alkaliniteit 40–70 met doel 40, hardheid 50–175) staan nu in de engine (`data/water.ts`). De app haalt ze daarvandaan.
+  - Het proefmengsel is het mengsel binnen beide richtwaarden dat het dichtst bij 40 komt. Met de waarden van Jelle (waterstofcarbonaat 123, hardheid 129) is dat 1 deel kraan op 1 deel demiwater: alkaliniteit 50, hardheid 65.
+  - Water verandert geen receptgetal. Elke kop legt het gebruikte mengsel vast.
+  - Meer → Water: uitleg met bronnen, een hint als de alkaliniteit leeg is, de keuze 1 : 2, en een tabel "Met demiwater" als beide waarden bekend zijn.
+- **In de app:**
+  - **Zetten:** het voorstel staat direct onder het recept (U10), met "Begin de proef: kop 1, …". De startknop blijft "Start zetsel" (een gewone kop). Tijdens een proef staat er "Proef om en om · kop N van 4" en "Deze keer zonder proef".
+  - **Timer:** "Proef N van 4 · …".
+  - **Proeven:** bij "vergeleken met de vorige" staat welke kant deze en de vorige kop waren. Na kop 4 komt "Uitslag van de proef" met de berekende keuze al aangezet; je kunt een andere kiezen.
+- **Meetopstelling** (60 herhalingen, wereld "regels kloppen deels"): op de beste techniek bij
+  - altijd Kasuya: 23 %;
+  - blind paar: 47 %;
+  - om en om: 43 %;
+  - om en om met 55 % geproefd: 40 %.
+  - Met het geheugen 2 keer zo ruizig (aanname 1,4) is om en om 42 %. Een poort in `series.test.ts` bewaakt dit.
+  - Water en maling hebben geen gesimuleerde wereld; daarom zijn ze een proef, geen regel.
+- **Contract `e3-contract-1.7`:** alleen uitgebreid. `validateEvent` controleert de nieuwe velden niet, dus oudere versies en de sync-worker laten ze door.
+- **Tests:**
+  - `engine3/test/series.test.ts` (8 tests): mengsels, het watervoorstel, A-B-A-B met uitslag, randgevallen, vervallen en `noTrial`, de maalrichting en het vasthouden, het venster van de smaaklus, en de poort van de meetopstelling.
+  - `app3/test/proef-om-en-om.ui.test.mjs` (3 tests met axe): voorstel en start, kop 4 tot uitslag en water vastzetten, "Deze keer zonder proef".
+  - Het voorstel in `engine.test.ts` verwacht nu een reeks.
+- Alle 456 tests groen (engine 196, app 260).
