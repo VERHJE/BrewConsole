@@ -12,7 +12,7 @@ import {
   ACIDITY_LABEL, CATEGORIES, FINISH_LABEL, GOALHIT_LABEL, MISSED_LABEL, NOTEHIT_LABEL, STRENGTH_LABEL, VSLAST_LABEL,
   actualsProblems, contextFor, formatLiking, draftFromCup, stepsFor, tastingEvents, type StepId, type TastingContext, type TastingDraft
 } from '../../core/tasting.ts';
-import { pairTrialEvent, pendingTrialFor, seriesResultEvent, seriesResultFor } from '../../core/trials.ts';
+import { seriesResultEvent, seriesResultFor } from '../../core/trials.ts';
 import { settingsOf, waterEvent } from '../../core/settings.ts';
 import { factsOf, mixLabel, seriesStepOf, type PairArm, type TrialLever, type WaterMix } from '../../../../engine3/src/index.ts';
 import { useApp, useSnapshot } from '../store-context.tsx';
@@ -125,7 +125,6 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
   const [i, setI] = useState(0);
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState('');
-  const [pref, setPref] = useState<PairArm | 'none' | null>(null);
   // Proef om en om (review 6 dec 2026): de gekozen uitslag, en bij een gewonnen waterproef het water om vast te zetten.
   const [decided, setDecided] = useState<{ lever: TrialLever; preferred: PairArm | 'none'; water: WaterMix | null } | null>(null);
   if (!ctx) return <section><h1>Zetsel niet gevonden</h1><a class="btn" href={href('zetten')}>Terug</a></section>;
@@ -182,33 +181,6 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
   const before = ctx.previous ? seriesStepOf(facts, ctx.previous.brewId) : null;
   const trialHint = here ? `Proef om en om, kop ${here.step} van ${here.of}: ${here.label}.${before && before.id === here.id ? ` De vorige kop: ${before.label}.` : ''}` : null;
   const noVerdict = saved && !decided && (seriesResultFor(state, brewId)?.verdict.preferred === null);
-  const pending = saved ? pendingTrialFor(state, brewId) : null;
-  const lighter = settingsOf(state).brightLighter;
-  const choose = async (preferred: PairArm | 'none', brighter: PairArm | 'none' | null): Promise<void> => {
-    if (!pending) return;
-    try { await store.append([pairTrialEvent(env, pending, preferred, brighter)]); } catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
-  };
-  if (saved && pending && pref !== null) {
-    return (<section class="proeven rit"><h1>Welke was helderder?</h1>
-      <p class="muted">Helderder is frisser en levendiger, niet per se lekkerder.</p>
-      <div class="choices">
-        <button class="choice" type="button" onClick={() => choose(pref, 'control')}>Kop 1 · {techniqueName(pending.control.technique)}</button>
-        <button class="choice" type="button" onClick={() => choose(pref, 'variant')}>Kop 2 · {techniqueName(pending.variant.technique)}</button>
-        <button class="choice" type="button" onClick={() => choose(pref, 'none')}>Geen verschil</button>
-      </div>
-      {err && <p class="banner warn" role="alert">{err}</p>}</section>);
-  }
-  if (saved && pending) {
-    const pick = (v: PairArm | 'none'): void => { if (lighter) setPref(v); else void choose(v, null); };
-    return (<section class="proeven rit"><h1>Welke was beter?</h1>
-      <p class="muted">Je hebt beide koppen van de proef geproefd. Welke vond je lekkerder?</p>
-      <div class="choices">
-        <button class="choice" type="button" onClick={() => pick('control')}>Kop 1 · {techniqueName(pending.control.technique)}</button>
-        <button class="choice" type="button" onClick={() => pick('variant')}>Kop 2 · {techniqueName(pending.variant.technique)}</button>
-        <button class="choice" type="button" onClick={() => pick('none')}>Geen verschil</button>
-      </div>
-      {err && <p class="banner warn" role="alert">{err}</p>}</section>);
-  }
   if (saved) {
     return (<section class="proeven rit done"><div class="saved-mark" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54" /><path class="check" d="M44 61 l11 11 l22 -24" pathLength="1" /></svg></div><h1>Opgeslagen</h1><p class="muted">{decided ? 'De uitslag van de proef telt mee voor je volgende advies.' : noVerdict ? 'De proef is klaar, maar er is te weinig geproefd om te beslissen. De volgende kop is weer gewoon.' : 'Dit telt mee voor je volgende advies.'}</p>
       <div class="actions"><a class="btn primary" href={href('zetten')}>Volgende kop</a><a class="btn" href={href('logboek')}>Logboek</a></div></section>);

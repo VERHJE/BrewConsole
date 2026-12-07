@@ -29,7 +29,8 @@ test('instelschermen: kaarten met icoon, echte schakelaars, tegels bij Gegevens;
   }
   // Voorkeuren: schakelaars zijn echte checkboxen met role=switch en reageren op toets en klik
   await page.goto(app.base + '#/meer/voorkeuren'); await page.waitForSelector('input.switch');
-  assert.equal(await page.locator('input.switch[role=switch]').count(), 3);
+  // Geluid en trillen; "Helderder vragen" (oud blind paar) is op 7 dec 2026 weggehaald.
+  assert.equal(await page.locator('input.switch[role=switch]').count(), 2);
   const box = page.locator('input[name=cueSound]');
   const was = await box.isChecked();
   await box.click(); assert.equal(await box.isChecked(), !was);

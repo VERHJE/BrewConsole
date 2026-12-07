@@ -95,7 +95,7 @@ Rekenvoorbeeld met de waarden die Jelle opgaf (waterstofcarbonaat 123 mg/L, hard
 - `TrialProposal.kind`: ook `'water'`, plus `series` (`TrialSeries`: hefboom, voorstel of lopend, kop N van 4, kant, de namen van de kanten, water, waarom).
 - `PlanRequest`: `water` (`WaterInfo`: alkaliniteit, hardheid, mengsel van nu) en `noTrial`.
 - Oude koppen blijven geldig. `validateEvent` controleert bij `brew.plan` de nieuwe velden niet en bij `pair.trial` alleen de id en de keuze. Oudere app-versies en de sync-worker laten de velden dus door.
-- `trialProposalFor` (een blind paar) wordt door `plan` niet meer gebruikt. Hij blijft bestaan voor de tests van doc 14. Oude paar-proeven in het logboek tellen gewoon mee.
+- `trialProposalFor` (een blind paar) is op 7 dec 2026 weggehaald, samen met de app-code voor het oude paar (`trialPlanEvent`, `pendingTrialFor`, `pairTrialEvent`) en de schakelaar "Helderder vragen". Oude paar-proeven, hun uitslagen en de oude instelling in het logboek blijven geldig en tellen mee.
 
 ## Meetopstelling
 

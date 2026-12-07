@@ -14,10 +14,9 @@
 import { SELECTION_RULES, type SelectionRule } from './data/selection-rules.ts';
 import { TAG_CATEGORY } from './data/flavor-wheel.ts';
 import { TECHNIQUE_BY_ID, fitsMethod } from './data/techniques.ts';
-import { buildRecipe } from './recipe.ts';
 import { isTrialId, seriesOutcomes } from './series.ts';
 import type { CupFacts, FactState, TrialFacts } from './state.ts';
-import type { FeedbackSignal, Method, Reason, Recipe, RoastLevel, TechniqueId, TechniqueRef, TrialProposal, WheelCategory } from './types.ts';
+import type { FeedbackSignal, Method, Reason, RoastLevel, TechniqueId, TechniqueRef, WheelCategory } from './types.ts';
 
 export const TECHNIQUE_MODEL_VERSION = 'e3-technique-0.1';
 
@@ -272,29 +271,4 @@ export function chooseTechnique(facts: FactState, req: TechniqueRequest): Techni
     }
   }
   return finish(control, source, chemexDirect ? top.id : first ? first.id : top.id, trial, pending);
-}
-
-// ───────────────────────────── de proef als twee recepten ─────────────────────────────
-
-export interface TrialRecipeInput {
-  readonly doseG: number;
-  readonly waterG: number;
-  readonly bypassG?: number;
-  readonly method: Method;
-  readonly roast?: RoastLevel | null;
-  readonly grindClick?: number | null;
-}
-
-/** Controle (Kasuya, met het aandeel van de regel) en variant met gelijke dosis, water en maling. */
-export function trialProposalFor(choice: TechniqueChoice, input: TrialRecipeInput): TrialProposal | null {
-  const t = choice.trial;
-  if (!t) return null;
-  const common = { method: input.method, doseG: input.doseG, waterG: input.waterG, ...(input.bypassG === undefined ? {} : { bypassG: input.bypassG }), ...(input.roast === undefined ? {} : { roast: input.roast }), ...(input.grindClick === undefined || input.grindClick === null ? {} : { grindClick: input.grindClick as never }) };
-  const control: Recipe = buildRecipe({ ...common, technique: t.control, ...(choice.kasuyaFirstPourShare === null ? {} : { kasuyaFirstPourShare: choice.kasuyaFirstPourShare }) }).recipe;
-  const variant: Recipe = buildRecipe({ ...common, technique: t.variant }).recipe;
-  return {
-    id: t.id, kind: 'technique',
-    text: `Proef: ${nameOf(t.variant)} tegen ${nameOf(t.control)}, zelfde dosis, water en maling. Zet ze vlak na elkaar en kies blind welke je liever drinkt.`,
-    control, variant
-  };
 }

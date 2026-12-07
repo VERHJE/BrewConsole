@@ -2086,3 +2086,23 @@ Besluit Jelle: "ja, begin met punt 1, 2 en 3".
   - Nu opent de test eerst "Meer opties". Van 31 s naar 2 s.
 - **Vraag van Jelle over de Hoffmann Ultimate V60:** giet 3 komt snel na giet 2. Dat klopt met de bron (Hario USA): 0:45–1:15 tot 60 %, 1:15–1:45 tot 100 %. Giet 2 duurt dus zelf ongeveer 30 s, en giet 3 sluit erop aan. Geen wijziging.
 - Alle 473 tests groen (engine 200, app 273).
+
+## Opruimen: het oude blinde paar (7 dec 2026)
+
+Besluit Jelle: "ja, ruim de oude code alvast op".
+
+- **Weggehaald:**
+  - in de engine `trialProposalFor` (twee recepten voor een blind paar);
+  - in de app `trialPlanEvent`, `pendingTrialFor` en `pairTrialEvent`, en de schermen "Welke was beter?" en "Welke was helderder?" voor een oud paar;
+  - de schakelaar "Helderder vragen" (Meer → Voorkeuren), die alleen bij dat paar hoorde.
+- **Blijft:**
+  - de engine leest oude paar-proeven (koppen met een proef-id zonder kant), hun `pair.trial`-uitslagen en de oude instelling `brightLighter` nog gewoon;
+  - het contract en de validatie zijn niet veranderd.
+- **Op de export van 6 dec:** twee oude paren, elk met één kop, allebei verlopen; geen enkele `pair.trial`.
+- **Tests:**
+  - de test van het oude paar in `trials.test.ts` is weg;
+  - `settings.test.ts` controleert nu dat een oude `brightLighter`-instelling niets breekt;
+  - `instellingen.ui.test.mjs` controleert dat de schakelaar weg is;
+  - `technique.test.ts` toetst de proefkandidaat zonder de oude recepten.
+- **Ook gemeten:** koude start op een nagebootste trage telefoon 2,0–2,3 s en 164 kB (6 dec: 2,0–2,2 s en 155 kB). Geen reden om schermen later te laden.
+- Alle 472 tests groen (engine 200, app 272). Losstaand: `zakdetail.ui.test.mjs` faalde één keer lokaal (de naam werd ingevuld voor de editor klaar was); los drie keer op drie geslaagd, geen verband met deze wijziging.

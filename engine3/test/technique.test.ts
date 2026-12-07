@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import { learnFacts } from '../src/state.ts';
-import { categoriesOf, chooseTechnique, MIN_CONTROL_CUPS, recurringFeedback, roastClassOf, trialProposalFor, similarBeans } from '../src/technique.ts';
+import { categoriesOf, chooseTechnique, MIN_CONTROL_CUPS, recurringFeedback, roastClassOf, similarBeans } from '../src/technique.ts';
 import type { TechniqueRequest } from '../src/technique.ts';
 import { buildRecipe } from '../src/recipe.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
@@ -173,15 +173,11 @@ test('een lopende proef blokkeert een nieuwe; direct na een proef volgt een gewo
   assert.equal(cool.trial, null);
   assert.ok(cool.reasons.some(r => r.code === 'technique.trial_cooldown'));
 });
-test('de proef als twee recepten: gelijke dosis, water en maling, Kasuya met het aandeel van de regel', () => {
+test('de proefkandidaat: Kasuya blijft de controle, met het aandeel van de regel (de recepten maakt engine.ts, proef om en om)', () => {
   const c = choose([bean('z', { cats: ['notig_cacao'] }), ...two('a', 'z')], req('z'));
-  const p = trialProposalFor(c, { doseG: 19, waterG: 300, method: 'v60', roast: 'medium', grindClick: 17 })!;
-  assert.equal(p.kind, 'technique');
-  assert.equal(p.id, c.trial!.id);
-  assert.deepEqual([p.control.technique, p.variant.technique], ['kasuya_46', 'april']);
-  assert.deepEqual([p.control.doseG, p.variant.doseG, p.control.waterG, p.variant.waterG, p.control.grindClick, p.variant.grindClick], [19, 19, 300, 300, 17, 17]);
-  assert.equal(p.control.pours[0]!.toG, 40); // 0,333 van de eerste 120 g
-  assert.equal(trialProposalFor(choose([], req(null)), { doseG: 19, waterG: 300, method: 'v60' }), null);
+  assert.deepEqual([c.trial!.control, c.trial!.variant], ['kasuya_46', 'april']);
+  assert.ok(Math.abs(c.kasuyaFirstPourShare! - 0.333) < 0.001, String(c.kasuyaFirstPourShare));
+  assert.equal(choose([], req(null)).trial, null);
 });
 test('elke voorgestelde proefvariant heeft een gietschema in de bron', () => {
   const noSchedule = new Set(TECHNIQUES.filter(t => t.reference.pours === null).map(t => t.id));
