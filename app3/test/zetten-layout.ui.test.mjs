@@ -71,7 +71,10 @@ test('timer: ring met aftelling, "Hierna", wachten op doorlopen; geen axe-overtr
     await importLog(page, app.base, json);
     await page.goto(app.base + '#/zetten');
     await page.selectOption('select[name=bean]', { label: SEED_BEAN });
-    await page.selectOption('select[name=technique]', 'kasuya_46').catch(() => {});
+    // De techniek staat onder "Meer opties". Eerst stond hier een stille vangst: de keuzelijst was dicht, dus elke run wachtte 30 s
+    // en ging dan zonder keuze verder (review 6 dec 2026).
+    await page.click('summary:has-text("Meer opties")');
+    await page.selectOption('select[name=technique]', 'kasuya_46');
     await page.click('.startbar button');
     await page.waitForSelector('.stepcard');
     assert.match(await page.locator('.stepname').innerText(), /Klaar om te starten/);

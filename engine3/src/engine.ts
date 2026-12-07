@@ -12,7 +12,7 @@ import { buildRecipe, END_NOT_LEARNED_NOTE, referenceRatio } from './recipe.ts';
 import { factsOf, learnFacts } from './state.ts';
 import { strengthPlan, type StrengthPlan } from './strength.ts';
 import { chooseTechnique, type TechniqueChoice } from './technique.ts';
-import { activeSeries, armLabels, grindBiasFor, proposeSeries, SERIES_LENGTH, type ActiveSeries } from './series.ts';
+import { activeSeries, armLabels, grindBiasFor, proposeSeries, SERIES_LENGTH, tasteLoopOn, WATER_HINT, waterHintNeeded, type ActiveSeries } from './series.ts';
 import { TAP_ONLY, parseMixKey } from './data/water.ts';
 import type { Advice, Engine, EngineEvent, EngineState, Goal, Method, PlanRequest, Reason, Recipe, RoastLevel, TechniqueId, TrialProposal, TrialSeries } from './types.ts';
 import type { FactState } from './state.ts';
@@ -161,6 +161,8 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
       beanId: request.beanId, goal: request.goal, ...(request.water ? { water: request.water } : {}), technique, click: finalClick,
       techniqueCandidate: choice.trial ? { variant: choice.trial.variant, basis: choice.trial.basis === 'similar' ? 'similar' : 'rule' } : null
     });
+    // Geen voorstel, maar de smaaklus staat aan en water kan niet zonder alkaliniteit: zeg hoe het wel kan (6 dec 2026).
+    if (!p && tasteLoopOn(facts, request.beanId, request.goal) && waterHintNeeded(facts, request.water)) reasons.push(reason('technique', 'trial.water_unknown', WATER_HINT));
     if (p) {
       const base = { technique, grindClick: finalClick, water: request.water?.dilution ?? TAP_ONLY };
       const labels = armLabels(p.lever, p.key, base);
