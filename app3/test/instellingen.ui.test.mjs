@@ -33,7 +33,7 @@ test('water: snelkeuze, verdunning, oordeel tegen de SCA-richtwaarde, opslaan en
   await page.close();
 });
 
-test('molen: nulpunt gecontroleerd wordt onthouden; voorkeur helderder aan/uit', async () => {
+test('molen: nulpunt gecontroleerd wordt onthouden; geen schakelaar meer voor het oude blinde paar', async () => {
   const page = await app.browser.newPage();
   await page.goto(app.base + '#/meer/molen');
   await page.waitForSelector('text=Nog niet gecontroleerd');
@@ -41,19 +41,10 @@ test('molen: nulpunt gecontroleerd wordt onthouden; voorkeur helderder aan/uit',
   await page.waitForSelector('text=(vandaag)');
   await page.reload();
   await page.waitForSelector('text=(vandaag)');
+  // "Helderder vragen" hoorde bij het oude blinde paar en is op 7 dec 2026 weggehaald.
   await page.goto(app.base + '#/meer/voorkeuren');
-  const box = page.locator('input[name=lighter]');
-  await box.waitFor();
-  assert.equal(await box.isChecked(), false);
-  await box.check();
-  await page.waitForFunction(async () => {
-    const open = indexedDB.open('brewconsole-app3', 1);
-    const db = await new Promise(r => { open.onsuccess = () => r(open.result); });
-    const all = await new Promise(r => { const q = db.transaction('events').objectStore('events').getAll(); q.onsuccess = () => r(q.result); });
-    return all.some(e => e.kind === 'setting' && e.data.key === 'brightLighter' && e.data.value === true);
-  });
-  await page.reload();
-  assert.equal(await page.locator('input[name=lighter]').isChecked(), true);
+  await page.waitForSelector('input[name=cueSound]');
+  assert.equal(await page.locator('input[name=lighter]').count(), 0);
   await page.close();
 });
 

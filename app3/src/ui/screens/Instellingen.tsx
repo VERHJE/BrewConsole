@@ -7,11 +7,11 @@ import { mixed } from '../../../../engine3/src/index.ts';
 import { href } from '../../core/router.ts';
 import { nl1 } from '../../core/brew.ts';
 import {
-  DILUTIONS, SCA_ALKALINITY, SCA_HARDNESS, WATER_PRESETS, brightLighterEvent, dilutionKey, effectiveWater, grinderEvent,
+  DILUTIONS, SCA_ALKALINITY, SCA_HARDNESS, WATER_PRESETS, dilutionKey, effectiveWater, grinderEvent,
   settingsOf, validateWater, verdictOf, waterEvent, waterInfoOf, type Verdict
 } from '../../core/settings.ts';
 import { TYPE_KEY, TYPE_LABEL, applyPrefs, readType, savePref, type TypePref } from '../../core/prefs.ts';
-import { IconBell, IconDrop, IconSliders, IconTaste, IconType } from '../icons.tsx';
+import { IconBell, IconDrop, IconSliders, IconType } from '../icons.tsx';
 import { Panel, Switch } from '../settings-kit.tsx';
 import { useApp, useSnapshot } from '../store-context.tsx';
 
@@ -134,10 +134,6 @@ export function Voorkeuren(): JSX.Element {
         <Switch name="cueVibrate" checked={cues.vibrate} onChange={on => changeCue(CUE_VIBRATE_KEY, on)} title="Trillen" sub="Bij een giet" />
         <p><button class="btn" type="button" name="cueTest" onClick={() => { unlockAudio(); playCue('pour', cues); }}>Test het signaal</button></p>
         <p class="meta">Een tikje in de laatste drie seconden voor een giet, een dubbele piep als de giet begint, een aandachtssignaal als je “Doorgelopen” moet tikken en een stijgende toon als het klaar is. Trillen werkt niet op een iPhone; het scherm blijft wel aan tijdens het zetsel. Deze keuzes gelden voor dit toestel.</p>
-      </Panel>
-      <Panel icon={<IconTaste />} title="Proeven">
-        <Switch name="lighter" checked={s.brightLighter} onChange={on => { void store.append([brightLighterEvent(env, on)]); }} title="Helderder vragen" sub="Bij een proef A tegen B ook vragen welke helderder was" />
-        <p class="meta">Dit staat standaard uit. Het helpt de engine te zien of een techniek je koffie helderder maakt, niet alleen lekkerder.</p>
       </Panel>
     </section>
   );

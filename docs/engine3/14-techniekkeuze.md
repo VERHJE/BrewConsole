@@ -4,7 +4,7 @@
 
 Code: `engine3/src/technique.ts` · data: `engine3/src/data/selection-rules.ts` · tests: `engine3/test/technique.test.ts` · meetopstelling: `engine3/eval/technique-sim.ts` (uitvoer `engine3/eval/e3-technique-200.json`)
 
-`chooseTechnique(feiten, { beanId, method, cupG, technique, feedback })` geeft de techniek die nu gezet wordt, het aandeel van de eerste Kasuya-giet, de reden (`reasons`), hooguit één voorstel voor een paar-proef en een eventueel lopende proef. `trialProposalFor(keuze, { dosis, water, … })` maakt van dat voorstel twee recepten (controle en variant) met gelijke dosis, water en maling.
+`chooseTechnique(feiten, { beanId, method, cupG, technique, feedback })` geeft de techniek die nu gezet wordt, het aandeel van de eerste Kasuya-giet, de reden (`reasons`), hooguit één proefkandidaat en een eventueel lopende proef. De recepten voor controle en variant maakt `engine.ts` (proef om en om, doc 20); `trialProposalFor` voor het oude blinde paar is op 7 dec 2026 weggehaald.
 
 ## Afspraken
 

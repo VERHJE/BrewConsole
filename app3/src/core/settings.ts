@@ -63,19 +63,17 @@ export function validateWater(w: WaterSetting): WaterProblems {
 export interface Settings {
   readonly water: WaterSetting;
   readonly zeroCheckedAt: number | null;
-  /** Bij een A-tegen-B-proef ook vragen welke helderder was. */
-  readonly brightLighter: boolean;
 }
 
 export function settingsOf(state: EngineState): Settings {
   const s = factsOf(state).settings;
-  return { water: s.water ?? EMPTY_WATER, zeroCheckedAt: s.grinder?.zeroCheckedAt ?? null, brightLighter: s.brightLighter ?? false };
+  // brightLighter ("Helderder vragen") hoorde bij het oude blinde paar en is op 7 dec 2026 weggehaald; oude events blijven geldig.
+  return { water: s.water ?? EMPTY_WATER, zeroCheckedAt: s.grinder?.zeroCheckedAt ?? null };
 }
 
 const env0 = (env: Env) => ({ id: newId(env, 'ev'), at: ms(env.now()), device: env.device, v: 1 as const, kind: 'setting' as const });
 
 export const waterEvent = (env: Env, value: WaterSetting): SettingEvent => ({ ...env0(env), data: { key: 'water', value } });
 export const grinderEvent = (env: Env, zeroCheckedAt: number | null): SettingEvent => ({ ...env0(env), data: { key: 'grinder', value: { model: 'TIMEMORE_C3S_PRO', zeroCheckedAt: zeroCheckedAt === null ? null : ms(zeroCheckedAt) } } });
-export const brightLighterEvent = (env: Env, value: boolean): SettingEvent => ({ ...env0(env), data: { key: 'brightLighter', value } });
 
 export type { EngineEvent };

@@ -148,7 +148,7 @@ export function techniqueName(ref: string): string {
  * Een gewone kop: hoort bij geen proef, ook als het advies er een voorstelt ("Start zetsel" naast het proefvoorstel). Tot 28 nov
  * 2026 kreeg deze kop wel de id van de voorgestelde proef; die proef bleef dan voorgoed open en blokkeerde elke nieuwe
  * (verbeterronde, R11). Het water van deze kop gaat mee (review 6 dec 2026, stap 2). Een kop van een proef om en om komt uit
- * seriesPlanEvent; trialPlanEvent (core/trials.ts) is van het oude blinde paar.
+ * seriesPlanEvent.
  */
 export function brewPlanEvent(env: Env, advice: Advice, form: BrewForm, brewId?: string, water?: WaterMix | null): BrewPlanEvent {
   return {
