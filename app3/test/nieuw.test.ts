@@ -13,7 +13,7 @@ import { nowStep, spoken } from '../src/core/nu.ts';
 import { DESIGN_KEY, readDesign, savePref } from '../src/core/prefs.ts';
 import { contextFor, starsOnly } from '../src/core/tasting.ts';
 import { cancelStart, drainedTap, finishTimer, pourStarts, startTimer, startsIn, timerView } from '../src/core/timer.ts';
-import { askText, cupToRate } from '../src/core/vandaag.ts';
+import { askText, cupToRate, dayText } from '../src/core/vandaag.ts';
 
 let clockMs = Date.UTC(2026, 11, 20, 7);
 let n = 0;
@@ -200,6 +200,9 @@ test('Vandaag vraagt alleen naar de nieuwste kop, en noemt de dag', () => {
   assert.equal(cupToRate([], now), null);
   const say = (day: number): string => askText(Date.UTC(2026, 11, day, 9), now);
   assert.deepEqual([26, 25, 21, 10].map(say), ['Hoe was je kop?', 'Hoe was gisteren?', 'Hoe was maandag?', 'Hoe was je vorige kop?']);
+  const day = (t: number): string => dayText(t, now);
+  assert.deepEqual([26, 25, 21, 10].map(d => day(Date.UTC(2026, 11, d, 9))), ['vandaag', 'gisteren', 'maandag', '10 dec']);
+  assert.equal(day(Date.UTC(2025, 11, 10, 9)), '10 dec 2025');
 });
 
 test('molen: de klik van je vorige kop, en de oude zin blijft gelijk', async () => {

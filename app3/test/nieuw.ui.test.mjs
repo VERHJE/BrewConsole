@@ -85,8 +85,8 @@ test('hele stroom: Vandaag, aftellen, Hoffmann in drie gieten, klaar, proeven', 
   await page.click('button:text-is("Doorgelopen")');
   await page.waitForSelector('.k-done');
   await page.click('a:has-text("Proeven")');
-  await page.waitForSelector('.progress');
-  assert.equal(await page.locator('html').getAttribute('data-ontwerp'), null, 'Proeven is nog het oude ontwerp');
+  await page.waitForSelector('.n-proef h1:text-is("Hoe was hij?")');
+  assert.equal(await page.locator('html').getAttribute('data-ontwerp'), 'nieuw', 'ook Proeven is het nieuwe ontwerp');
   assert.deepEqual(errors, []);
   await close();
 });

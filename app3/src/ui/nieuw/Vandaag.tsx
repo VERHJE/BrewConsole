@@ -19,6 +19,7 @@ import { useMedia } from '../use-media.ts';
 import { Welkom } from '../Welkom.tsx';
 import { useZetplan } from '../zetplan.ts';
 import { Aanpassen } from './Aanpassen.tsx';
+import { justSaved } from './bewaard.ts';
 import { Blad } from './Blad.tsx';
 import { Gietlijn } from './Gietlijn.tsx';
 import { Stappen } from './Stappen.tsx';
@@ -157,7 +158,7 @@ function VorigeKop({ state }: { state: EngineState }): JSX.Element | null {
   const { store, env } = useApp();
   const { events } = useSnapshot();
   const [stars, setStars] = useState(0);
-  const [saved, setSaved] = useState<string | null>(null); // deze kop is bewaard (of wordt dat nu)
+  const [saved, setSaved] = useState(() => { const id = justSaved.current; justSaved.current = null; return id; }); // deze kop is bewaard, hier of net in Proeven
   const [err, setErr] = useState(false);
   if (saved) return <Regel><span role="status">Bewaard.</span><a class="n-link" href={href('proeven', saved)}>Meer invullen</a></Regel>;
   const cup = cupToRate(cupRows(state), env.now());
@@ -176,7 +177,7 @@ function VorigeKop({ state }: { state: EngineState }): JSX.Element | null {
       {stars >= 1
         ? <button class="n-link" type="button" onClick={() => void save()}>{err ? 'Niet gelukt, probeer opnieuw' : `Bewaar ${formatLiking(stars)}`}</button>
         : <a class="n-stil" href={href('proeven', cup.id)}>{ask}</a>}
-      <Sterren value={stars} label={`Sterren: ${ask.toLowerCase()}`} onInput={v => setStars(v > 0 && v < 1 ? 1 : v)} />
+      <Sterren value={stars} label={`Sterren: ${ask.toLowerCase()}`} onInput={setStars} />
     </Regel>
   );
 }

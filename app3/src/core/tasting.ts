@@ -99,7 +99,19 @@ export function draftFromCup(cup: CupFacts): TastingDraft {
 
 export interface TastingOutput { readonly events: EngineEvent[] }
 
-export function tastingEvents(env: Env, ctx: TastingContext, d: TastingDraft): TastingOutput {
+/** Is bij deze kop al eens naar de smaken gevraagd? (Koppen van vóór dat veld: als er iets is aangevinkt.) */
+export function wasAsked(cup: CupFacts): boolean {
+  const t = cup.tasting;
+  return t !== null && (t.cataAsked ?? (t.cata.length > 0 || t.noteHits.length > 0));
+}
+
+/** Is er nog helemaal niets ingevuld? Dan valt er ook niets te bewaren. */
+export const isBlank = (d: TastingDraft): boolean =>
+  d.strength === null && d.acidity === null && d.finish.length === 0 && d.cata.length === 0 && Object.keys(d.noteHits).length === 0 && d.liking === null
+  && d.goalHit === null && d.vsLast === null && d.note.trim() === '' && Object.values(d.actuals).every(v => v === undefined) && d.filter === undefined;
+
+/** `asked`: is de blinde smaakvraag gesteld? Zo niet, dan mag het smaakprofiel niet denken dat je niets herkende. */
+export function tastingEvents(env: Env, ctx: TastingContext, d: TastingDraft, asked = true): TastingOutput {
   const minutesAfter = ctx.completedAt === null ? null : Math.max(0, Math.round((env.now() - ctx.completedAt) / 60_000));
   const showNotes = ctx.bagNotes.length > 0;
   const tasting: TastingEvent = {
@@ -110,7 +122,7 @@ export function tastingEvents(env: Env, ctx: TastingContext, d: TastingDraft): T
       goalHit: ctx.cup.goal !== null ? d.goalHit : null,
       vsLast: ctx.previous !== null ? d.vsLast : null,
       missed: d.goalHit && d.goalHit !== 'yes' ? d.missed : null,
-      cata: d.cata, cataAsked: true,
+      cata: d.cata, cataAsked: asked,
       noteHits: showNotes ? ctx.bagNotes.filter(n => d.noteHits[n]).map(n => ({ note: n, hit: d.noteHits[n]! })) : [],
       legacyScores: null, note: d.note.trim().slice(0, 500)
     }
@@ -140,7 +152,7 @@ export function tastingEvents(env: Env, ctx: TastingContext, d: TastingDraft): T
  * (cataAsked: false), anders zou het smaakprofiel denken dat je niets herkende. De rest kun je later in Proeven aanvullen.
  */
 export function starsOnly(env: Env, ctx: TastingContext, liking: Liking): EngineEvent[] {
-  return tastingEvents(env, ctx, { ...emptyDraft(), liking }).events.map(e => (e.kind === 'tasting' ? { ...e, data: { ...e.data, cataAsked: false } } : e));
+  return tastingEvents(env, ctx, { ...emptyDraft(), liking }, false).events;
 }
 
 /** Waar de gebruiker in de laatste stap iets onmogelijks invult. */
