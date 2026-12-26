@@ -88,7 +88,7 @@ function useBagPhoto(env: Env, photos: PhotoStore, beanId: string | null, form: 
   return { blob, bump, msg, previewUrl, choose, remove, persist };
 }
 
-export function Editor({ beanId }: { beanId: string | null }): JSX.Element {
+export function Editor({ beanId, focusDate = false }: { beanId: string | null; focusDate?: boolean }): JSX.Element {
   const { store, env, photos } = useApp();
   const { state } = useSnapshot();
   const [form, setForm] = useState<BeanForm>(() => (beanId ? formFromBean(state, beanId) : null) ?? emptyForm());
@@ -97,6 +97,9 @@ export function Editor({ beanId }: { beanId: string | null }): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [saveErr, setSaveErr] = useState('');
   const photo = useBagPhoto(env, photos, beanId, form, setForm);
+
+  // Vanuit de herinnering aan de branddatum: meteen bij dat veld.
+  useEffect(() => { if (focusDate) document.querySelector<HTMLInputElement>('input[name=roastDate]')?.focus(); }, [focusDate]);
 
   const recognise = (): void => { setForm(scanText(env, paste)); setProblems({}); };
 

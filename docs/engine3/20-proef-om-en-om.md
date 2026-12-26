@@ -117,6 +117,7 @@ Zonder smaaklus blijft er alleen het voorstel uit de techniekregels, nu ook als 
 | Hardheid (als CaCO3) | 50–175 mg/L | idem (stond al in de app) |
 | Waterstofcarbonaat → CaCO3 | × 0,82 | stoichiometrisch |
 | Waarom alkaliniteit telt | buffert de zuren: hoe hoger, hoe minder zuur de kop | BWT, Café Europa winter 2016: <https://www.bwt.com/en/-/media/bwt/global-data/documents/literatur-pou-ps/reprint_cafe-eu_winter_2016_22-26.pdf> |
+| Wat een panel ervan proefde | waterstofcarbonaat maakte de koffie minder zuur en fruitig en bitterder; hardheid alleen deed bijna niets. Tegenover water zonder mineralen: 60 mg/L geen aantoonbaar verschil (p = 0,82), 120 mg/L net wel (p = 0,049), 240 mg/L duidelijk (p < 0,001). Eén koffie, French press; met calcium erbij was er in deze proef geen aantoonbaar verschil | Rune e.a. (2026), Journal of Food Science 91(9), e71434: <https://doi.org/10.1111/1750-3841.71434> |
 
 Rekenvoorbeeld met de waarden die Jelle opgaf (waterstofcarbonaat 123 mg/L, hardheid 129 mg/L). Alleen de mengsels die de app aanbiedt:
 

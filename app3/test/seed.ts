@@ -1,5 +1,5 @@
 // Bouwt een logboek met een aantal koppen voor één zak, via dezelfde kern als de app. Voor schermtests.
-import { createEngine, type EngineEvent } from '../../engine3/src/index.ts';
+import { createEngine, type EngineEvent, type TechniqueId } from '../../engine3/src/index.ts';
 import type { Env } from '../src/core/ids.ts';
 import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
@@ -12,7 +12,7 @@ import { exportLog } from '../src/core/backup.ts';
 
 export const SEED_BEAN = 'Verloopzak';
 
-export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: string; roastDate?: string; filters?: readonly PaperId[] } = {}): Promise<{ events: EngineEvent[]; json: string }> {
+export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: string; roastDate?: string; filters?: readonly PaperId[]; techniques?: readonly TechniqueId[] } = {}): Promise<{ events: EngineEvent[]; json: string }> {
   let now = Date.UTC(2026, 9, 1, 8);
   let n = 0;
   const env: Env = { now: () => now, uuid: () => `seed${++n}`, device: 'seed' };
@@ -31,7 +31,7 @@ export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: st
   const ends = [250, 235, 228, 215, 210, 205, 200, 198];
   for (let i = 0; i < cups; i++) {
     // Review 6 dec 2026, stap 5: om de beurt een filter (als gevraagd), zoals bij Zetten onder Filter.
-    const form = { ...DEFAULT_FORM, beanId: bean.data.beanId, ...(extra.filters?.length ? { filter: extra.filters[i % extra.filters.length]! } : {}) };
+    const form = { ...DEFAULT_FORM, beanId: bean.data.beanId, ...(extra.filters?.length ? { filter: extra.filters[i % extra.filters.length]! } : {}), ...(extra.techniques ? { technique: extra.techniques[i % extra.techniques.length]! } : {}) };
     const out = planBrew(engine, store.snapshot().state, env, form);
     if (!out.ok) throw new Error('plan');
     const plan = brewPlanEvent(env, out.advice, form);

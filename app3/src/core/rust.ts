@@ -17,12 +17,12 @@ export const AGE_SOURCES: ReadonlyArray<{ readonly label: string; readonly url: 
   {
     label: 'Smrke e.a. (2022), Food Packaging and Shelf Life 33',
     url: 'https://doi.org/10.1016/j.fpsl.2022.100893',
-    says: 'Hele bonen ontgassen ongeveer een maand. Na het openen van de zak gaat de versheid sneller achteruit. Een zak met schroefdop hield het aroma het best vast; een clip, plakband of een bewaarbus deden het slechter.'
+    says: 'Na het openen van de zak gaat de versheid sneller achteruit. Een zak met schroefdop hield het aroma het best vast; een clip, plakband of een bewaarbus deden het slechter.'
   },
   {
     label: 'Glöss e.a. (2014), Chimia 68(3)',
     url: 'https://doi.org/10.2533/chimia.2014.179',
-    says: 'Verpakking met een aluminiumlaag beschermt het aroma beter; het verschil is na twee weken al te zien.'
+    says: 'Verpakking met een aluminiumlaag beschermt de versheid beter; het verschil in de gemeten aromastoffen is er na twee weken al.'
   }
 ];
 

@@ -8,7 +8,7 @@ import { href } from '../../core/router.ts';
 import { nl1 } from '../../core/brew.ts';
 import {
   DILUTIONS, SCA_ALKALINITY, SCA_HARDNESS, WATER_PRESETS, dilutionKey, effectiveWater, grinderEvent,
-  settingsOf, validateWater, verdictOf, waterEvent, waterInfoOf, type Verdict
+  ownWater, presetOf, sameValues, settingsOf, validateWater, verdictOf, waterEvent, waterInfoOf, waterText, type Verdict
 } from '../../core/settings.ts';
 import { TYPE_KEY, TYPE_LABEL, applyPrefs, readType, savePref, type TypePref } from '../../core/prefs.ts';
 import { IconBell, IconDrop, IconSliders, IconType } from '../icons.tsx';
@@ -16,12 +16,15 @@ import { Panel, Switch } from '../settings-kit.tsx';
 import { useApp, useSnapshot } from '../store-context.tsx';
 
 const VERDICT: Record<Verdict, string> = { below: 'onder', within: 'binnen', above: 'boven' };
+/** Rune e.a. (2026), Journal of Food Science 91(9): water en smaak, met een getraind panel (review 26 dec 2026, punt 13). */
+const RUNE_URL = 'https://doi.org/10.1111/1750-3841.71434';
 const Back = (): JSX.Element => <a class="btn" href={href('meer')}>Terug</a>;
 
 export function Water(): JSX.Element {
   const { store, env } = useApp();
-  const { state } = useSnapshot();
+  const { state, events } = useSnapshot();
   const saved = settingsOf(state).water;
+  const own = ownWater(events);
   const [w, setW] = useState<WaterSetting>(saved);
   const [msg, setMsg] = useState('');
   // De eenheid kies je zelf (meetronde 26 dec 2026): CaCO3 stond al ingevuld, en dan komt waterstofcarbonaat er ongemerkt verkeerd in.
@@ -35,7 +38,8 @@ export function Water(): JSX.Element {
   const tap = waterInfoOf(known);
   const hv = verdictOf(eff.hardnessMgL, SCA_HARDNESS);
   const av = verdictOf(eff.alkalinityCaCO3, SCA_ALKALINITY);
-  const preset = WATER_PRESETS.find(p => p.value.hardnessMgL === w.hardnessMgL && p.value.alkalinity?.value === w.alkalinity?.value && p.value.alkalinity?.unit === w.alkalinity?.unit);
+  const preset = presetOf(w);
+  const isOwn = own !== null && sameValues(own, w);
   const num = (raw: string): number | null => { const t = raw.replace(',', '.').trim(); return t === '' ? null : Number(t); };
 
   const save = async (): Promise<void> => {
@@ -48,13 +52,18 @@ export function Water(): JSX.Element {
       <div class="head"><Back /><h1>Water</h1></div>
       <p class="muted">Eenmalig invullen. Het verandert geen receptgetal. Is de alkaliniteit te hoog en proef je vlak of mis je het fruit, dan stelt de app een waterproef om en om voor.</p>
       <details class="tech-note"><summary>Waarom verandert dit geen receptgetal?</summary>
-        <p class="engine-note">Voor hardheid en alkaliniteit is geen gevalideerde omrekening naar temperatuur of maling gevonden. Wel buffert alkaliniteit de zuren uit de koffie: hoe hoger, hoe minder zuur de kop (BWT, 2016; Gagné zegt hetzelfde). De SCA mikt op ongeveer 40 mg/L CaCO3; Nederlands leidingwater zit vaak op 110 tot 170. Of je het verschil proeft, beslist een proef om en om: kraanwater tegen een mengsel met demiwater.</p></details>
+        <p class="engine-note">Voor hardheid en alkaliniteit is geen gevalideerde omrekening naar temperatuur of maling gevonden. Wel buffert alkaliniteit de zuren uit de koffie: hoe hoger, hoe minder zuur de kop (BWT, 2016; Gagné zegt hetzelfde).</p>
+        <p class="engine-note">In smaakproeven van de Universiteit van Kopenhagen (<a href={RUNE_URL} target="_blank" rel="noopener noreferrer">Rune e.a., 2026<span class="sr-only"> (opent in een nieuw tabblad)</span></a>) maakte waterstofcarbonaat de koffie minder zuur, minder fruitig en bitterder; hardheid alleen deed bijna niets. Het verschil met water zonder mineralen was bij 60 mg/L niet aan te tonen, bij 120 mg/L net wel en bij 240 mg/L duidelijk. Dat was één koffie uit een French press; zat er ook calcium in het water, zoals in kraanwater, dan was het verschil kleiner.</p>
+        <p class="engine-note">De SCA mikt op ongeveer 40 mg/L CaCO3; Nederlands leidingwater zit vaak op 110 tot 170. Of je het verschil proeft, beslist een proef om en om: kraanwater tegen een mengsel met demiwater.</p></details>
       {msg && <p class="banner" role="status">{msg}</p>}
 
       <Panel icon={<IconDrop />} title="Snel invullen" sub="Kies je waterbedrijf, of vul hieronder zelf in.">
         <div class="chips" role="group" aria-label="Snel invullen">
+          {own && <button type="button" class="chip" aria-pressed={isOwn} onClick={() => { setW(own); setUnitChosen(own.alkalinity?.value != null); }}>Mijn waarden</button>}
           {WATER_PRESETS.map(p => <button key={p.key} type="button" class="chip" aria-pressed={preset?.key === p.key} onClick={() => { setW(p.value); setUnitChosen(true); }}>{p.label}</button>)}
         </div>
+        {own && isOwn && <p class="meta">Door jou ingevuld: {waterText(own)}.</p>}
+        {!own && <p class="meta">Staat je waterbedrijf er niet bij? Bij veel bedrijven verschilt het water per gebied. Zoek je waarden met je postcode op hun site en vul ze hieronder in; na het opslaan staan ze hier als “Mijn waarden”.</p>}
         {preset?.source && <p class="meta">{preset.area ? `${preset.area}. ` : ''}{preset.source}</p>}
         {/* Review 28 nov 2026, U6: Wissen stond tussen de waterbedrijven alsof het er een was. */}
         <div class="actions"><button type="button" class="btn" onClick={() => { setW({ hardnessMgL: null, alkalinity: null, dilution: { tapParts: 1, demiParts: 0 } }); setUnitChosen(false); }}>Velden leegmaken</button></div>

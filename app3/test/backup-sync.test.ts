@@ -7,7 +7,7 @@ import { BACKUP_V3 } from '../../engine3/test/fixtures.ts';
 import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
 import { exportLog, previewImport } from '../src/core/backup.ts';
-import { connect, disconnect, memorySyncStorage, syncNow, type SyncDeps } from '../src/core/sync.ts';
+import { connect, disconnect, memorySyncStorage, syncNow, unreadableText, type SyncDeps } from '../src/core/sync.ts';
 import type { EngineEvent } from '../../engine3/src/index.ts';
 
 const TOKEN = 'token-voor-de-test-0123456789';
@@ -168,4 +168,42 @@ test('eigen wijzigingen tellen apart: synchroniseren verhoogt localRevision niet
   // 5 = de 2 ingelezen plus de 3 nagebootste 'binnengehaalde', die in deze test niet echt op de server stonden
   assert.ok(o.ok && o.pushed === 5, JSON.stringify(o));
   assert.equal(auto.status()!.auto, true);
+});
+
+// Review 26 dec 2026, punt 11. Tot dan zette een typefout in de wachtwoordzin onleesbare blokken op de server, heette het toestel
+// toch "Verbonden", en kreeg het andere toestel (met de goede zin) "Controleer de wachtwoordzin".
+test('typefout in de wachtwoordzin: niets op de server, niet verbonden, en het andere toestel merkt er niets van', async () => {
+  const serverEnv: ServerEnv = { store: new MemoryStore(), tokenHashes: [await sha256Hex(webcrypto.subtle as never, TOKEN)], subtle: webcrypto.subtle as never, allowOrigin: '*' };
+  const all = migrateBackupV3(BACKUP_V3).events;
+  const a = await device(serverEnv, 'web-a', all.slice(0, 5)), b = await device(serverEnv, 'web-b', all.slice(5));
+  const url = 'https://sync.example';
+  assert.equal((await connect(a.deps, { baseUrl: url, token: TOKEN, passphrase: 'correct paard batterij' })).ok, true);
+  const wrong = await connect(b.deps, { baseUrl: url, token: TOKEN, passphrase: 'corect paard batterij' });
+  assert.equal(wrong.ok, false);
+  if (!wrong.ok) assert.equal(wrong.kind, 'wrong_passphrase');
+  assert.equal((serverEnv.store as MemoryStore).blocks.size, 1, 'B zette niets op de server');
+  assert.equal(await b.deps.storage.load(), null, 'B is niet verbonden');
+  assert.deepEqual(await syncNow(a.deps), { ok: true, pushed: 0, fetched: 0, added: 0 });
+  // Met de goede zin komt het alsnog goed.
+  assert.equal((await connect(b.deps, { baseUrl: url, token: TOKEN, passphrase: 'correct paard batterij' })).ok, true);
+  assert.equal((await syncNow(a.deps)).ok, true);
+  assert.equal(a.store.snapshot().events.length, all.length);
+});
+
+test('een blok dat dicht blijft wordt altijd gemeld, ook als er verder niets of juist wel iets binnenkwam', async () => {
+  const serverEnv: ServerEnv = { store: new MemoryStore(), tokenHashes: [await sha256Hex(webcrypto.subtle as never, TOKEN)], subtle: webcrypto.subtle as never, allowOrigin: '*' };
+  const all = migrateBackupV3(BACKUP_V3).events;
+  const a = await device(serverEnv, 'web-a', all.slice(0, 5)), b = await device(serverEnv, 'web-b', all.slice(5));
+  const url = 'https://sync.example', passphrase = 'correct paard batterij';
+  assert.equal((await connect(a.deps, { baseUrl: url, token: TOKEN, passphrase })).ok, true);
+  await (serverEnv.store as MemoryStore).put('blk-oud-00000001', 'een restje van een andere wachtwoordzin');
+  const alone = await syncNow(a.deps);
+  assert.equal(alone.ok, true, 'A heeft de goede zin: geen fout');
+  if (alone.ok) assert.deepEqual([alone.fetched, alone.unreadable], [0, 1]);
+  assert.equal((await connect(b.deps, { baseUrl: url, token: TOKEN, passphrase })).ok, true);
+  const both = await syncNow(a.deps);
+  assert.equal(both.ok, true);
+  if (both.ok) { assert.equal(both.unreadable, 1); assert.ok(both.fetched > 0 && both.added > 0); }
+  assert.match(unreadableText(1), /^Eén blok op de server is niet te openen/);
+  assert.match(unreadableText(3), /^3 blokken op de server zijn niet te openen/);
 });

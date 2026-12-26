@@ -7,7 +7,7 @@ import { createStore } from '../src/core/store.ts';
 import { DEFAULT_FORM, brewPlanEvent, planBrew } from '../src/core/brew.ts';
 import { finishTimer, startTimer } from '../src/core/timer.ts';
 import { contextFor, emptyDraft, tastingEvents } from '../src/core/tasting.ts';
-import { brewDeleteEvent, cupRows, grindView, profileOf, comparableGroups } from '../src/core/insights.ts';
+import { TO_TASTE_DAYS, brewDeleteEvent, cupRows, grindView, isToTaste, profileOf, comparableGroups } from '../src/core/insights.ts';
 
 let now = Date.UTC(2026, 10, 5, 12);
 let n = 0;
@@ -59,4 +59,14 @@ test('comparableGroups: groepen met al je koppen of onbetrouwbaar vallen weg; le
   ]);
   assert.deepEqual(out.map(([l, rows]) => [l, rows.map(r => r.key)]), [['Proces', ['washed', 'natural']], ['Branding', ['light']]]);
   assert.deepEqual(comparableGroups(8, [['Smaakgroep', [s('floral', 8)]]]), []);
+});
+
+test('"nog te proeven" alleen voor afgeronde, niet geproefde koppen van hooguit een week oud (review 26 dec 2026, punt 17)', () => {
+  const now = Date.UTC(2026, 11, 26, 12), day = 86_400_000;
+  const cup = { status: 'complete' as const, tasted: false, at: now - 2 * day };
+  assert.equal(isToTaste(cup, now), true);
+  assert.equal(isToTaste({ ...cup, at: now - TO_TASTE_DAYS * day }, now), true);
+  assert.equal(isToTaste({ ...cup, at: now - TO_TASTE_DAYS * day - 1 }, now), false);
+  assert.equal(isToTaste({ ...cup, tasted: true }, now), false);
+  assert.equal(isToTaste({ ...cup, status: 'brewing' }, now), false);
 });

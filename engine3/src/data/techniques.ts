@@ -1,4 +1,4 @@
-// Engine 3 · de acht technieken als data (verslag 'Technieken: de keuze voor de herbouw' en
+// Engine 3 · de V60-technieken als data (verslag 'Technieken: de keuze voor de herbouw' en
 // 'Punt 2 · Bronnenwerk'). Elk getal hieronder komt uit de genoemde bron; waar een bron iets niet
 // zegt, staat er null. Niets is aangevuld met eigen schattingen.
 //
@@ -353,13 +353,10 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
   }
 ];
 
-/** Alle recepten: de acht V60-technieken en de zes Chemex-recepten. */
+/** Alle recepten: de V60-technieken en de Chemex-recepten. */
 export const TECHNIQUES: readonly TechniqueDef[] = [...V60_TECHNIQUES, ...CHEMEX_TECHNIQUES];
 
 /** Past dit recept bij deze brewer? Zonder `methods` is het een V60-recept. */
 export const fitsMethod = (def: TechniqueDef, method: Method): boolean => (def.methods ?? ['v60']).includes(method);
-
-/** Perger 80/20 is een beslisregel, geen recept (Barista Hustle/Medium, klasse A). */
-export const PERGER_8020_NOTE = 'Perger 80/20: een beslisregel over waar je je moeite in steekt, geen gietschema.';
 
 export const TECHNIQUE_BY_ID: ReadonlyMap<TechniqueId, TechniqueDef> = new Map(TECHNIQUES.map(t => [t.id, t]));

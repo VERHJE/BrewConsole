@@ -69,9 +69,10 @@ test('gesteld of niet gesteld: een lege keuze telt alleen als de vraag gesteld i
   assert.deepEqual([sens(p, 'fruitig').nExpected, sens(p, 'fruitig').hits], [3, 1]);
 });
 test('status: pakt op, mist, te veel, onbekend', () => {
-  const evs: EngineEvent[] = [bean('f', ['fruitig']), bean('l', ['bloemig']), bean('n', ['zoet'])];
-  for (let i = 0; i < 4; i++) evs.push(...cup('f', { cata: ['fruitig', 'groen_plantaardig'] })); // fruitig: 4/4, nooit vals
-  for (let i = 0; i < 4; i++) evs.push(...cup('l', { cata: ['groen_plantaardig'], asked: true })); // bloemig: 0/4 gemist
+  // Van elke soort twee zakken: een oordeel op grond van één zak telt niet (review 26 dec 2026, punt 16).
+  const evs: EngineEvent[] = [bean('f', ['fruitig']), bean('f2', ['fruitig']), bean('l', ['bloemig']), bean('l2', ['bloemig']), bean('n', ['zoet'])];
+  for (let i = 0; i < 4; i++) evs.push(...cup(i % 2 ? 'f' : 'f2', { cata: ['fruitig', 'groen_plantaardig'] })); // fruitig: 4/4, nooit vals
+  for (let i = 0; i < 4; i++) evs.push(...cup(i % 2 ? 'l' : 'l2', { cata: ['groen_plantaardig'], asked: true })); // bloemig: 0/4 gemist
   for (let i = 0; i < 4; i++) evs.push(...cup('n', { cata: ['groen_plantaardig'] })); // groen: nooit vermeld maar steeds aangevinkt
   const p = prof(evs);
   assert.equal(sens(p, 'fruitig').status, 'picks_up');
@@ -80,6 +81,19 @@ test('status: pakt op, mist, te veel, onbekend', () => {
   assert.equal(sens(p, 'specerijen').status, 'unknown');
   assert.equal(sens(prof([bean('x', ['fruitig']), ...cup('x', { cata: ['fruitig'] })]), 'fruitig').status, 'unknown');
   assert.equal(MIN_N, 3);
+});
+test('één zak is geen oordeel over jou: pas vanaf twee zakken staat er dat je iets mist, opmerkt of te snel aanvinkt (review 26 dec 2026)', () => {
+  const evs: EngineEvent[] = [bean('a', ['notig_cacao', 'fruitig'])];
+  for (let i = 0; i < 5; i++) evs.push(...cup('a', { cata: ['fruitig', 'zoet'], asked: true }));
+  const one = prof(evs);
+  assert.deepEqual([sens(one, 'notig_cacao').nExpected, sens(one, 'notig_cacao').hits, sens(one, 'notig_cacao').beansExpected], [5, 0, 1]);
+  for (const c of ['notig_cacao', 'fruitig', 'zoet'] as const) assert.equal(sens(one, c).status, 'unknown', `${c}: vijf koppen, maar één zak`);
+  // Eén kop van een tweede zak met dezelfde groepen: dan wel.
+  const two = prof([...evs, bean('b', ['notig_cacao', 'fruitig']), ...cup('b', { cata: ['fruitig', 'zoet'], asked: true })]);
+  assert.equal(sens(two, 'notig_cacao').status, 'misses');
+  assert.equal(sens(two, 'fruitig').status, 'picks_up');
+  assert.equal(sens(two, 'zoet').status, 'overcalls');
+  assert.equal(sens(two, 'notig_cacao').beansExpected, 2);
 });
 test('herkende notities: ja/beetje/nee per notitie en een woordenschat van wat je steeds herkent', () => {
   const ev = [bean('a', ['fruitig']),

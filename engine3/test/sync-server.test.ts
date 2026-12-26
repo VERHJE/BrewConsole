@@ -122,6 +122,17 @@ test('een verkeerde wachtwoordzin geeft onleesbare blokken en laat het logboek o
   assert.equal(r.unreadable.length, 1);
   assert.equal(r.state.seenBlockIds.length, 0);
 });
+test('met een verkeerde wachtwoordzin wordt er niets verstuurd: de server houdt alleen blokken die iedereen kan openen (review 26 dec 2026)', async () => {
+  const { store, cfgFor, key, salt } = await setup();
+  const a = await syncOnce(cfgFor(TOKEN_A), deps, key, newSyncState('toestel-a'), events.slice(0, 5));
+  const wrong = await deriveKey(deps, 'verkeerd', salt, 1000);
+  const b = await syncOnce(cfgFor(TOKEN_B), deps, wrong, newSyncState('toestel-b'), events.slice(5));
+  assert.equal(b.pushed, 0);
+  assert.equal(b.unreadable.length, 1);
+  assert.equal((store as MemoryStore).blocks.size, 1, 'alleen het blok van A');
+  const again = await syncOnce(cfgFor(TOKEN_A), deps, key, a.state, a.events);
+  assert.deepEqual(again.unreadable, []);
+});
 test('zonder verbinding of met een ongeldig token blijft de toestand ongewijzigd', async () => {
   const { cfgFor, key } = await setup();
   const st = newSyncState('toestel-a');

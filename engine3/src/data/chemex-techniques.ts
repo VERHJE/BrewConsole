@@ -1,4 +1,4 @@
-// Engine 3 · de zes Chemex-recepten als data (onderzoek_chemex.md, 9 nov 2026).
+// Engine 3 · de Chemex-recepten als data (onderzoek_chemex.md, 9 nov 2026).
 //
 // Gietmomenten, hoeveelheden en tips komen uit de recepten van de makers zelf (Stumptown, Verve, Pull & Pour)
 // of uit de Prima Coffee-vergelijking (Barefoot, Blue Bottle, Onyx). Waar de bron een tijd niet noemt, staat

@@ -11,6 +11,8 @@ import { BagArt, usePhoto, useApp, useSnapshot } from '../store-context.tsx';
 import { cupRows } from '../../core/insights.ts';
 import { rememberBean } from '../../core/brew.ts';
 import { matches } from '../../core/zoeken.ts';
+import { localDay } from '../../core/datum.ts';
+import { asksRoastDate, skipRoastDate } from '../../core/branddatum.ts';
 import { readFavs, toggleFav } from '../../core/favorieten.ts';
 import { AGE_SOURCES, restView } from '../../core/rust.ts';
 import {
@@ -18,7 +20,6 @@ import {
   type BeanFacts, type FilterKey, type ListPrefs, type SortMode
 } from '../../core/zakkenlijst.ts';
 
-const todayIso = (now: number): string => new Date(now).toISOString().slice(0, 10);
 
 function Meta({ row, today, stock }: { row: BeanRow; today: string; stock: StockView | undefined }): JSX.Element {
   const l = rowLines(row, stock, today);
@@ -33,7 +34,7 @@ function List({ activeId = null }: { activeId?: string | null }): JSX.Element {
   const [prefs, setPrefs] = useState<ListPrefs>(() => readListPrefs(localStorage));
   const change = (p: ListPrefs): void => { saveListPrefs(localStorage, p); setPrefs(p); };
   const favs = readFavs(localStorage);
-  const today = todayIso(env.now());
+  const today = localDay(env.now());
   const base = beanRows(state);
   const facts = useMemo(() => {
     const m = new Map<string, BeanFacts>();
@@ -117,9 +118,10 @@ function Detail({ beanId }: { beanId: string }): JSX.Element {
   const { env } = useApp();
   const d = beanDetail(state, beanId);
   const [fav, setFav] = useState(() => readFavs(localStorage).has(beanId));
+  const [, setSkipped] = useState(false);
   const hasPhoto = usePhoto(beanId) !== null;
   if (!d) return <section><h1>Zak niet gevonden</h1><a class="btn" href={href('zakken')}>Terug</a></section>;
-  const age = daysSinceRoast(d.roastDate, todayIso(env.now()));
+  const age = daysSinceRoast(d.roastDate, localDay(env.now()));
   const rest = restView(age);
   const stock = stockView(state, beanId);
   const zet = (): void => {
@@ -153,6 +155,12 @@ function Detail({ beanId }: { beanId: string }): JSX.Element {
           : <div class="num"><b>–</b><small>voorraad onbekend</small></div>}
         <div class="num"><b>{rest ? rest.label : '–'}</b><small>versheid</small></div>
       </div>
+      {asksRoastDate(localStorage, { id: beanId, roastDate: d.roastDate }) && (
+        <div class="banner asksdate">
+          <span>De branddatum ontbreekt. Daarmee laat de app zien hoe vers de koffie is, en hoe oud hij was bij elke kop.</span>
+          <span class="btns"><a class="btn" href={href('zakken', beanId, 'bewerken', 'branddatum')}>Branddatum invullen</a>
+            <button class="btn" type="button" onClick={() => { skipRoastDate(localStorage, beanId); setSkipped(true); }}>Staat er niet op</button></span>
+        </div>)}
       {rest && (
         <div class="rest">
           <p class="muted">{rest.hint}</p>
@@ -178,7 +186,7 @@ export function Zakken({ route }: { route: Route }): JSX.Element {
   const { state } = useSnapshot();
   const known = useMemo(() => (sub && sub !== 'nieuw' ? beanRows(state).some(r => r.id === sub) : true), [state, sub]);
   if (sub === 'nieuw') return <Editor key="nieuw" beanId={null} />;
-  if (sub && route.parts[2] === 'bewerken') return known ? <Editor key={sub + 'e'} beanId={sub} /> : <section><h1>Zak niet gevonden</h1><a class="btn" href={href('zakken')}>Terug</a></section>;
+  if (sub && route.parts[2] === 'bewerken') return known ? <Editor key={sub + 'e'} beanId={sub} focusDate={route.parts[3] === 'branddatum'} /> : <section><h1>Zak niet gevonden</h1><a class="btn" href={href('zakken')}>Terug</a></section>;
   if (sub) return known ? <div class="split has-detail"><div class="split-list"><List activeId={sub} /></div><Detail key={sub} beanId={sub} /></div> : <section><h1>Zak niet gevonden</h1><a class="btn" href={href('zakken')}>Terug</a></section>;
   return <List />;
 }

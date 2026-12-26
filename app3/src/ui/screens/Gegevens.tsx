@@ -8,6 +8,7 @@ import { IconDownload, IconTrash, IconUpload } from '../icons.tsx';
 import { Panel } from '../settings-kit.tsx';
 import { useApp, useSnapshot } from '../store-context.tsx';
 import { backupReminder, LAST_EXPORT_KEY, readLastExport } from '../../core/reminder.ts';
+import { localDay } from '../../core/datum.ts';
 import { useSyncInfo } from '../use-sync-info.ts';
 
 const KIND_LABEL: Record<string, string> = {
@@ -37,7 +38,7 @@ export function Gegevens(): JSX.Element {
       } catch { /* deze foto laten we weg; de rest van de back-up is belangrijker */ }
     }
     const text = exportLog(events, env.now(), pics);
-    const name = `brewconsole-${new Date(env.now()).toISOString().slice(0, 10)}.json`;
+    const name = `brewconsole-${localDay(env.now())}.json`;
     const file = new File([text], name, { type: 'application/json' });
     try {
       const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };

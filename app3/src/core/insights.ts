@@ -27,6 +27,12 @@ export interface CupRow {
   readonly taste: string | null;
 }
 
+/** Zo lang na het zetten vraagt de app nog om een kop te proeven (review 26 dec 2026, punt 17). Een aanname: daarna weet je het niet meer. */
+export const TO_TASTE_DAYS = 7;
+/** Staat deze kop nog op je lijstje om te proeven? Oudere koppen kun je nog wel invullen, maar ze vragen er niet meer om. */
+export const isToTaste = (r: Pick<CupRow, 'status' | 'tasted' | 'at'>, now: number): boolean =>
+  r.status === 'complete' && !r.tasted && now - r.at <= TO_TASTE_DAYS * 86_400_000;
+
 const STRENGTH_SHORT: Readonly<Record<string, string>> = { '-2': 'veel te slap', '-1': 'iets slap', '0': 'precies goed', '1': 'iets sterk', '2': 'veel te sterk' };
 const ACIDITY_SHORT: Readonly<Record<string, string>> = { flat: 'vlak', lively: 'levendig', sharp: 'scherp' };
 const FINISH_SHORT: Readonly<Record<string, string>> = { sweet_clean: 'zoet en schoon', bitter: 'bitter', drying: 'droog in de mond', hollow: 'hol' };

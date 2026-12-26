@@ -130,17 +130,45 @@ export interface GrindChart {
 
 const Z80 = 1.2815515655446004;
 
-/** De techniek met de meeste metingen (bij gelijk: de laatst gebruikte). Null onder de 3 metingen. */
-export function grindChart(state: EngineState): GrindChart | null {
+/** Vanaf zoveel bruikbare metingen heeft een techniek een eigen grafiek. */
+export const GRIND_CHART_MIN = 3;
+
+export interface GrindChartOption { readonly key: string; readonly technique: TechniqueRef; readonly method: Method; readonly n: number }
+export interface GrindChartOptions {
+  /** De technieken met genoeg metingen, de laatst gezette eerst. */
+  readonly options: readonly GrindChartOption[];
+  /** De techniek van de laatste afgeronde kop, als die nog te weinig metingen heeft voor een grafiek. */
+  readonly tooFew: GrindChartOption | null;
+}
+
+/**
+ * Welke grafieken er zijn (review 26 dec 2026, punt 15). Tot dan stond er altijd de techniek met de meeste metingen; zette je
+ * inmiddels iets anders, dan keek je naar de verkeerde.
+ */
+export function grindChartOptions(state: EngineState): GrindChartOptions {
+  const facts = factsOf(state);
+  const keyOf = (x: { method: Method; technique: TechniqueRef }): string => `${x.method}|${x.technique}`;
+  const n = new Map<string, number>();
+  for (const o of tailObservationsOf(facts)) n.set(keyOf(o), (n.get(keyOf(o)) ?? 0) + 1);
+  const seen = new Map<string, GrindChartOption>();
+  for (const id of [...facts.cupOrder].reverse()) {
+    const c = facts.cups.get(id)!;
+    if (c.status !== 'complete' || seen.has(keyOf(c))) continue;
+    seen.set(keyOf(c), { key: keyOf(c), technique: c.technique, method: c.method, n: n.get(keyOf(c)) ?? 0 });
+  }
+  const all = [...seen.values()];
+  const last = all[0] ?? null;
+  return { options: all.filter(o => o.n >= GRIND_CHART_MIN), tooFew: last && last.n < GRIND_CHART_MIN ? last : null };
+}
+
+/** De grafiek van één techniek: standaard die van je laatste kop, of anders de laatst gezette met genoeg metingen. */
+export function grindChart(state: EngineState, key: string | null = null): GrindChart | null {
+  const { options } = grindChartOptions(state);
+  const pick = options.find(o => o.key === key) ?? options[0];
+  if (!pick) return null;
+  const { method, technique } = pick;
   const obs = tailObservationsOf(factsOf(state));
-  if (obs.length < 3) return null;
-  const count = new Map<string, number>();
-  for (const o of obs) count.set(`${o.method}|${o.technique}`, (count.get(`${o.method}|${o.technique}`) ?? 0) + 1);
-  const latestKey = `${obs[obs.length - 1]!.method}|${obs[obs.length - 1]!.technique}`;
-  const [key] = [...count].sort((a, b) => b[1] - a[1] || (a[0] === latestKey ? -1 : b[0] === latestKey ? 1 : 0))[0]!;
-  const [method, technique] = key.split('|') as [Method, TechniqueRef];
   const mine = obs.filter(o => o.method === method && o.technique === technique);
-  if (mine.length < 3) return null;
   const waters = mine.map(o => o.waterG).sort((a, b) => a - b);
   const waterG = waters[waters.length >> 1]!;
   const fit = fitGrind(obs, method, technique, null);
