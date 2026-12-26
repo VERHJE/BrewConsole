@@ -77,3 +77,37 @@ for (const scheme of SCHEMES) {
     await ctx.close();
   });
 }
+
+test('Hoffmann (1 kop): vijf gieten met swirl na de eerste en de laatste, geen stappen die de bron niet noemt, en de molen verzetten staat vooraan', async () => {
+  const ctx = await app.browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await importLog(page, app.base, json);
+  await page.goto(app.base + '#/zetten');
+  await page.waitForSelector('.recipe .numbers');
+  await page.click('summary:has-text("Meer opties")');
+  await page.selectOption('select[name=technique]', 'hoffmann_one_cup');
+  await page.waitForSelector('h2:has-text("Hoffmann (1 kop)")');
+  const hoe = await page.locator('ol.pourline li').evaluateAll(els => els.map(e => e.querySelector('.how')?.textContent ?? ''));
+  assert.deepEqual(hoe, ['swirl', '', '', '', 'swirl']);
+  const click = (await text(page, '.recipe .numbers')).match(/klik (\d+)/)[1];
+  const before = await text(page, '.aprep >> nth=0');
+  assert.match(before, new RegExp(`Voor je begint\\s*Zet de molen op klik ${click} \\(bij je vorige kop: klik \\d+\\)\\.`));
+  assert.doesNotMatch(before, /Spoel|kuiltje/);
+  // De bron noemt één eindtijd, geen band: dan niet "tussen 3:00 en 3:00".
+  assert.equal(await page.locator('.recipe p.meta:has-text("Verwacht klaar")').innerText(), 'Verwacht klaar rond 3:00.');
+  await page.click('.startbar button');
+  await page.waitForSelector('.timer.ready');
+  assert.match(await text(page, '.stepprep'), new RegExp(`Zet de molen op klik ${click} `));
+  await page.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
+  await page.click('button:has-text("Start")');
+  // Eerst tot de timer echt loopt, dan pas vooruit; en daarna tot het scherm op giet 2 staat.
+  await page.waitForSelector('.pprog:has-text("Giet 1 van 5")');
+  await page.clock.fastForward(50_000);
+  await page.waitForSelector('.pprog:has-text("Giet 2 van 5")');
+  assert.match(await text(page, '.steptip'), /Wacht dan tot 1:10/);
+  assert.equal(await page.locator('.stepprep:has-text("Zet de molen")').count(), 0, 'na de start niet meer');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

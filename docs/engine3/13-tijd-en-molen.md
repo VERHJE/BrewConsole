@@ -35,7 +35,25 @@ Engine 2 leert het effect van een klik pas na 6 zetsels met minstens twee stande
 - **Laat de klik met rust** zolang de kans op 'in de band' minstens 80 % is én het verwachte einde binnen 20 s van het doel ligt.
 - **Anders** de klik (±4) waarvan het verwachte einde het dichtst bij het doel ligt, mits dat het einde minstens 8 s dichter brengt of de kans met minstens 10 punten verhoogt.
 - **De melding "Het einde wijkt af van het doel …"** komt alleen als er geen betere klik is én het verwachte einde buiten de band en meer dan 20 s van het doel ligt (sinds 26 dec 2026). Een doel van één tijdstip (Hoffmann, 3:30) heeft geen band. De kans "in de band" is daar altijd 0, en de melding kwam dus ook bij een verwacht einde van precies 3:30.
-- **Huidige klik:** de geplande, anders de laatste van deze zak, van deze techniek, de laatste van alle, en zonder gegevens 16. Wat er door een maalproef bij kwam, gaat er eerst af (doc 20).
+- **Huidige klik (V60, sinds 26 dec 2026, `e3-grind-0.3`):** de geplande, anders de laatste kop met deze techniek van deze zak, anders de laatste met deze techniek van een andere zak. Wat er door een maalproef bij kwam, gaat er eerst af (doc 20). Zonder gegevens 16.
+- **Een techniek zonder eigen koppen** begint op de klik waarbij het model het einde het dichtst bij het doel verwacht, hooguit 2 klikken buiten de klikken waarop al gezet is. Die 2 is een aanname; zonder grens was de uitkomst in de simulatie gelijk.
+- **Waarom:** eerst telde de laatste kop van de zak, met welke techniek ook. Na een reeks Hoffmann op klik 8 begon Kasuya op klik 12, terwijl de eigen Kasuya-koppen op 15 tot 17 stonden.
+- **Op het scherm:** staat de molen door zo'n wissel anders dan bij de vorige kop, dan is "Zet de molen op klik 15 (bij je vorige kop: klik 8)" de eerste regel onder "Voor je begint", ook in de timer.
+
+### Gemeten: de klik na een wissel van techniek (26 dec 2026)
+
+`node engine3/eval/switch-sim.ts 60`: 5 zakken × 10 koppen, vijf technieken, 60 herhalingen per wereld. Hoeveel technieken verschillen en hoe vaak er gewisseld wordt, zijn aannames.
+
+| Wereld | Naast het doel na een wissel: was → is | Binnen 20 s na een wissel | Alle koppen |
+|---|---|---|---|
+| basis | 39 → 24 s | 39 → 60 % | 24 → 19 s |
+| technieken lijken op elkaar | 35 → 20 s | 42 → 64 % | 22 → 17 s |
+| technieken verschillen veel | 49 → 32 s | 35 → 52 % | 29 → 23 s |
+| zelden wisselen | 47 → 28 s | 36 → 57 % | 22 → 18 s |
+| flauw klikeffect (−7 %) | 40 → 27 s | 37 → 52 % | 28 → 23 s |
+| steil klikeffect (−16 %) | 37 → 25 s | 44 → 60 % | 22 → 18 s |
+
+**Op de eigen koppen is het verschil nog niet te zien.** In het logboek zitten 6 wissels van techniek op de V60. Achteraf berekend met alle koppen ligt de oude regel daar gemiddeld 51 s naast het doel en de nieuwe 50 s. Eén wissel (naar een techniek zonder eigen koppen) wordt slechter: 22 → 64 s. Teruggaan naar een techniek met eigen koppen op een andere klik, waar de regel vooral voor bedoeld is, kwam bijna niet voor.
 
 ## De molen (Timemore Chestnut C3S Pro)
 

@@ -52,7 +52,8 @@ for (const scheme of SCHEMES) {
     await page.click('summary:has-text("Meer opties")');
     const own = await page.locator('select[name=technique] > option').allInnerTexts();
     assert.ok(own.some(o => /Chemex Stumptown/.test(o)));
-    assert.equal(await page.locator('select[name=technique] optgroup option:has-text("Hoffmann")').count(), 1);
+    // Sinds 26 dec 2026 twee recepten van Hoffmann: de Ultimate en 1 kop.
+    assert.deepEqual(await page.locator('select[name=technique] optgroup option:has-text("Hoffmann")').evaluateAll(os => os.map(o => o.value)), ['hoffmann_ultimate', 'hoffmann_one_cup']);
     await page.selectOption('select[name=technique]', 'chemex_stumptown');
     await page.waitForSelector('h2:has-text("Chemex Stumptown")');
     const hoe = await page.locator('ol.pourline li').allInnerTexts();

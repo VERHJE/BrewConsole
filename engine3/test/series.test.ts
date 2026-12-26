@@ -7,7 +7,7 @@ import { mixed, waterTrialMix } from '../src/data/water.ts';
 import { TECH_WORLDS, simulateTechnique, type StrategyName } from '../eval/technique-sim.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
 import { GRINDER_C3S_PRO } from '../src/data/grinder.ts';
-import type { Acidity, Advice, EngineEvent, Finish, GoalHit, Liking, Missed, PairArm, PlanRequest, VsLast, WaterInfo, WaterMix, WheelCategory } from '../src/types.ts';
+import type { Acidity, Advice, EngineEvent, Finish, GoalHit, Liking, Missed, PairArm, PlanRequest, TechniqueId, VsLast, WaterInfo, WaterMix, WheelCategory } from '../src/types.ts';
 import type { EpochMs, Grams, Seconds } from '../src/units.ts';
 
 // Review 6 dec 2026, stap 1 (proef om en om) en stap 2 (smaaklus).
@@ -406,4 +406,41 @@ test('na een maalproef zonder winst staat de molen weer op de gewone klik, niet 
       ev = brewAsPredicted(ev, x, null, { plain: true });
     }
   }
+});
+
+test('techniekproef: elke techniek krijgt zijn eigen klik; A blijft op die van kop 1, B mag na zijn eerste kop bijstellen (review 26 dec 2026, punt 6)', () => {
+  let ev: EngineEvent[] = [bean('z', ['bloemig'])];
+  for (let i = 0; i < 3; i++) ev = brewAsPredicted(ev, ask(ev, { noTrial: true }), { acidity: 'lively', goalHit: 'yes', liking: 4 }, { plain: true });
+  const first = ask(ev);
+  assert.equal(first.trial?.kind, 'technique');
+  const variant = first.trial!.variant.technique as TechniqueId;
+  const own = ask(ev, { technique: variant, noTrial: true }).recipe.grindClick!;
+  assert.notEqual(own, first.recipe.grindClick, 'anders toetst deze test niets');
+  assert.equal(first.trial!.variant.grindClick, own);
+  const clicks: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = ask(ev);
+    assert.equal(a.trial?.series?.step, i + 1);
+    clicks.push(a.recipe.grindClick!);
+    if (i > 0) assert.match(a.reasons.find(r => r.code === 'trial.series_next')!.text, /Elke techniek krijgt de klik die bij haar hoort\.$/);
+    ev = brewAsPredicted(ev, a, { liking: 4, vsLast: i ? 'same' : null });
+  }
+  assert.equal(clicks[0], first.recipe.grindClick);
+  assert.equal(clicks[2], clicks[0], 'A blijft gelijk');
+  assert.equal(clicks[1], own);
+  const facts = learnFacts(ev);
+  const o = seriesOutcomes(facts).find(x => x.lever === 'technique')!;
+  assert.equal(o.control.grindClick, clicks[0]);
+  assert.equal(o.variant.grindClick, clicks[3], 'vastgelegd zoals gezet');
+});
+
+test('een maalvoorkeur geldt alleen voor die zak: een nieuwe zak begint op de gewone klik van die techniek', () => {
+  const own = { technique: 'kasuya_46' as const };
+  const bitter: Taste = { ...DUNE, finish: ['bitter'] };
+  let ev: EngineEvent[] = [bean(), bean('y')];
+  for (let i = 0; i < 8; i++) ev = brewAsPredicted(ev, ask(ev, { ...own, noTrial: true }), bitter, { plain: true });
+  const click0 = ask(ev, own).recipe.grindClick!;
+  for (let i = 0; i < 4; i++) ev = brewAsPredicted(ev, ask(ev, own), i % 2 ? { acidity: 'lively', liking: 4.5, vsLast: 'better' } : { ...bitter, liking: 3.5, vsLast: i ? 'worse' : null });
+  assert.equal(ask(ev, { ...own, noTrial: true }).recipe.grindClick, click0 + 1);
+  assert.equal(ask(ev, { ...own, beanId: 'y', noTrial: true }).recipe.grindClick, click0);
 });

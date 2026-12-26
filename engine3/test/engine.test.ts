@@ -136,7 +136,9 @@ test('techniek: na twee geproefde Kasuya-koppen van een bloemige zak komt er een
   assert.deepEqual([a.trial!.control.technique, a.trial!.variant.technique], ['kasuya_46', 'wendelboe']);
   assert.equal(a.trial!.control.doseG, a.recipe.doseG);
   assert.equal(a.trial!.variant.doseG, a.recipe.doseG);
-  assert.equal(a.trial!.variant.grindClick, a.recipe.grindClick);
+  // Sinds 26 dec 2026 heeft de variant zijn eigen klik: Wendelboe giet voor het laatst op 1:00 in plaats van 2:40 en loopt dus langer door.
+  assert.equal(a.trial!.variant.grindClick, ask(ev, { technique: 'wendelboe' }).recipe.grindClick);
+  assert.notEqual(a.trial!.variant.grindClick, a.recipe.grindClick);
   // Sinds 6 dec 2026 een proef om en om: kop 1 is de controle, en dat is het gewone recept.
   assert.ok(a.reasons.some(r => r.code === 'trial.rule_technique'));
   assert.deepEqual({ ...a.trial!.series!, why: '' }, { lever: 'technique', status: 'proposal', step: 1, of: 4, arm: 'control', armLabel: 'Kasuya 4:6', controlLabel: 'Kasuya 4:6', variantLabel: 'Wendelboe pour-over', water: null, why: '' });

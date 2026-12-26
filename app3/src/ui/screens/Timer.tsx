@@ -3,7 +3,7 @@ import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { factsOf, mixLabel, seriesStepOf } from '../../../../engine3/src/index.ts';
 import { href } from '../../core/router.ts';
-import { clock, nl1, pourLines, techniqueName } from '../../core/brew.ts';
+import { clock, grinderTurnLine, nl1, pourLines, techniqueName } from '../../core/brew.ts';
 import {
   abandonTimer, askLateTap, drainedTap, drainedUndo, finishTimer, finishTooLate, pauseTimer, resumeTimer, startTimer, pourStates, stepGuide,
   timerEventsFor, timerView, type StepKind
@@ -129,7 +129,8 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
   // Proef om en om (review 6 dec 2026): welke kop van de reeks, en bij een waterproef het water bovenaan "Voor je begint".
   const step = seriesStepOf(facts, brewId);
   const cupWater = facts.cups.get(brewId)?.water ?? null;
-  const prep = [...(step?.lever === 'water' && cupWater ? [`Water: ${mixLabel(cupWater)}.`] : []), ...guide.prep];
+  const turn = guide.kind === 'ready' ? grinderTurnLine(state, recipe.grindClick, brewId) : null;
+  const prep = [...(turn ? [turn] : []), ...(step?.lever === 'water' && cupWater ? [`Water: ${mixLabel(cupWater)}.`] : []), ...guide.prep];
   const end = recipe.expectedEndSec ? clock(recipe.expectedEndSec.mid) : null;
   const band = recipe.expectedEndSec && recipe.expectedEndSec.hi > recipe.expectedEndSec.lo ? recipe.expectedEndSec : null;
   const check = band ? endVsBand(band, Math.round(t)) : null;

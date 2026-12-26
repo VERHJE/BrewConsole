@@ -22,7 +22,7 @@ import type { FactState } from './state.ts';
 import type { Method, TechniqueId, TechniqueRef } from './types.ts';
 import type { Band } from './units.ts';
 
-export const GRIND_MODEL_VERSION = 'e3-grind-0.2';
+export const GRIND_MODEL_VERSION = 'e3-grind-0.3';
 
 const P = GRIND_PRIORS;
 const Z80 = 1.2815515655446004; // 80 %-interval
@@ -257,7 +257,11 @@ export interface GrindAdvice {
 export interface GrindPlan {
   readonly version: string;
   readonly currentClick: number;
-  readonly clickSource: 'planned' | 'bean' | 'technique' | 'recipe' | 'last' | 'default';
+  /**
+   * Waar de klik vandaan komt waar het advies van uitgaat: gepland, de laatste kop met deze techniek (van deze zak: 'bean', anders
+   * 'technique'), het recept zelf, het molenmodel (een techniek zonder eigen koppen), de laatste kop met een andere techniek, of de standaard.
+   */
+  readonly clickSource: 'planned' | 'bean' | 'technique' | 'recipe' | 'model' | 'last' | 'default';
   readonly n: number;
   readonly nTechnique: number;
   readonly nBean: number;
@@ -290,11 +294,15 @@ export function currentClickFor(facts: FactState, technique: TechniqueRef, beanI
   if (method === 'chemex') return chemexCurrentClick(facts, technique, beanId, doseG ?? null);
   // Een klik van de V60 zegt niets over de Chemex (en omgekeerd): alleen koppen van dezelfde brewer tellen.
   const cups = facts.cupOrder.map(id => facts.cups.get(id)!).filter(c => c.grindClick !== null && c.method === method);
-  const byBean = beanId ? cups.filter(c => c.beanId === beanId) : [];
-  if (byBean.length) return { click: byBean[byBean.length - 1]!.grindClick!, source: 'bean' };
+  // Eerst dezelfde techniek (review 26 dec 2026, punt 6). Tot dan telde de laatste kop van de zak, met welke techniek ook: na Hoffmann
+  // (klik 8) begon Kasuya op klik 12, terwijl de eigen Kasuya-koppen op 15 tot 17 stonden.
   const byTech = cups.filter(c => c.technique === technique);
-  if (byTech.length) return { click: byTech[byTech.length - 1]!.grindClick!, source: 'technique' };
-  if (cups.length) return { click: cups[cups.length - 1]!.grindClick!, source: 'last' };
+  const own = beanId ? byTech.filter(c => c.beanId === beanId).at(-1) : undefined;
+  if (own) return { click: own.grindClick!, source: 'bean' };
+  if (byTech.length) return { click: byTech.at(-1)!.grindClick!, source: 'technique' };
+  // Nog nooit met deze techniek gezet: de laatste klik van deze zak, anders van alle koppen. grindPlan kiest daar met het model een betere.
+  const other = (beanId ? cups.filter(c => c.beanId === beanId).at(-1) : undefined) ?? cups.at(-1);
+  if (other) return { click: other.grindClick!, source: 'last' };
   return { click: GRINDER_C3S_PRO.defaultStartClick, source: 'default' };
 }
 
@@ -328,10 +336,34 @@ function chemexCurrentClick(facts: FactState, technique: TechniqueRef, beanId: s
   return { click: doseG && doseG > 0 ? chemexClickForDose(doseG) : C.defaultStartClick, source: 'default' };
 }
 
+/** Zoveel klikken mag een eerste kop met een nieuwe techniek buiten de klikken liggen waarop al gezet is. Aanname (gemeten: geen verschil met geen grens). */
+export const START_BEYOND_USED = 2;
+
+/**
+ * V60, een techniek zonder eigen koppen: de klik waarbij het model het einde het dichtst bij het doel verwacht. Het gebruikt wat de andere
+ * koppen zeggen over de molen en de zak. In de simulatie lag de eerste kop na een wissel zo gemiddeld 25 in plaats van 34 s naast het doel.
+ */
+function modelStartClick(facts: FactState, req: GrindRequest, fit: GrindFit): number {
+  const used = facts.cupOrder.map(id => facts.cups.get(id)!).filter(c => c.method === req.method && c.grindClick !== null).map(c => c.grindClick!);
+  const win = GRINDER_C3S_PRO.adviceWindow;
+  const lo = Math.max(win.lo, Math.min(win.hi, Math.min(...used) - START_BEYOND_USED));
+  const hi = Math.min(win.hi, Math.max(win.lo, Math.max(...used) + START_BEYOND_USED));
+  let best = lo, bestDist = Infinity;
+  for (let c = lo; c <= hi; c++) {
+    const end = req.lastPourAtSec + predictTail(fit, { technique: req.technique, beanId: req.beanId, click: c, waterG: req.waterG }).median;
+    const dist = Math.abs(end - req.targetEnd.mid);
+    if (dist < bestDist - 1e-9) { best = c; bestDist = dist; }
+  }
+  return best;
+}
+
 export function grindPlan(facts: FactState, req: GrindRequest): GrindPlan {
   const obs = tailObservationsOf(facts);
   const fit = fitGrind(obs, req.method, req.technique, req.beanId);
-  const { click: cur, source } = currentClickFor(facts, req.technique, req.beanId, req.currentClick, req.method, req.doseG);
+  const from = currentClickFor(facts, req.technique, req.beanId, req.currentClick, req.method, req.doseG);
+  const byModel = req.method === 'v60' && from.source === 'last' && fit.n > 0;
+  const cur = byModel ? modelStartClick(facts, req, fit) : from.click;
+  const source: GrindPlan['clickSource'] = byModel ? 'model' : from.source;
   const at = (click: number): TailPrediction => predictTail(fit, { technique: req.technique, beanId: req.beanId, click, waterG: req.waterG });
   const now = at(cur);
   const pNow = pInBand(now, req.lastPourAtSec, req.targetEnd.lo, req.targetEnd.hi);
