@@ -52,6 +52,7 @@ export function validateEvent(e: unknown): ValidationIssue[] {
         if (k in f && f[k] !== null && !isIsoDate(f[k])) bad(`data.fields.${k}`, 'geen YYYY-MM-DD');
       }
       if (f['shopUrl'] !== undefined && f['shopUrl'] !== null && !isShopUrl(f['shopUrl'])) bad('data.fields.shopUrl', 'moet een http(s)-adres zijn');
+      if (d['newBag'] !== undefined && !(isObj(d['newBag']) && isNum(d['newBag']['from']) && d['newBag']['from'] >= 0)) bad('data.newBag', 'moet een begintijd hebben');
       break;
     }
     case 'bean.archive':

@@ -23,7 +23,7 @@ Bron van waarheid: `engine3/src/types.ts`. De regels staan in `engine3/src/event
 
 | kind | data (kort) | Regel |
 |---|---|---|
-| `bean.upsert` | beanId, fields (deel van BeanFields), sources per veld, legacy | later vult aan of overschrijft per veld |
+| `bean.upsert` | beanId, fields (deel van BeanFields), sources per veld, legacy, newBag (optioneel) | later vult aan of overschrijft per veld; met `newBag` begint een nieuwe zak van dezelfde koffie, zie [23-nieuwe-zak.md](23-nieuwe-zak.md) |
 | `bean.archive` | beanId | zak is op of weg |
 | `brew.plan` | brewId, beanId, goal, engine (naam en versie), recipe, trialId, legacy | één per zetsel |
 | `brew.timer` | brewId, type, tSec, pourIndex | start, pauze, 'erdoor', bed droog, klaar of afgebroken |

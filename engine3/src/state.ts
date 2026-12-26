@@ -16,7 +16,17 @@ import type {
 
 /** Klopte de eindtijd? Zie CupFacts.endTiming. */
 export type EndTiming = 'confirmed' | 'estimated' | 'unknown';
-import type { Clicks, EpochMs, Grams, Seconds, TdsPct } from './units.ts';
+import type { Clicks, EpochMs, Grams, IsoDate, Seconds, TdsPct } from './units.ts';
+
+/** Eén gekochte zak van een koffie (contract e3-contract-1.9). Koffie die je vaker koopt heeft er meer. */
+export interface BagFacts {
+  /** De gebeurtenis die deze zak begon; intrekken voegt hem weer bij de vorige. null = de eerste zak. */
+  readonly eventId: string | null;
+  /** Koppen vanaf dit moment komen uit deze zak. */
+  readonly from: EpochMs;
+  readonly roastDate: IsoDate | null;
+  readonly bagSizeG: Grams | null;
+}
 
 export interface BeanFacts {
   readonly beanId: string;
@@ -25,6 +35,8 @@ export interface BeanFacts {
   readonly legacy: Readonly<Record<string, unknown>>;
   readonly archived: boolean;
   readonly firstAt: EpochMs;
+  /** De gekochte zakken, op begintijd; altijd minstens één. De laatste is de zak die nu open is: `fields` heeft daar de gegevens van. */
+  readonly bags: readonly BagFacts[];
   /** Zetsels van deze zak, op tijd. */
   readonly brewIds: readonly string[];
 }
@@ -106,7 +118,7 @@ export function learnFacts(events: readonly EngineEvent[]): FactState {
   const eff = effectiveEvents(mergeLogs(events).events);
   const notes: string[] = [];
 
-  const beans = new Map<string, Mutable<BeanFacts> & { brewIds: string[]; fields: Partial<BeanFields>; sources: Partial<Record<keyof BeanFields, FieldSource>>; legacy: Record<string, unknown> }>();
+  const beans = new Map<string, Mutable<BeanFacts> & { brewIds: string[]; bags: BagFacts[]; fields: Partial<BeanFields>; sources: Partial<Record<keyof BeanFields, FieldSource>>; legacy: Record<string, unknown> }>();
   const plans = new Map<string, BrewPlanEvent>();
   const timers = new Map<string, BrewTimerEvent[]>();
   const actuals = new Map<string, BrewActualsEvent>();
@@ -120,10 +132,14 @@ export function learnFacts(events: readonly EngineEvent[]): FactState {
     switch (ev.kind) {
       case 'bean.upsert': {
         const d = (ev as BeanUpsertEvent).data;
-        const b = beans.get(d.beanId) ?? { beanId: d.beanId, fields: {}, sources: {}, legacy: {}, archived: false, firstAt: ev.at, brewIds: [] };
+        const b = beans.get(d.beanId) ?? { beanId: d.beanId, fields: {}, sources: {}, legacy: {}, archived: false, firstAt: ev.at, bags: [{ eventId: null, from: 0 as EpochMs, roastDate: null, bagSizeG: null }], brewIds: [] };
         Object.assign(b.fields, d.fields);
         Object.assign(b.sources, d.sources);
         if (d.legacy) Object.assign(b.legacy, d.legacy);
+        // Een nieuwe zak begint; elke andere aanpassing geldt voor de zak die nu open is. Zo houden oude koppen hun eigen branddatum.
+        if (d.newBag) b.bags.push({ eventId: ev.id, from: Math.max(d.newBag.from, b.bags.at(-1)!.from) as EpochMs, roastDate: null, bagSizeG: null });
+        const bag = b.bags.pop()!;
+        b.bags.push({ ...bag, roastDate: d.fields.roastDate !== undefined ? d.fields.roastDate : bag.roastDate, bagSizeG: d.fields.bagSizeG !== undefined ? d.fields.bagSizeG : bag.bagSizeG });
         beans.set(d.beanId, b);
         break;
       }
@@ -269,6 +285,13 @@ export function factsOf(state: EngineState): FactState {
   const s = state as Partial<FactState>;
   if (!s || s.__engineState !== true || !(s.cups instanceof Map)) throw new Error('onbekende engine-toestand');
   return s as FactState;
+}
+
+/** Uit welke gekochte zak kwam een kop van dit moment? Index in `bean.bags`. */
+export function bagIndexAt(bean: Pick<BeanFacts, 'bags'>, at: number): number {
+  let i = 0;
+  bean.bags.forEach((b, k) => { if (b.from <= at) i = k; });
+  return i;
 }
 
 export interface CupFilter {

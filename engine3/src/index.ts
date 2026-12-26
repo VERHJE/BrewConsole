@@ -1,6 +1,6 @@
 // Engine 3 · publieke ingang. Nog zonder rekenlogica: dit is het contract waar de bouw aan moet
 // voldoen, plus de onderdelen die al klaar zijn (eenheden, logboek, migratie, techniekdata).
-export const ENGINE3_CONTRACT_VERSION = 'e3-contract-1.8' as const;
+export const ENGINE3_CONTRACT_VERSION = 'e3-contract-1.9' as const;
 
 export type * from './types.ts';
 export { EVENT_SCHEMA_VERSION } from './types.ts';
@@ -16,7 +16,7 @@ export type { TechniqueDef, SourceClass } from './data/techniques.ts';
 export { SELECTION_RULES } from './data/selection-rules.ts';
 export type { SelectionRule, RuleWhen } from './data/selection-rules.ts';
 export { FLAVOR_WHEEL, TAG_CATEGORY } from './data/flavor-wheel.ts';
-export { learnFacts, factsOf, cupsOf, countsBy } from './state.ts';
+export { learnFacts, factsOf, cupsOf, countsBy, bagIndexAt } from './state.ts';
 export type { FactState, CupFacts, BeanFacts, CupFilter, EndTiming } from './state.ts';
 export { buildRecipe, referenceRatio, RecipeError, KASUYA_DEFAULT_FIRST_SHARE, KASUYA_END_GUARD } from './recipe.ts';
 export type { RecipeInput, RecipeBuild } from './recipe.ts';

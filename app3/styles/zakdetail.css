@@ -58,3 +58,10 @@
 .beandetail .rest p { margin: 0 0 6px; }
 .beandetail .agesources ul { margin: 6px 0 0; padding-left: 1.1em; }
 .beandetail .agesources li { margin: 0 0 6px; font-size: var(--fs-s); }
+
+/* Dezelfde koffie opnieuw gekocht (26 dec 2026): de knop bij de zak, het formulier en de lijst met gekochte zakken. */
+.beandetail .rebuy { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.bags { list-style: none; margin: 0 0 10px; padding: 0; }
+.bags li { display: grid; gap: 2px; padding: 10px 0; }
+.bags li + li { border-top: 1px solid var(--line); }
+.bags small { color: var(--text-2); font-size: var(--fs-s); }

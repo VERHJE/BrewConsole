@@ -27,6 +27,7 @@ Engine 3 is de nieuwe rekenkern van Brew Console. Hij wordt vanaf nul gebouwd en
 | Proef om en om en de smaaklus (review 6 dec, stap 1 en 2) | [20-proef-om-en-om.md](20-proef-om-en-om.md) | klaar, contract 1.7 |
 | Te laat getikt (review 6 dec, stap 3) | [21-te-late-tik.md](21-te-late-tik.md) | klaar, contract 1.8 |
 | Opruimen, leeftijd van de koffie, filter (review 6 dec, stap 4 en 5) | [22-opruimen-leeftijd-filter.md](22-opruimen-leeftijd-filter.md) | klaar |
+| Dezelfde koffie opnieuw gekocht | [23-nieuwe-zak.md](23-nieuwe-zak.md) | klaar |
 
 ## Draaien
 

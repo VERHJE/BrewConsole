@@ -12,6 +12,7 @@ import {
 import type { Env } from '../../core/ids.ts';
 import type { PhotoStore } from '../../core/photos.ts';
 import { BeanFormView } from '../BeanFormView.tsx';
+import { prefillRefill } from './NieuweZak.tsx';
 import { BagArt, useApp, useSnapshot } from '../store-context.tsx';
 
 /** Eén melding voor het volgende scherm (de zakkenlijst), bijvoorbeeld als de foto niet opgeslagen kon worden. */
@@ -116,6 +117,9 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
   };
 
   const name = form.values.name || 'zak';
+  const active = sameNameBean(beanRows(state), form.values.name, beanId);
+  const archived = active ? null : sameNameBean(beanRows(state, { archived: true }), form.values.name, beanId);
+  const same = active ?? archived;
   return (
     <section>
       <div class="head"><a class="btn" href={beanId ? href('zakken', beanId) : href('zakken')} aria-label="Terug">Terug</a><h1>{beanId ? 'Zak bewerken' : 'Zak toevoegen'}</h1></div>
@@ -144,8 +148,11 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
         </div>
       </div>
       <BeanFormView form={form} problems={problems} onChange={setForm} />
-      {sameNameBean(beanRows(state), form.values.name, beanId) && (
-        <p class="banner" role="status">Er is al een zak met de naam “{form.values.name.trim()}”. Opslaan maakt een tweede zak; wil je de bestaande aanpassen, open die dan via Zakken.</p>)}
+      {same && (
+        <div class="banner asksdate">
+          <span role="status">Er is al een zak met de naam “{form.values.name.trim()}”{archived ? ' in het archief' : ''}.{beanId ? '' : ' Heb je dezelfde koffie opnieuw gekocht? Kies dan Nieuwe zak: je koppen en wat de app leerde blijven bij elkaar. Met Opslaan maak je een aparte zak.'}</span>
+          {!beanId && <span class="btns"><a class="btn" href={href('zakken', same.id, 'nieuwe-zak')} onClick={() => prefillRefill(same.id, form.values)}>Nieuwe zak van deze koffie</a></span>}
+        </div>)}
       {saveErr && <p class="banner warn" role="alert">{saveErr}</p>}
       <div class="actions editor-actions">
         <button class="btn primary" type="button" onClick={save} disabled={busy}>Opslaan</button>

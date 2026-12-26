@@ -35,9 +35,10 @@
 /* Gearchiveerde zakken onder de lijst, met Terugzetten (review 17 nov 2026, W2) */
 .archived { margin-top: 18px; }
 .archived .list.grouped { margin-top: 8px; }
-.archived .archrow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.archived .archrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; }
 .archived .archrow + .archrow { border-top: 1px solid var(--line); }
-.archived .archrow .itext { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.archived .archrow .btns { display: flex; gap: 8px; }
+.archived .archrow .itext { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; }
 .archived .archrow small { color: var(--text-2); font-size: var(--fs-s); }
 /* Toch afronden in de melding van een niet-afgerond zetsel */
 .latefinish { margin: 8px 0 10px; }

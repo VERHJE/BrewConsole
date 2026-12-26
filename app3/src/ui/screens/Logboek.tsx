@@ -6,14 +6,13 @@ import { METHOD_LABEL, OPEN_BREW_HOURS, paperLabel, clock, isStale, nl1, nl2, pa
 import { completeLate, finishTooLate } from '../../core/timer.ts';
 import type { CupFacts } from '../../../../engine3/src/index.ts';
 import { cupRows, brewDeleteEvent, isToTaste } from '../../core/insights.ts';
-import { daysSinceRoast } from '../../core/beans.ts';
+import { cupAgeDays } from '../../core/nieuwezak.ts';
 import { EmptyState } from '../EmptyState.tsx';
 import { IconLog } from '../icons.tsx';
 import { Stars } from '../Stars.tsx';
 import { ACIDITY_LABEL, formatLiking, FINISH_LABEL, GOALHIT_LABEL, STRENGTH_LABEL, VSLAST_LABEL } from '../../core/tasting.ts';
 import { compareById } from '../../core/vergelijk.ts';
 import { groupByMonth, matches } from '../../core/zoeken.ts';
-import { localDay } from '../../core/datum.ts';
 import { useState } from 'preact/hooks';
 import { Trends } from '../Insights.tsx';
 import { useMedia } from '../use-media.ts';
@@ -155,8 +154,8 @@ function Detail({ id }: { id: string }): JSX.Element {
   const c = facts.cups.get(id) ?? facts.abandoned.get(id);
   if (!c) return <section><h1>Kop niet gevonden</h1><a class="btn" href={href('logboek')}>Terug</a></section>;
   const bean = c.beanId ? facts.beans.get(c.beanId) : undefined;
-  // Review 6 dec 2026, stap 5: hoe oud de koffie was bij deze kop (dagen na de branddatum van de zak).
-  const cupAge = daysSinceRoast(typeof bean?.fields.roastDate === 'string' ? bean.fields.roastDate : null, localDay(c.at));
+  // Review 6 dec 2026, stap 5: hoe oud de koffie was bij deze kop (dagen na de branddatum van de zak waar hij uit kwam).
+  const cupAge = cupAgeDays(state, c);
   const t = c.tasting;
   const lines = pourLines(c.planned);
   const others = cupRows(state, c.beanId).filter(o => o.id !== id && o.status === 'complete').slice(0, 20);

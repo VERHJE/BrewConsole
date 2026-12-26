@@ -185,6 +185,12 @@ export type BeanUpsertEvent = EventEnvelope<'bean.upsert', {
   readonly sources: Partial<Record<BeanFieldKey, FieldSource>>;
   /** Gegevens uit de huidige app zonder vaste plek in Engine 3 (voorraad, favoriet, profiel …), ongewijzigd. */
   readonly legacy: Readonly<Record<string, unknown>> | null;
+  /**
+   * Opnieuw gekocht: vanaf `from` komen de koppen uit een nieuwe zak van dezelfde koffie, met de branddatum en zakgrootte uit
+   * `fields` (contract e3-contract-1.9, 26 dec 2026). Weggelaten = een gewone aanpassing van de zak die nu open is. Oudere versies
+   * laten dit veld door en zien alleen de nieuwe datum en grootte.
+   */
+  readonly newBag?: { readonly from: EpochMs };
 }>;
 
 export type BeanArchiveEvent = EventEnvelope<'bean.archive', { readonly beanId: string }>;

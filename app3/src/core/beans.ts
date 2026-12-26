@@ -2,9 +2,9 @@
 // Elk veld houdt zijn herkomst bij; zodra de gebruiker een veld aanpast wordt de bron 'user'.
 
 import {
-  factsOf, isoDate, scanBeanText, g, normaliseShopUrl, isShopUrl, effectiveEvents,
+  bagIndexAt, factsOf, isoDate, scanBeanText, g, normaliseShopUrl, isShopUrl, effectiveEvents,
   type BeanFieldKey, type BeanFields, type BeanProcess, type BeanScan, type BeanUpsertEvent, type EngineState,
-  type FieldSource, type ProcessBase, type RoastLevel, type BeanArchiveEvent, type ScanSource, type EngineEvent, type RetractEvent
+  type FieldSource, type ProcessBase, type RoastLevel, type BeanArchiveEvent, type ScanSource, type EngineEvent, type Grams, type IsoDate, type RetractEvent
 } from '../../../engine3/src/index.ts';
 import { newId, type Env } from './ids.ts';
 import { localDay } from './datum.ts';
@@ -155,6 +155,24 @@ export function editForm(form: BeanForm, key: FormKey, value: string): BeanForm 
 export interface FormResult { readonly ok: true; readonly fields: Partial<BeanFields>; readonly sources: Partial<Record<BeanFieldKey, FieldSource>> }
 export interface FormProblem { readonly ok: false; readonly problems: Readonly<Partial<Record<FormKey, string>>> }
 
+type Parsed<T> = { readonly value: T | null } | { readonly problem: string };
+
+/** Een ingevulde branddatum; leeg is toegestaan (niet elke zak vermeldt hem). */
+export function parseRoastDate(v: string, nowMs: number): Parsed<IsoDate> {
+  if (!v) return { value: null };
+  try {
+    const d = isoDate(v);
+    return d > localDay(nowMs) ? { problem: 'Deze datum ligt in de toekomst.' } : { value: d };
+  } catch { return { problem: 'Gebruik een datum als 2026-11-05.' }; }
+}
+
+/** Een ingevulde zakgrootte in gram; leeg is toegestaan. */
+export function parseBagSize(v: string): Parsed<Grams> {
+  if (!v.trim()) return { value: null };
+  const n = Number(v.replace(',', '.'));
+  return !Number.isFinite(n) || n < 20 || n > 5000 ? { problem: 'Geef een gewicht tussen 20 en 5000 gram.' } : { value: g(Math.round(n)) };
+}
+
 export function validateForm(form: BeanForm, env: Env): FormResult | FormProblem {
   const v = form.values;
   const problems: Partial<Record<FormKey, string>> = {};
@@ -177,18 +195,11 @@ export function validateForm(form: BeanForm, env: Env): FormResult | FormProblem
   } else { fields.process = { base: 'unknown', fermentation: [], experimental: false, decaf: null, ambiguousTerm: null }; sources.process = 'user'; }
   if (v.roastLevel) { fields.roastLevel = v.roastLevel as RoastLevel; sources.roastLevel = src('roastLevel'); }
   else { fields.roastLevel = null; sources.roastLevel = 'user'; }
-  if (v.roastDate) {
-    try {
-      const d = isoDate(v.roastDate);
-      if (d > localDay(env.now())) problems.roastDate = 'Deze datum ligt in de toekomst.';
-      else { fields.roastDate = d; sources.roastDate = src('roastDate'); }
-    } catch { problems.roastDate = 'Gebruik een datum als 2026-11-05.'; }
-  } else { fields.roastDate = null; sources.roastDate = 'user'; }
-  if (v.bagSizeG.trim()) {
-    const n = Number(v.bagSizeG.replace(',', '.'));
-    if (!Number.isFinite(n) || n < 20 || n > 5000) problems.bagSizeG = 'Geef een gewicht tussen 20 en 5000 gram.';
-    else { fields.bagSizeG = g(Math.round(n)); sources.bagSizeG = src('bagSizeG'); }
-  } else { fields.bagSizeG = null; sources.bagSizeG = 'user'; }
+  const date = parseRoastDate(v.roastDate, env.now()), size = parseBagSize(v.bagSizeG);
+  if ('problem' in date) problems.roastDate = date.problem;
+  else { fields.roastDate = date.value; sources.roastDate = date.value ? src('roastDate') : 'user'; }
+  if ('problem' in size) problems.bagSizeG = size.problem;
+  else { fields.bagSizeG = size.value; sources.bagSizeG = size.value ? src('bagSizeG') : 'user'; }
   if (v.shopUrl.trim()) {
     const u = normaliseShopUrl(v.shopUrl);
     if (!u) problems.shopUrl = 'Geef een webadres, bijvoorbeeld brander.nl/zak.';
@@ -278,14 +289,14 @@ export interface StockView {
   readonly low: boolean;
 }
 
-/** Telt de dosis van alle afgeronde koppen met deze zak; `typicalDoseG` is de laatste kop (of 15 g). */
+/** Telt de dosis van alle afgeronde koppen uit de zak die nu open is; een gewone dosis is de laatste kop met deze koffie (of 15 g). */
 export function stockView(state: EngineState, beanId: string): StockView {
   const f = factsOf(state);
   const bean = f.beans.get(beanId);
   const size = bean?.fields.bagSizeG ?? null;
   if (!bean || !size) return { remainingG: null, cupsLeft: null, low: false };
   const cups = [...f.cups.values()].filter(c => c.beanId === beanId && c.status === 'complete').sort((a, b) => a.at - b.at);
-  const used = cups.reduce((a, c) => a + c.doseG, 0);
+  const used = cups.filter(c => bagIndexAt(bean, c.at) === bean.bags.length - 1).reduce((a, c) => a + c.doseG, 0);
   const typical = cups.length ? cups[cups.length - 1]!.doseG : 15;
   const remainingG = Math.max(0, Math.round(size - used));
   const cupsLeft = Math.floor(remainingG / typical);
@@ -319,8 +330,8 @@ export function rowLines(row: BeanRow, stock: StockView | undefined, today: stri
 /** Weergavenaam van een smaaktag: het wiel heeft groepstags als "Bessen (algemeen)"; op het scherm is "Bessen" genoeg (audit P3-01). */
 export const tagLabel = (tag: string): string => tag.replace(/\s*\(algemeen\)\s*$/i, '');
 
-/** Bestaat er al een (niet-gearchiveerde) zak met deze naam, los van hoofdletters en spaties? (audit P2-06) */
-export function sameNameBean(rows: ReadonlyArray<{ id: string; name: string }>, name: string, exceptId: string | null): boolean {
-  const key = name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('nl');
-  return key !== '' && rows.some(r => r.id !== exceptId && r.name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('nl') === key);
+/** De zak in deze lijst met dezelfde naam, los van hoofdletters en spaties (audit P2-06). */
+export function sameNameBean<R extends { readonly id: string; readonly name: string }>(rows: readonly R[], name: string, exceptId: string | null): R | null {
+  const key = (s: string): string => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('nl');
+  return key(name) === '' ? null : rows.find(r => r.id !== exceptId && key(r.name) === key(name)) ?? null;
 }
