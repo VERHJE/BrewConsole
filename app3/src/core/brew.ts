@@ -71,7 +71,7 @@ export function techniqueFits(method: Method, id: TechniqueId | null): boolean {
 }
 
 /**
- * "Zet de molen op klik 14 (bij je vorige kop: klik 8)": alleen als de klik anders is dan bij de vorige kop, met welke zak, techniek of brewer
+ * "Zet de molen op klik 14 (vorige kop: 8)": alleen als de klik anders is dan bij de vorige kop, met welke zak, techniek of brewer
  * ook, want zo staat de molen nu. Sinds elke techniek zijn eigen klik heeft (review 26 dec 2026, punt 6) kan dat veel schelen.
  * `before`: de kop die nu gezet wordt; dan telt de kop daarvoor.
  */
@@ -82,7 +82,7 @@ export function grinderTurnLine(state: EngineState, click: number | null, before
   for (let k = i - 1; k >= 0; k--) {
     const c = facts.cups.get(facts.cupOrder[k]!)!;
     if (c.grindClick === null || c.status === 'planned') continue;
-    return c.grindClick === click ? null : `Zet de molen op klik ${click} (bij je vorige kop: klik ${c.grindClick}).`;
+    return c.grindClick === click ? null : `Zet de molen op klik ${click} (vorige kop: ${c.grindClick}).`;
   }
   return null;
 }

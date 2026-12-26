@@ -97,7 +97,12 @@
 .timer.rit .tctl { display: block; }
 .timer.rit.ready .tctl { margin-top: auto; position: sticky; bottom: 0; z-index: 3; padding: 16px 0 calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgb(11 18 14 / 0), #0b120e 40%); }
 .timer.rit.ready .tctl .big { margin-top: 0; }
-@media (min-width: 900px) and (min-height: 600px) { .timer.rit.ready .tctl { position: static; background: none; padding: 0; } }
+/* Breed: past alles, dan staat Start gewoon onder de kolommen. Is de voorbereiding langer dan het venster (Chemex Hedrick), dan blijft hij
+   onderin in beeld (26 dec 2026; eerst viel hij daar onder de rand). */
+@media (min-width: 900px) and (min-height: 600px) {
+  .timer.rit.ready .tctl { max-width: none; padding: 14px 0 12px; margin-top: 0; }
+  .timer.rit.ready .tctl .big { display: block; max-width: 520px; margin-inline: auto; }
+}
 /* Liggende telefoon: de ring is lager, en Start blijft ook hier vast onderin. */
 @media (orientation: landscape) and (max-height: 560px) { .timer.rit.ready .tctl { padding: 10px 0 calc(6px + env(safe-area-inset-bottom)); } .timer.rit .ring, .timer.rit .readydial { width: 140px; height: 140px; } .timer.rit .ringnum { font-size: 2.4rem; } }
 

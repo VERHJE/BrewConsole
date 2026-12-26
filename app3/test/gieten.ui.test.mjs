@@ -93,7 +93,7 @@ test('Hoffmann (1 kop): vijf gieten met swirl na de eerste en de laatste, geen s
   assert.deepEqual(hoe, ['swirl', '', '', '', 'swirl']);
   const click = (await text(page, '.recipe .numbers')).match(/klik (\d+)/)[1];
   const before = await text(page, '.aprep >> nth=0');
-  assert.match(before, new RegExp(`Voor je begint\\s*Zet de molen op klik ${click} \\(bij je vorige kop: klik \\d+\\)\\.`));
+  assert.match(before, new RegExp(`Voor je begint\\s*Zet de molen op klik ${click} \\(vorige kop: \\d+\\)\\.`));
   assert.doesNotMatch(before, /Spoel|kuiltje/);
   // De bron noemt één eindtijd, geen band: dan niet "tussen 3:00 en 3:00".
   assert.equal(await page.locator('.recipe p.meta:has-text("Verwacht klaar")').innerText(), 'Verwacht klaar rond 3:00.');

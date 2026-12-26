@@ -100,7 +100,7 @@ test('molen verzetten: alleen een regel als de klik anders is dan bij de vorige 
   await store.append([{ id: 'start1', at: ms(NOW + 1000), device: 'test', v: 1, kind: 'brew.timer', data: { brewId: id, type: 'start', tSec: 0 as never, pourIndex: null } }]);
   const state = store.snapshot().state;
   assert.equal(grinderTurnLine(state, click), null, 'zelfde klik: niets te doen');
-  assert.equal(grinderTurnLine(state, click + 3), `Zet de molen op klik ${click + 3} (bij je vorige kop: klik ${click}).`);
+  assert.equal(grinderTurnLine(state, click + 3), `Zet de molen op klik ${click + 3} (vorige kop: ${click}).`);
   assert.equal(grinderTurnLine(state, click + 3, id), null, 'voor die kop zelf was er geen vorige');
   assert.equal(grinderTurnLine(state, null), null);
 });

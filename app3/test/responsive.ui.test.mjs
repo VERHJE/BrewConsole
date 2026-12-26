@@ -98,3 +98,21 @@ for (const v of VIEWPORTS) {
     assert.deepEqual(problems, []);
   });
 }
+
+test('breed en laag venster: Start blijft in beeld, ook bij het recept met de langste voorbereiding', async () => {
+  for (const [w, h] of [[900, 700], [1024, 640]]) {
+    const ctx = await app.browser.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    await importLog(page, app.base, json);
+    await page.goto(app.base + '#/zetten'); await page.waitForSelector('.recipe .numbers');
+    await page.click('button.chip:has-text("Chemex")');
+    await page.click('summary:has-text("Meer opties")');
+    await page.selectOption('select[name=technique]', 'chemex_hedrick');
+    await page.waitForSelector('h2:has-text("Hedrick")');
+    await page.click('.startbar button'); await page.waitForSelector('.timer.ready');
+    const m = await page.evaluate(() => ({ plan: document.querySelector('.tplan').getBoundingClientRect().bottom, start: document.querySelector('.tctl .big').getBoundingClientRect().bottom }));
+    assert.ok(m.plan > h, 'anders toetst deze test niets');
+    assert.ok(m.start <= h, `${w}×${h}: Start eindigt op ${Math.round(m.start)}`);
+    await ctx.close();
+  }
+});

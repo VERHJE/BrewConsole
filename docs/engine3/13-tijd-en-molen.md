@@ -38,7 +38,7 @@ Engine 2 leert het effect van een klik pas na 6 zetsels met minstens twee stande
 - **Huidige klik (V60, sinds 26 dec 2026, `e3-grind-0.3`):** de geplande, anders de laatste kop met deze techniek van deze zak, anders de laatste met deze techniek van een andere zak. Wat er door een maalproef bij kwam, gaat er eerst af (doc 20). Zonder gegevens 16.
 - **Een techniek zonder eigen koppen** begint op de klik waarbij het model het einde het dichtst bij het doel verwacht, hooguit 2 klikken buiten de klikken waarop al gezet is. Die 2 is een aanname; zonder grens was de uitkomst in de simulatie gelijk.
 - **Waarom:** eerst telde de laatste kop van de zak, met welke techniek ook. Na een reeks Hoffmann op klik 8 begon Kasuya op klik 12, terwijl de eigen Kasuya-koppen op 15 tot 17 stonden.
-- **Op het scherm:** staat de molen door zo'n wissel anders dan bij de vorige kop, dan is "Zet de molen op klik 15 (bij je vorige kop: klik 8)" de eerste regel onder "Voor je begint", ook in de timer.
+- **Op het scherm:** staat de molen door zo'n wissel anders dan bij de vorige kop, dan is "Zet de molen op klik 15 (vorige kop: 8)" de eerste regel onder "Voor je begint", ook in de timer.
 
 ### Gemeten: de klik na een wissel van techniek (26 dec 2026)
 
