@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import { buildRecipe, KASUYA_DEFAULT_FIRST_SHARE, referenceRatio, RecipeError } from '../src/recipe.ts';
 import { TECHNIQUES } from '../src/data/techniques.ts';
-import type { RoastLevel } from '../src/types.ts';
+import type { RoastLevel, TechniqueId } from '../src/types.ts';
 import { SELECTION_RULES } from '../src/data/selection-rules.ts';
 
 const withPours = TECHNIQUES.filter(t => t.reference.pours !== null);
@@ -103,4 +103,22 @@ test('eigenschap: voor elke hoeveelheid lopen tijd en gewicht op, het totaal klo
     assert.equal(p.reduce((s, x) => s + x.addG, 0), water);
     assert.deepEqual(p.map(x => x.atSec), def.reference.pours!.map(x => x.atSec));
   }), { numRuns: 400 });
+});
+
+test('Hoffmann (1 kop): precies het schema van Hario USA, en bij dezelfde hoeveelheid een ander recept dan de Ultimate', () => {
+  const at = (technique: TechniqueId, doseG: number, waterG: number) => buildRecipe({ technique, method: 'v60', doseG, waterG, roast: 'light' }).recipe;
+  const one = at('hoffmann_one_cup', 15, 250);
+  assert.deepEqual(one.pours.map(p => [p.atSec, p.toG]), [[0, 50], [45, 100], [70, 150], [90, 200], [110, 250]]);
+  assert.deepEqual(one.pours.map(p => p.agitationAfter), ['swirl', 'none', 'none', 'none', 'swirl']);
+  assert.equal(one.tempC, 100);
+  assert.equal(one.expectedEndSec!.mid, 180);
+  const ult = at('hoffmann_ultimate', 15, 250);
+  assert.deepEqual(ult.pours.map(p => [p.atSec, p.toG]), [[0, 30], [45, 150], [75, 250]]);
+  assert.equal(ult.expectedEndSec!.mid, 210);
+  // Bij een grotere kop schaalt alles mee op dezelfde momenten; dat dit een aanname is, staat bij de meldingen.
+  const big = buildRecipe({ technique: 'hoffmann_one_cup', method: 'v60', doseG: 19.5, waterG: 357, roast: 'light' });
+  assert.deepEqual(big.recipe.pours.map(p => p.atSec), [0, 45, 70, 90, 110]);
+  assert.deepEqual(big.recipe.pours.map(p => p.toG), [71, 143, 214, 286, 357]);
+  assert.ok(big.warnings.some(w => /geen schaalregel/.test(w)));
+  assert.equal(buildRecipe({ technique: 'hoffmann_one_cup', method: 'v60', doseG: 15, waterG: 250, roast: 'dark' }).recipe.tempC, 88);
 });

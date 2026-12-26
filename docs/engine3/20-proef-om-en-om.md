@@ -18,6 +18,7 @@ Een proef is een reeks van 4 koppen van dezelfde zak, om en om: kop 1 en 3 de co
 | maling | `grind:<zak>:<+1\|-1>:<n>` | de klik van nu | één klik grover of fijner |
 
 - **Wat gelijk blijft:** dosis, water door het bed, maling en techniek komen van kop 1. Alleen de hefboom verschilt. Ook de sterkte schuift tijdens de proef niet.
+- **Bij een techniekproef krijgt elke techniek zijn eigen klik** (sinds 26 dec 2026). A blijft op de klik van kop 1. B begint op de klik die bij die techniek hoort (doc 13) en mag na zijn eerste kop bijstellen. Eerst kreeg B de klik van A: Wendelboe giet voor het laatst op 1:00 en Kasuya op 2:40, dus op dezelfde klik loopt een van de twee ver naast zijn eigen doel en proef je dat mee. De proef vergelijkt nu dus twee technieken zoals je ze echt zou zetten, niet alleen het gietschema.
 - **Welke kop het is:** elke geplande kop krijgt `trialId` en `trialArm` (controle of variant) in `brew.plan`. De engine leest de lopende proef uit het logboek (`activeSeries`): de laatst gezette kop van de zak hoort bij een proef zonder uitslag.
 - **Starten:** het voorstel staat in Zetten direct onder het recept (U10), met de knop "Begin de proef: kop 1, …". "Start zetsel" blijft een gewone kop.
 - **Tijdens de proef:** Zetten toont "Proef om en om · kop N van 4" en "Deze kop: …". De timer toont "Proef N van 4 · …". Bij een waterproef staat het water ook bij "Voor je begint".

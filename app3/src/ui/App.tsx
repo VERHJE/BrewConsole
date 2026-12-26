@@ -35,6 +35,9 @@ function useHash(): string {
       } else { hashRef.current = next; setHash(next); }
     };
     addEventListener('hashchange', on);
+    // Dit effect draait pas ná het eerste tekenen. Wisselde het adres daartussen (een tik op een tab vlak na het openen), dan was er nog
+    // niemand die luisterde en bleef het oude scherm staan (26 dec 2026, gevonden door een CI-test die daarop vastliep).
+    if (location.hash !== hashRef.current) on();
     return () => removeEventListener('hashchange', on);
   }, []);
   return hash;

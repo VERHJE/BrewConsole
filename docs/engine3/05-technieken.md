@@ -8,6 +8,7 @@ Data: `engine3/src/data/techniques.ts` en `engine3/src/data/selection-rules.ts`.
 |---|---|---|---|---|
 | Kasuya 4:6 | Hario Europe + Philocoffea (A/B) | 20/300; 0:00 50 · 0:45 120 · 1:30 180 · 2:10 240 · 2:40 300 | 3:30 | gemiddeld · twee fasen · normaal |
 | Hoffmann Ultimate | Hario USA (A/B) | 30/500, net van de kook (donker 88 °C, C); bloom 60 + swirl · 0:45→300 · 1:15→500 + roeren | 3:30 | gemiddeld · weinig gieten · normaal |
+| Hoffmann (1 kop) | Hario USA (A/B) | 15/250, vers gekookt (donker 88 °C, C); vijf keer 50 g op 0:00, 0:45, 1:10, 1:30 en 1:50; swirl op 0:10 en 2:00 | 3:00 | laag · gelijke pulsen · normaal |
 | Gagné | Coffee ad Astra (A) | 22/352, kokend; 66 + Rao spin · 0:30→~200 · →352 | 2:30–3:30 | gemiddeld · weinig gieten · hoog |
 | Wendelboe | timwendelboe.no (A; temperatuur C) | 65 g/l, 96 °C (aanname); 60 + roeren · 0:30→200 · rondjes →500 | 3:00–3:30 | gemiddeld · doorlopend · normaal |
 | Osmotic Flow | European Coffee Trip (C) | alleen in het midden, bolle korst; 20/250 of 15/225 | — | zeer laag · doorlopend · normaal |
@@ -62,6 +63,13 @@ De recepten kenden per giet alleen tijd, gewicht, patroon en swirl/roeren. Wat d
 Bijeffect: waar een bron geen patroon noemt, toont de app er niets over in plaats van een aanname als feit.
 
 **Hoeveelheden in de aanwijzingen (26 dec 2026).** De teksten hadden de grammen van de bron, terwijl het recept meeschaalt: bij Hoffmann stond er "tot 300 g" waar het recept 214 g vroeg. Er staan nu plaatshouders in (`{tot}`, `{giet}`, `{850 g}`, `{s bij 7,5}`; uitleg bij `ReferencePour` in `techniques.ts`), die `app3/src/core/gieten.ts` invult uit het recept. Een test keurt vaste grammen af.
+
+**Hoffmann (1 kop) toegevoegd (26 dec 2026).** Bij dezelfde hoeveelheid is het een ander recept dan de Ultimate: vijf gieten in plaats van drie, een bloem van ruim drie keer de dosis in plaats van twee keer, de laatste giet 35 s later, alleen swirlen, en klaar rond 3:00 in plaats van 3:30. Gelezen bij [Hario USA](https://www.hario-usa.com/blogs/recipes-and-more-from-friends/james-hoffmann-1-cup-v60-technique). Wat er niet zeker is:
+
+- De bron geeft alleen 15 g op 250 g. Een andere hoeveelheid schaalt op verhouding met dezelfde gietmomenten. Dat is een aanname, en dat staat bij het recept.
+- De bron zegt niets over filter spoelen, een kuiltje of een gietpatroon. De app toont daar dus niets over.
+- 88 °C bij een donkere branding is dezelfde aanname als bij de Ultimate.
+- Het recept is alleen zelf te kiezen. Geen regel stelt het voor, want er is geen bewijs dat het beter past bij een bepaalde koffie.
 
 ## Chemex-recepten (9 nov 2026)
 

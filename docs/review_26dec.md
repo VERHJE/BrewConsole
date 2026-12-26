@@ -71,7 +71,7 @@ Op `main` (`a69ac11`; appcode `65aa4a3`). Er is niets aan de app veranderd. Gebr
 ## Voorgestelde volgorde
 
 1. Fouten 1, 2, 3 en 5, met de verouderde teksten (19). **Gebouwd, zie Uitvoering.**
-2. Hoffmann 1 kop (12) en de klik per techniek (6).
+2. Hoffmann 1 kop (12) en de klik per techniek (6). **Gebouwd, zie Uitvoering.**
 3. Proeven betrouwbaarder: 4, 7, 8, 9, 10.
 4. De rest.
 
@@ -91,3 +91,15 @@ Op `main` (`a69ac11`; appcode `65aa4a3`). Er is niets aan de app veranderd. Gebr
 Alle nieuwe tests zijn ook tegen de oude engine gedraaid, en faalden daar.
 
 **De prijs van 3:** een echt verschil van een halve ster wordt minder vaak gevonden (81 % in plaats van 92 %, simulatie). Daar staat tegenover dat een uitslag voor B nu niet meer komt doordat B vaker beoordeeld wordt.
+
+### Stap 2 (gebouwd op 26 dec 2026)
+
+| # | Wat er nu gebeurt | Gecontroleerd |
+|---|---|---|
+| 6 | Elke techniek begint op zijn eigen laatste klik. Een nieuwe techniek begint op de klik die het molenmodel verwacht | Simulatie in zes werelden: na een wissel 24 in plaats van 39 s naast het doel (basiswereld) |
+| 6 | In een techniekproef heeft B een eigen klik in plaats van die van A | Test over vier koppen; A blijft gelijk, B mag bijstellen |
+| 6 | Staat de molen anders dan bij de vorige kop, dan is dat de eerste regel onder "Voor je begint" | Test, en op het scherm |
+| 12 | Hoffmann (1 kop) is een eigen keuze naast de Ultimate | Schema in een test tegen de bron; op het scherm in recept en timer |
+| – | "Verwacht klaar tussen 3:00 en 3:00" is nu "rond 3:00" | Test |
+
+**Wat niet zeker is.** Op Jelles eigen koppen is het voordeel van de nieuwe klikregel nog niet te meten: 6 wissels, gemiddeld 50 tegen 51 s (doc 13). De eerste klik bij Hoffmann (1 kop) is een schatting uit andere technieken.

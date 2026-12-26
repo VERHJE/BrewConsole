@@ -252,10 +252,12 @@ export function seriesOutcomes(facts: FactState): SeriesOutcome[] {
 }
 
 /** Wat de twee kanten waren, voor pair.trial en voor het leren. */
-export function sidesOf(s: Pick<ActiveSeries, 'lever' | 'key' | 'base'>): { control: PairSide; variant: PairSide } {
+export function sidesOf(s: Pick<ActiveSeries, 'lever' | 'key' | 'base'> & { readonly cups?: readonly CupFacts[] }): { control: PairSide; variant: PairSide } {
   const b = s.base;
   const control: PairSide = { doseG: b.doseG as never, technique: b.technique, grindClick: b.grindClick as never, water: b.water };
-  const variant: PairSide = s.lever === 'technique' ? { ...control, technique: s.key as TechniqueId }
+  // In een techniekproef heeft de variant een eigen klik (review 26 dec 2026, punt 6): die van zijn laatste kop.
+  const variantCup = s.cups?.filter(c => c.trialArm === 'variant').at(-1);
+  const variant: PairSide = s.lever === 'technique' ? { ...control, technique: s.key as TechniqueId, grindClick: (variantCup ? variantCup.grindClick : b.grindClick) as never }
     : s.lever === 'water' ? { ...control, water: parseMixKey(s.key) }
       : { ...control, grindClick: (b.grindClick === null ? null : b.grindClick + Number(s.key)) as never };
   return { control, variant };
@@ -282,14 +284,13 @@ export function grindBiasFor(facts: FactState, beanId: string | null, technique:
  */
 export interface GrindPreference { readonly clicks: number; readonly lastClick: number; readonly included: number }
 export function grindPreferenceFor(facts: FactState, beanId: string | null, technique: TechniqueRef, method: Method): GrindPreference | null {
-  if (!beanId) return null;
-  const cups = cupsOfBean(facts, beanId).filter(x => x.method === method && x.grindClick !== null);
-  const c = cups.filter(x => x.technique === technique).at(-1);
+  // Dezelfde kop waar de molen van uitgaat (currentClickFor): de laatste met deze techniek van deze zak, anders van een andere zak.
+  const cups = facts.cupOrder.map(id => facts.cups.get(id)!).filter(x => x.method === method && x.technique === technique && x.grindClick !== null);
+  const c = (beanId ? cups.filter(x => x.beanId === beanId).at(-1) : undefined) ?? cups.at(-1);
   if (!c) return null;
   const clicks = grindBiasFor(facts, beanId, technique, method);
-  const included = grindShiftIn(facts, c, beanId, technique, method);
-  // Niets van een proef in het spel, of er is intussen met een andere techniek gezet: dan geldt de gewone regel van de molen.
-  if (clicks === 0 && (included === 0 || c !== cups.at(-1))) return null;
+  const included = c.beanId ? grindShiftIn(facts, c, c.beanId, technique, method) : 0;
+  if (clicks === 0 && included === 0) return null;
   return { clicks, lastClick: c.grindClick!, included };
 }
 function grindShiftIn(facts: FactState, c: CupFacts, beanId: string, technique: TechniqueRef, method: Method): number {

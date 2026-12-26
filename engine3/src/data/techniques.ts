@@ -163,6 +163,47 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
     open: []
   },
   {
+    // Review 26 dec 2026, punt 12: naast de Ultimate gezet omdat het bij dezelfde hoeveelheid een ander recept is (vijf gieten in plaats van
+    // drie, een grotere bloem, de laatste giet 35 s later, zonder roeren, klaar rond 3:00). Alleen zelf te kiezen, geen regel stelt het voor.
+    id: 'hoffmann_one_cup',
+    name: 'Hoffmann (1 kop)',
+    author: 'James Hoffmann',
+    sourceClass: 'A/B',
+    sources: [
+      { title: 'Hario USA, James Hoffmann 1 Cup V60 Technique', url: 'https://www.hario-usa.com/blogs/recipes-and-more-from-friends/james-hoffmann-1-cup-v60-technique', readPrimary: true },
+      { title: 'James Hoffmann, A Better 1 Cup V60 Technique (video)', url: 'https://www.youtube.com/watch?v=1oB1oDrDkHM', readPrimary: false }
+    ],
+    axes: { agitation: 'low', structure: 'equal_pulses', extraction: 'normal' },
+    reference: {
+      doseG: 15, waterG: 250,
+      tempC: 100, tempNote: "Hario USA: 'freshly boiled (for lighter roasts)'. Voor donkerder branding geeft de bron geen getal; daar geldt dezelfde aanname als bij de Ultimate (88 °C).",
+      grind: 'medium-fijn',
+      pours: [
+        { atSec: 0, toG: 50, style: 'spiral', styleGiven: false, agitationAfter: 'swirl', waitForDrain: false, drainCue: null,
+          tip: 'Bloem: ruim drie keer de dosis.',
+          after: 'Swirl zacht, tussen 0:10 en 0:15. Laat bloemen tot 0:45.' },
+        { atSec: 45, toG: 100, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
+          tip: 'In ongeveer 15 seconden tot {tot}. Wacht dan tot 1:10.' },
+        { atSec: 70, toG: 150, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
+          tip: 'In ongeveer 10 seconden tot {tot}. Wacht dan tot 1:30.' },
+        { atSec: 90, toG: 200, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
+          tip: 'In ongeveer 10 seconden tot {tot}. Wacht dan tot 1:50.' },
+        { atSec: 110, toG: 250, style: 'spiral', styleGiven: false, agitationAfter: 'swirl', waitForDrain: false, drainCue: null,
+          tip: 'In ongeveer 10 seconden tot {tot}.',
+          after: 'Swirl zacht, tussen 2:00 en 2:05.' }
+      ],
+      finish: ['Laat het doorlopen; klaar rond 3:00. Een beetje verschil is normaal.'],
+      endSec: { lo: 180, hi: 180 },
+      notes: ['Gelezen bij Hario USA op 26 dec 2026: 15 g op 250 g, vijf keer 50 g op 0:00, 0:45, 1:10, 1:30 en 1:50, zacht swirlen op 0:10 en 2:00, klaar rond 3:00 ("expect some variance here").',
+        'De bron zegt niets over het filter spoelen, een kuiltje, een gietpatroon of de hoogte; de app toont daar dus niets over.',
+        'Volgens Beean (tweedehands) ontwikkeld op de plastic V60 01. Hier staat een 02.',
+        'De video zelf was op 26 dec 2026 niet te openen.']
+    },
+    scaling: 'Bron geeft alleen 15/250. Schalen op verhouding (1:16,7); de gietmomenten blijven gelijk.',
+    role: 'Eén kop: vijf kleine gieten in plaats van drie grote.',
+    open: ['De klik bij deze techniek is nog niet uit eigen koppen bekend.']
+  },
+  {
     id: 'gagne',
     name: 'Gagné, hoge extractie',
     author: 'Jonathan Gagné',

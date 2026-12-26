@@ -86,9 +86,9 @@ function temperature(def: TechniqueDef, roast: RoastLevel | null | undefined): {
   const r = def.reference;
   const dark = roast === 'dark' || roast === 'medium_dark';
   // Aannames voor donkere branding (klasse C), besluit Jelle 5 nov 2026.
-  if (def.id === 'hoffmann_ultimate') {
+  if (def.id === 'hoffmann_ultimate' || def.id === 'hoffmann_one_cup') {
     if (roast === 'dark') return { tempC: 88, source: 'aanname voor donkere branding, uit gidsen van anderen' };
-    return { tempC: r.tempC, source: 'Hario USA: zo heet mogelijk, net van de kook' };
+    return { tempC: r.tempC, source: def.id === 'hoffmann_one_cup' ? 'Hario USA: vers gekookt water' : 'Hario USA: zo heet mogelijk, net van de kook' };
   }
   if (def.id === 'wendelboe') {
     if (roast === 'dark') return { tempC: 83, source: 'aanname voor donkere branding, naar de regel van Philocoffea' };

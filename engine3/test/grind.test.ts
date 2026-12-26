@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import { learnFacts } from '../src/state.ts';
-import { chemexClickForDose, currentClickFor, fitGrind, grindPlan, MAX_CLICK_STEP, perClickEffect, predictTail, tailObservationsOf } from '../src/grind.ts';
+import { chemexClickForDose, currentClickFor, fitGrind, grindPlan, MAX_CLICK_STEP, perClickEffect, predictTail, START_BEYOND_USED, tailObservationsOf } from '../src/grind.ts';
+import { averageSwitch, SWITCH_WORLDS } from '../eval/switch-sim.ts';
 import { buildRecipe } from '../src/recipe.ts';
 import { GRINDER_C3S_PRO, GRIND_PRIORS, GRIND_ROBUST } from '../src/data/grinder.ts';
 import { GRIND_SCENARIO, GRIND_WORLDS, engine3Strategy, fixedClick, simulateGrind } from '../eval/grind-sim.ts';
@@ -112,7 +113,7 @@ test('een techniek zonder gelogde tijden geeft een bredere band en een melding',
   const wK = kas.predictedTail.hi / kas.predictedTail.lo, wR = rao.predictedTail.hi / rao.predictedTail.lo;
   assert.ok(wR > wK);
 });
-test('voorrang van de huidige klik: gepland, zak, techniek, laatste, standaard', () => {
+test('voorrang van de huidige klik: gepland, deze techniek met deze zak, deze techniek, laatste, standaard', () => {
   const facts = learnFacts([
     ...cup('a', 'x', AT0, { click: 14, bedDry: 230 }),
     ...cup('b', 'y', AT0 + 1000, { technique: 'rao', click: 20, bedDry: 260 }),
@@ -123,6 +124,10 @@ test('voorrang van de huidige klik: gepland, zak, techniek, laatste, standaard',
   assert.deepEqual(currentClickFor(facts, 'kasuya_46', 'nieuw', null), { click: 14, source: 'technique' });
   assert.deepEqual(currentClickFor(facts, 'hoffmann_ultimate', 'nieuw', null), { click: 21, source: 'last' });
   assert.deepEqual(currentClickFor(learnFacts([]), 'kasuya_46', null, null), { click: 16, source: 'default' });
+  // Een andere techniek op dezelfde zak telt niet meer als beginpunt (review 26 dec 2026, punt 6).
+  assert.deepEqual(currentClickFor(facts, 'rao', 'x', null), { click: 21, source: 'technique' });
+  // Nog nooit met deze techniek gezet: eerst de zak, dan de laatste kop.
+  assert.deepEqual(currentClickFor(facts, 'hoffmann_ultimate', 'x', null), { click: 14, source: 'last' });
 });
 test('eigenschap: voorspelde doorloop daalt met de klik; kans in band ligt tussen 0 en 1; volgorde doet er niet toe', () => {
   fc.assert(fc.property(fc.array(fc.record({ click: fc.integer({ min: 12, max: 22 }), tail: fc.integer({ min: 20, max: 160 }) }), { minLength: 0, maxLength: 10 }), rows => {
@@ -253,4 +258,42 @@ test('een doel van één tijdstip (Hoffmann 3:30): geen melding als het einde da
   assert.equal(far.advice, null);
   assert.equal(far.code, 'too_fast');
   assert.equal(far.warnings.filter(w => NOTE.test(w)).length, 1);
+});
+
+test('wisselen van techniek: terug naar de klik van die techniek; een nieuwe techniek begint bij de klik uit het model (review 26 dec 2026, punt 6)', () => {
+  // Zoals in de review: Kasuya stond op 16, daarna lang Hoffmann op 8. Terug naar Kasuya gaf klik 12.
+  const ev = [
+    ...[0, 1, 2, 3, 4].flatMap(i => cup(`k${i}`, 'a', AT0 + i * 10_000, { click: 16, bedDry: 160 + 52 })),
+    ...[0, 1, 2, 3, 4, 5].flatMap(i => cup(`h${i}`, 'b', AT0 + 100_000 + i * 10_000, { technique: 'hoffmann_ultimate', click: 8, bedDry: 75 + 130 }))
+  ];
+  const kas = plan(ev, {}, 'b');
+  assert.equal(kas.clickSource, 'technique');
+  assert.equal(kas.currentClick, 16);
+  assert.equal(kas.advice?.click ?? kas.currentClick, 16);
+  // Een techniek zonder eigen koppen: niet de klik van Hoffmann (8), maar die waarbij het einde rond het doel verwacht wordt.
+  const one = { technique: 'hoffmann_one_cup' as TechniqueId, waterG: 300, lastPourAtSec: 110, targetEnd: { lo: 180, mid: 180, hi: 180 } };
+  const p = plan(ev, one, 'b');
+  assert.equal(p.clickSource, 'model');
+  assert.ok(p.currentClick > 10 && p.currentClick <= 16 + START_BEYOND_USED, `${p.currentClick}`);
+  assert.ok(Math.abs(p.predictedEnd.mid - 180) <= 8, `${p.predictedEnd.mid}`);
+  // Na één eigen kop geldt die.
+  const after = plan([...ev, ...cup('n0', 'b', AT0 + 900_000, { technique: 'hoffmann_one_cup', click: 14, bedDry: 110 + 68 })], one, 'b');
+  assert.deepEqual([after.clickSource, after.currentClick], ['bean', 14]);
+});
+test('de beginklik uit het model blijft bij de klikken waarop al gezet is, en binnen het bereik van de molen', () => {
+  const T: TechniqueId[] = ['hoffmann_ultimate', 'hoffmann_one_cup', 'gagne', 'wendelboe', 'april', 'hedrick_one_and_done', 'rao'];
+  fc.assert(fc.property(fc.array(fc.record({ click: fc.integer({ min: 8, max: 25 }), tail: fc.integer({ min: 20, max: 240 }) }), { minLength: 1, maxLength: 8 }), fc.constantFrom(...T), (rows, technique) => {
+    const p = plan(rows.flatMap((r, i) => cup(`r${i}`, 'b', AT0 + i * 1000, { click: r.click, bedDry: 160 + r.tail })), { technique, lastPourAtSec: 90, targetEnd: { lo: 180, mid: 195, hi: 210 } });
+    const used = rows.map(r => r.click), w = GRINDER_C3S_PRO.adviceWindow;
+    assert.equal(p.clickSource, 'model');
+    assert.ok(p.currentClick >= Math.max(w.lo, Math.min(...used) - START_BEYOND_USED) && p.currentClick <= Math.min(w.hi, Math.max(...used) + START_BEYOND_USED));
+  }), { numRuns: 150 });
+});
+
+test('meetopstelling: na een wissel van techniek ligt de eerste kop dichter bij het doel dan met de vorige klik van de zak', () => {
+  for (const w of SWITCH_WORLDS) {
+    const old = averageSwitch('vorige klik van de zak', w, 20), now = averageSwitch('Engine 3 (klik per techniek)', w, 20);
+    assert.ok(now.atSwitch < old.atSwitch - 3, `${w.name}: ${old.atSwitch.toFixed(1)} → ${now.atSwitch.toFixed(1)} s`);
+    assert.ok(now.all < old.all, w.name);
+  }
 });

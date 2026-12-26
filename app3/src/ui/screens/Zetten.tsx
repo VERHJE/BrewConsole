@@ -7,7 +7,7 @@ import { href } from '../../core/router.ts';
 import { beanRows } from '../../core/beans.ts';
 import {
   CHEMEX_PORTIONS, DEFAULT_FORM, FORM_KEY, nl2, PAPER_IDS, PAPER_LABEL, paperLabel, lastFilter, clampCup, cupRange, openBrew, parseCup, FEEDBACK_LABEL, GOAL_LABEL, METHOD_LABEL,
-  bandText, portionOf, techniqueFits, techniqueOptions, brewPlanEvent, seriesPlanEvent, clock, nl1, planBrew, pourLines, splitWarnings, techniqueName, type BrewForm, type PaperId
+  bandText, portionOf, techniqueFits, techniqueOptions, brewPlanEvent, seriesPlanEvent, clock, grinderTurnLine, nl1, planBrew, pourLines, splitWarnings, techniqueName, type BrewForm, type PaperId
 } from '../../core/brew.ts';
 import { settingsOf } from '../../core/settings.ts';
 import { BagArt, useApp, useSnapshot } from '../store-context.tsx';
@@ -176,7 +176,7 @@ function Plan(): JSX.Element {
 
       </div>
       <div class="zadvice-col">
-      {!outcome.ok ? <p class="banner warn" role="alert">{outcome.message}</p> : <Advice outcome={outcome} beanId={beanId} beanName={beanId ? beanName : null} onStart={start} onSeries={startSeries} onSkip={() => setNoTrial(true)} />}
+      {!outcome.ok ? <p class="banner warn" role="alert">{outcome.message}</p> : <Advice outcome={outcome} turn={grinderTurnLine(state, outcome.advice.recipe.grindClick)} beanId={beanId} beanName={beanId ? beanName : null} onStart={start} onSeries={startSeries} onSkip={() => setNoTrial(true)} />}
       {err && <p class="banner warn" role="alert">{err}</p>}
       </div>
       </div>
@@ -212,7 +212,7 @@ function ChemexGuide({ current, onPick }: { current: TechniqueId | null; onPick:
   );
 }
 
-function Advice({ outcome, beanId, beanName, onStart, onSeries, onSkip }: { outcome: Extract<ReturnType<typeof planBrew>, { ok: true }>; beanId: string | null; beanName: string | null; onStart: () => void; onSeries: () => void; onSkip: () => void }): JSX.Element {
+function Advice({ outcome, turn, beanId, beanName, onStart, onSeries, onSkip }: { outcome: Extract<ReturnType<typeof planBrew>, { ok: true }>; turn: string | null; beanId: string | null; beanName: string | null; onStart: () => void; onSeries: () => void; onSkip: () => void }): JSX.Element {
   const { advice } = outcome;
   const r = advice.recipe;
   const { notes, cautions } = splitWarnings(advice.warnings);
@@ -222,7 +222,7 @@ function Advice({ outcome, beanId, beanName, onStart, onSeries, onSkip }: { outc
   const lines = pourLines(r);
   const series = advice.trial?.series ?? null;
   // Bij een lopende waterproef staat het water van deze kop bovenaan "Voor je begint".
-  const prep = [...(series?.status === 'running' && series.lever === 'water' && series.water ? [`Water: ${mixLabel(series.water)}.`] : []), ...prepLines(r)], finish = finishLines(r), notesPerPour = pourNotes(r);
+  const prep = [...(turn ? [turn] : []), ...(series?.status === 'running' && series.lever === 'water' && series.water ? [`Water: ${mixLabel(series.water)}.`] : []), ...prepLines(r)], finish = finishLines(r), notesPerPour = pourNotes(r);
   return (
     <div>
       <div class="card recipe">
@@ -239,7 +239,7 @@ function Advice({ outcome, beanId, beanName, onStart, onSeries, onSkip }: { outc
         {r.tempC !== null && <div class="num"><b key={`t${r.tempC}`}>{r.tempC} °C</b><small>temperatuur</small></div>}
         {r.grindClick !== null && <div class="num"><b key={`k${r.grindClick}`}>klik {r.grindClick}</b><small>molen</small></div>}
       </div>
-      {endB && <p class="meta">Verwacht klaar tussen {clock(endB.lo)} en {clock(endB.hi)}.</p>}
+      {endB && <p class="meta">Verwacht klaar {clock(endB.lo) === clock(endB.hi) ? `rond ${clock(endB.lo)}` : `tussen ${clock(endB.lo)} en ${clock(endB.hi)}`}.</p>}
       <div class={`recipe-body${prep.length + finish.length > 0 ? ' two' : ''}`}>
         <div class="rb-left">
           <PourTimeline label="Gietschema" rows={lines.map(l => ({ index: l.index, at: l.at, add: l.add, to: l.to, how: l.how, wait: l.wait }))} />

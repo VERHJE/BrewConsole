@@ -4,7 +4,7 @@ import { createEngine, plan, ms, g } from '../../engine3/src/index.ts';
 import type { Env } from '../src/core/ids.ts';
 import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
-import { DEFAULT_FORM, brewPlanEvent, clock, planBrew, pourLines } from '../src/core/brew.ts';
+import { DEFAULT_FORM, brewPlanEvent, clock, grinderTurnLine, planBrew, pourLines } from '../src/core/brew.ts';
 
 const NOW = Date.UTC(2026, 10, 5, 12);
 let n = 0;
@@ -83,4 +83,24 @@ test('parseClock: m:ss, hele minuten, een punt mag; rommel wordt null', () => {
   assert.equal(parseClock('4'), 240);
   assert.equal(parseClock('12:00'), 720);
   for (const bad of ['', '3:7', '3:60', 'abc', '3:30:10', '-1', '1:5a']) assert.equal(parseClock(bad), null, bad);
+});
+
+test('molen verzetten: alleen een regel als de klik anders is dan bij de vorige kop; een klaargezette kop telt nog niet', async () => {
+  const engine = createEngine();
+  const store = await createStore(memoryStorage(), engine);
+  assert.equal(grinderTurnLine(store.snapshot().state, 14), null, 'nog geen koppen');
+  const out = planBrew(engine, store.snapshot().state, env, { ...DEFAULT_FORM, technique: 'kasuya_46' });
+  assert.ok(out.ok);
+  if (!out.ok) return;
+  const click = out.advice.recipe.grindClick!;
+  const ev = brewPlanEvent(env, out.advice, DEFAULT_FORM);
+  await store.append([ev]);
+  const id = ev.data.brewId;
+  assert.equal(grinderTurnLine(store.snapshot().state, click + 3), null, 'alleen klaargezet: de molen is misschien nog niet verzet');
+  await store.append([{ id: 'start1', at: ms(NOW + 1000), device: 'test', v: 1, kind: 'brew.timer', data: { brewId: id, type: 'start', tSec: 0 as never, pourIndex: null } }]);
+  const state = store.snapshot().state;
+  assert.equal(grinderTurnLine(state, click), null, 'zelfde klik: niets te doen');
+  assert.equal(grinderTurnLine(state, click + 3), `Zet de molen op klik ${click + 3} (vorige kop: ${click}).`);
+  assert.equal(grinderTurnLine(state, click + 3, id), null, 'voor die kop zelf was er geen vorige');
+  assert.equal(grinderTurnLine(state, null), null);
 });

@@ -19,6 +19,7 @@ export type Method = 'v60' | 'chemex';
 export type TechniqueId =
   | 'kasuya_46'
   | 'hoffmann_ultimate'
+  | 'hoffmann_one_cup'
   | 'gagne'
   | 'wendelboe'
   | 'april'
