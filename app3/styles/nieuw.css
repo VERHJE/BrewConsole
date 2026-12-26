@@ -177,7 +177,8 @@
 .nw .n-ook .vol::after { content: ""; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--l); }
 .nw .n-wiel { width: min(100%, 360px); margin: 0 auto; overflow: visible; }
 .nw .n-wiel path { fill: rgb(255 255 255 / .09); stroke: var(--wielrand, var(--g)); stroke-width: 3; }
-.nw .n-wiel g { cursor: pointer; } .nw .n-wiel g:focus-visible { outline: none; } .nw .n-wiel g:focus-visible path { stroke: var(--i); }
+/* De browser zet om een SVG-deel ook na een tik een vierkant kader; alleen wie met het toetsenbord kiest krijgt een rand, langs het blad. */
+.nw .n-wiel g { cursor: pointer; } .nw .n-wiel g:focus { outline: none; } .nw .n-wiel g:focus-visible path { stroke: var(--i); stroke-width: 9; }
 .nw .n-wiel text { font: 560 14px var(--tekst); fill: var(--i); text-anchor: middle; pointer-events: none; }
 .nw .n-wiel [aria-checked="true"] path { fill: var(--l); } .nw .n-wiel [aria-checked="true"] text { fill: var(--ad); font-weight: 680; }
 .nw .n-smaken .n-uitleg { min-height: 42px; margin: 6px 0 10px; text-align: center; text-wrap: balance; }

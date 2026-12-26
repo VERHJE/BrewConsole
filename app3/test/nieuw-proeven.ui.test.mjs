@@ -111,6 +111,7 @@ describe('nieuw ontwerp: proeven', { concurrency: 4 }, () => {
     assert.equal(await page.locator('.n-wiel [role=checkbox]').count(), 9);
     assert.doesNotMatch(await page.locator('.n-blad').innerText(), /Jasmijn|Perzik/, 'de zak verklapt nog niets');
     await page.click('.n-wiel [aria-label="fruitig"]');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle), 'none', 'geen kader van de browser om het aangetikte blad');
     await page.locator('.n-wiel [aria-label="zuur of gefermenteerd"]').focus(); await page.keyboard.press('Space');
     assert.match(await page.locator('.n-smaken [role=status]').innerText(), /^Fruitig, zuur of gefermenteerd$/);
     assert.deepEqual(await violations(page), []);
