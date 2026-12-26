@@ -4,6 +4,7 @@ import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
 import { beanRestore, beanDetail, rowLines, stockView, beanRows, daysSinceRoast, type BeanRow, type StockView } from '../../core/beans.ts';
 import { Editor, takeNotice } from './ZakEditor.tsx';
+import { Bags, Refill } from './NieuweZak.tsx';
 import { BeanInsights } from '../Insights.tsx';
 import { EmptyState } from '../EmptyState.tsx';
 import { IconBean, IconFilter } from '../icons.tsx';
@@ -98,7 +99,8 @@ function Archived(): JSX.Element | null {
       <ul class="list grouped">
         {rows.map(r => (
           <li key={r.id} class="archrow"><span class="itext"><strong>{r.name}</strong><small>{[r.roaster, r.country, r.cups ? `${r.cups} ${r.cups === 1 ? 'kop' : 'koppen'}` : null].filter(Boolean).join(' · ')}</small></span>
-            <button class="btn" type="button" onClick={() => void store.append(beanRestore(env, events, r.id))} aria-label={`${r.name} terugzetten`}>Terugzetten</button></li>
+            <span class="btns"><a class="btn" href={href('zakken', r.id, 'nieuwe-zak')} aria-label={`Nieuwe zak van ${r.name}`}>Nieuwe zak</a>
+              <button class="btn" type="button" onClick={() => void store.append(beanRestore(env, events, r.id))} aria-label={`${r.name} terugzetten`}>Terugzetten</button></span></li>
         ))}
       </ul>
     </details>
@@ -155,6 +157,11 @@ function Detail({ beanId }: { beanId: string }): JSX.Element {
           : <div class="num"><b>–</b><small>voorraad onbekend</small></div>}
         <div class="num"><b>{rest ? rest.label : '–'}</b><small>versheid</small></div>
       </div>
+      {!d.shopUrl && stock.low && <p class="muted">Bijna op. Voeg bij Bewerken een webadres toe om hem met één tik opnieuw te kopen.</p>}
+      <p class="btns rebuy">
+        {d.shopUrl && <a class={stock.low ? 'btn primary' : 'btn'} href={d.shopUrl} target="_blank" rel="noopener noreferrer">Opnieuw kopen <span class="sr-only">(opent de winkel in een nieuw tabblad)</span></a>}
+        <a class="btn" href={href('zakken', beanId, 'nieuwe-zak')}>Nieuwe zak</a>
+      </p>
       {asksRoastDate(localStorage, { id: beanId, roastDate: d.roastDate }) && (
         <div class="banner asksdate">
           <span>De branddatum ontbreekt. Daarmee laat de app zien hoe vers de koffie is, en hoe oud hij was bij elke kop.</span>
@@ -170,11 +177,9 @@ function Detail({ beanId }: { beanId: string }): JSX.Element {
             <ul>{AGE_SOURCES.map(s => <li key={s.url}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}<span class="sr-only"> (opent in een nieuw tabblad)</span></a>: {s.says}</li>)}</ul>
           </details>
         </div>)}
-      {d.shopUrl
-        ? <p><a class={stock.low ? 'btn primary' : 'btn'} href={d.shopUrl} target="_blank" rel="noopener noreferrer">Opnieuw kopen <span class="sr-only">(opent de winkel in een nieuw tabblad)</span></a></p>
-        : stock.low && <p class="muted">Bijna op. Voeg bij Bewerken een webadres toe om hem met één tik opnieuw te kopen.</p>}
       {d.tags.length > 0 && <p class="chips">{d.tags.map(t => <span class="tag" key={t}>{t}</span>)}</p>}
       {d.facts.length > 0 && <dl class="facts">{d.facts.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
+      <Bags beanId={beanId} />
       <BeanInsights beanId={beanId} />
       <div class="startbar"><button class="btn primary" type="button" onClick={zet}><span>Zet deze zak</span></button></div>
     </section>
@@ -186,6 +191,7 @@ export function Zakken({ route }: { route: Route }): JSX.Element {
   const { state } = useSnapshot();
   const known = useMemo(() => (sub && sub !== 'nieuw' ? beanRows(state).some(r => r.id === sub) : true), [state, sub]);
   if (sub === 'nieuw') return <Editor key="nieuw" beanId={null} />;
+  if (sub && route.parts[2] === 'nieuwe-zak') return <Refill key={sub + 'n'} beanId={sub} />; // ook voor een zak uit het archief
   if (sub && route.parts[2] === 'bewerken') return known ? <Editor key={sub + 'e'} beanId={sub} focusDate={route.parts[3] === 'branddatum'} /> : <section><h1>Zak niet gevonden</h1><a class="btn" href={href('zakken')}>Terug</a></section>;
   if (sub) return known ? <div class="split has-detail"><div class="split-list"><List activeId={sub} /></div><Detail key={sub} beanId={sub} /></div> : <section><h1>Zak niet gevonden</h1><a class="btn" href={href('zakken')}>Terug</a></section>;
   return <List />;

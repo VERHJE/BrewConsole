@@ -116,6 +116,9 @@ test('Kasuya: wachten op doorlopen; het gewicht blijft staan tot je echt giet, e
   const wait = at(r, tap + 25, late).now;
   assert.equal(wait.kind, 'wait'); assert.equal(wait.drainTap, 'early'); assert.equal(wait.pour, 1);
   assert.equal(at(r, tap + c!.atSec - b!.atSec + 1, late).now.kind, 'hold');
+  // Een tik op 1:00,47 staat als 60,5 in het logboek: ook dan hoort het nieuwe gewicht er meteen te staan.
+  const rounded = at(r, 60.47, [[0, 60.47]]);
+  assert.deepEqual([rounded.events.at(-1)!.data.tSec, rounded.now.kind, rounded.now.grams], [60.5, 'pour', r.pours[1]!.toG]);
 });
 
 test('laatste giet later begonnen: het verwachte einde schuift mee', () => {

@@ -104,7 +104,8 @@ export function pourStarts(recipe: Recipe, events: readonly BrewTimerEvent[], v:
     const before = recipe.pours[i - 1];
     if (!p.waitForDrain || !before) { out.push(p.atSec); return; }
     const tapped = tap.get(i - 1);
-    if (tapped !== undefined) { out.push(Math.max(p.atSec, tapped)); return; }
+    // De tik staat op tienden afgerond in het logboek en kan dus net in de toekomst liggen; de giet begint wel meteen.
+    if (tapped !== undefined) { out.push(Math.max(p.atSec, Math.min(tapped, v.elapsedSec))); return; }
     out.push(Math.max(p.atSec, out[i - 1]! + p.atSec - before.atSec, v.phases[i] === 'hold' ? v.elapsedSec : 0));
   });
   return out;

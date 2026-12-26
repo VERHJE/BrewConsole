@@ -26,7 +26,7 @@ Code: `engine3/src/state.ts` · tests: `engine3/test/state.test.ts`
 ## Regels
 
 - Volgorde en dubbelingen in het logboek maken niets uit (fast-check, 100 volgordes met en zonder dubbelen).
-- `tasting`, `brew.actuals` en `setting`: de laatste wint. `bean.upsert`: de laatste wint per veld, de rest blijft.
+- `tasting`, `brew.actuals` en `setting`: de laatste wint. `bean.upsert`: de laatste wint per veld, de rest blijft. Uitzondering: branddatum en zakgrootte horen bij een gekochte zak (`BeanFacts.bags`).
 - Een tweede `brew.plan` voor hetzelfde zetsel vervangt het eerste.
 - Niets wordt geraden. Ontbrekend blijft `null`.
 
