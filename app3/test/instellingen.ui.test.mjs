@@ -49,7 +49,10 @@ test('water (meetronde 26 dec): de eenheid van de alkaliniteit kies je zelf; zon
   await page.selectOption('select[name=alkunit]', 'HCO3');
   assert.equal(await page.locator('.alkunithint').count(), 0);
   assert.match(await page.locator('.mixtable').innerText(), /1:0\s+101\s+129\s+nee/);
+  // Ook met bredere letters (elke machine en telefoon heeft een ander lettertype): niets loopt buiten beeld.
+  const wide = await page.addStyleTag({ content: '* { letter-spacing: .09em !important }' });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await wide.evaluate(e => e.remove());
   await page.click('button:text-is("Opslaan")');
   await page.waitForSelector('.banner:has-text("Opgeslagen")');
   await page.reload();

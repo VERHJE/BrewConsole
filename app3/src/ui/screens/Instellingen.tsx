@@ -92,7 +92,7 @@ export function Water(): JSX.Element {
         <p class="meta">Waterstofcarbonaat (HCO3) wordt omgerekend met ×0,82. Demiwater telt als 0. Zoek je waarden op de kwaliteitspagina van je waterbedrijf (“totale hardheid” en “waterstofcarbonaat”).</p>
         {tap.alkalinityCaCO3 !== null && tap.hardnessMgL !== null && (<>
           <h3 class="sub-h">Met demiwater</h3>
-          <table class="plain mixtable"><thead><tr><th>Kraan : demi</th><th class="n">Alkaliniteit</th><th class="n">Hardheid</th><th>Binnen SCA?</th></tr></thead>
+          <table class="plain mixtable"><thead><tr><th>Kraan : demi</th><th class="n">Alka&shy;liniteit</th><th class="n">Hard&shy;heid</th><th>Binnen SCA?</th></tr></thead>
             <tbody>{DILUTIONS.map(d => { const m = mixed(tap, d.value); const ok = verdictOf(m.alkalinityCaCO3, SCA_ALKALINITY) === 'within' && verdictOf(m.hardnessMgL, SCA_HARDNESS) === 'within';
               return <tr key={d.key}><td>{d.key}</td><td class="n">{Math.round(m.alkalinityCaCO3!)}</td><td class="n">{Math.round(m.hardnessMgL!)}</td><td>{ok ? 'ja' : 'nee'}</td></tr>; })}</tbody></table>
         </>)}
