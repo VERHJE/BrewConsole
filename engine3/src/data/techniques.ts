@@ -47,6 +47,12 @@ export interface ReferencePour {
   readonly tip?: string;
   /** Wat de bron zegt over wat er na deze giet gebeurt, naast `agitationAfter` (hoe, hoe lang, wanneer). */
   readonly after?: string;
+  /**
+   * Hoe lang deze giet duurt volgens de bron: in seconden, of als gram per seconde (dan schaalt de duur mee met het recept).
+   * Weggelaten = de bron noemt geen duur; de app toont er dan ook geen. Alleen voor het scherm (gietlijn en aftellen in de timer);
+   * het recept en het advies gebruiken dit veld niet.
+   */
+  readonly pourTime?: { readonly sec: number } | { readonly gPerSec: number };
 }
 
 export interface TechniqueDef {
@@ -148,9 +154,9 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
           tip: 'Bloom: twee keer de dosis, zodat alle koffie nat wordt.',
           after: 'Swirl de V60 tot alles gelijkmatig nat is (swirlen werkt beter dan een lepel). Laat bloemen tot 0:45.' },
         { atSec: 45, toG: 300, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'In ongeveer 30 seconden tot {tot}.' },
+          tip: 'In ongeveer 30 seconden tot {tot}.', pourTime: { sec: 30 } },
         { atSec: 75, toG: 500, style: 'spiral', styleGiven: false, agitationAfter: 'stir', waitForDrain: false, drainCue: null,
-          tip: 'Iets langzamer dan de vorige giet, niet te fel. Ongeveer 30 seconden.',
+          tip: 'Iets langzamer dan de vorige giet, niet te fel. Ongeveer 30 seconden.', pourTime: { sec: 30 },
           after: 'Roer één keer met de klok mee en één keer tegen de klok in. Laat het even doorlopen en geef dan een zachte swirl.' }
       ],
       prep: ['Spoel het filter met water van net onder de kook.', 'Maak een kuiltje in het midden van de koffie.'],
@@ -183,13 +189,13 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
           tip: 'Bloem: ruim drie keer de dosis.',
           after: 'Swirl zacht, tussen 0:10 en 0:15. Laat bloemen tot 0:45.' },
         { atSec: 45, toG: 100, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'In ongeveer 15 seconden tot {tot}. Wacht dan tot 1:10.' },
+          tip: 'In ongeveer 15 seconden tot {tot}. Wacht dan tot 1:10.', pourTime: { sec: 15 } },
         { atSec: 70, toG: 150, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'In ongeveer 10 seconden tot {tot}. Wacht dan tot 1:30.' },
+          tip: 'In ongeveer 10 seconden tot {tot}. Wacht dan tot 1:30.', pourTime: { sec: 10 } },
         { atSec: 90, toG: 200, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'In ongeveer 10 seconden tot {tot}. Wacht dan tot 1:50.' },
+          tip: 'In ongeveer 10 seconden tot {tot}. Wacht dan tot 1:50.', pourTime: { sec: 10 } },
         { atSec: 110, toG: 250, style: 'spiral', styleGiven: false, agitationAfter: 'swirl', waitForDrain: false, drainCue: null,
-          tip: 'In ongeveer 10 seconden tot {tot}.',
+          tip: 'In ongeveer 10 seconden tot {tot}.', pourTime: { sec: 10 },
           after: 'Swirl zacht, tussen 2:00 en 2:05.' }
       ],
       finish: ['Laat het doorlopen; klaar rond 3:00. Een beetje verschil is normaal.'],
@@ -252,7 +258,9 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
         { atSec: 30, toG: 200, style: 'circles', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
           tip: 'Tot ongeveer {tot}. Zorg dat alle koffie nat blijft bij elke giet.' },
         { atSec: 60, toG: 500, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: 'doorlopend in rondjes tot 500 g; gieten duurt 2–2,5 min',
-          tip: 'Blijf doorgieten in een cirkelbeweging tot {tot}. Het gieten duurt 2 tot 2,5 minuut.' }
+          // De bron: "the process for 0,5 liters should take from 2 - 2,5 minutes with pouring", dus al het gieten samen. Vanaf 1:00
+          // blijft er dan 60 tot 90 seconden over; 75 is het midden (opnieuw gelezen 26 dec 2026).
+          tip: 'Blijf doorgieten in een cirkelbeweging tot {tot}. Alles bij elkaar duurt het gieten 2 tot 2,5 minuut.', pourTime: { sec: 75 } }
       ],
       prep: ['Spoel het filter met heet water en gooi dat weg.', 'Schud het bed vlak.'],
       finish: ['Laat ongeveer 1 minuut uitlopen.', 'Roer de koffie voor het serveren.'],
@@ -304,13 +312,13 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
       grind: 'medium-fijn; afstellen op 120–150 s totale doorloop',
       pours: [
         { atSec: 0, toG: 45, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'In een spiraal, ongeveer 7,5 g per seconde (ongeveer {s bij 7,5}).',
+          tip: 'In een spiraal, ongeveer 7,5 g per seconde (ongeveer {s bij 7,5}).', pourTime: { gPerSec: 7.5 },
           after: 'Niet roeren of swirlen. Laat bloemen.' },
         { atSec: 30, toG: 90, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'Tweede bloem: weer in een spiraal, ongeveer 7,5 g per seconde (ongeveer {s bij 7,5}).',
+          tip: 'Tweede bloem: weer in een spiraal, ongeveer 7,5 g per seconde (ongeveer {s bij 7,5}).', pourTime: { gPerSec: 7.5 },
           after: 'Ook nu niet roeren of swirlen, anders slibben trage filters dicht.' },
         { atSec: 60, toG: 225, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'Met energie, ongeveer 10 g per seconde (ongeveer {s bij 10}). Houd de straal dicht bij het midden.',
+          tip: 'Met energie, ongeveer 10 g per seconde (ongeveer {s bij 10}). Houd de straal dicht bij het midden.', pourTime: { gPerSec: 10 },
           after: 'Loopt het te snel door? Een kleine swirl geeft 10 tot 15 seconden extra; pas anders eerst de maalgraad aan.' }
       ],
       finish: ['Klaar als het niet meer druppelt, rond 2:30.'],

@@ -68,7 +68,8 @@ function ev(env: Env, brewId: string, type: TimerType, tSec: number, pourIndex: 
   return { id: newId(env, 'ev'), at: ms(env.now() + bump), device: env.device, v: 1, kind: 'brew.timer', data: { brewId, type, tSec: s(Math.round(tSec * 10) / 10) as Seconds, pourIndex } };
 }
 
-export const startTimer = (env: Env, brewId: string): BrewTimerEvent[] => [ev(env, brewId, 'start', 0, null)];
+/** `inSec`: de klok begint pas over zoveel seconden (aftellen vanaf Vandaag). De start ligt dan even in de toekomst; zie startsIn. */
+export const startTimer = (env: Env, brewId: string, inSec = 0): BrewTimerEvent[] => [ev(env, brewId, 'start', 0, null, inSec * 1000)];
 export const pauseTimer = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'pause', tSec, null)];
 export const resumeTimer = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'resume', tSec, null)];
 export const drainedTap = (env: Env, brewId: string, tSec: number, pourIndex: number): BrewTimerEvent[] => [ev(env, brewId, 'drained', tSec, pourIndex)];
@@ -77,7 +78,37 @@ export const drainedUndo = (env: Env, brewId: string, tSec: number, pourIndex: n
 export const finishTimer = (env: Env, brewId: string, tSec: number, lastIndex: number): BrewTimerEvent[] => [
   ev(env, brewId, 'drained', tSec, lastIndex), ev(env, brewId, 'bed_dry', tSec, null, 1), ev(env, brewId, 'complete', tSec, null, 2)
 ];
-export const abandonTimer = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'abandon', tSec, null)];
+/** `bumpMs`: tijdens het aftellen moet het stoppen ná de start in het logboek komen, anders begint de kop alsnog (cancelStart). */
+export const abandonTimer = (env: Env, brewId: string, tSec: number, bumpMs = 0): BrewTimerEvent[] => [ev(env, brewId, 'abandon', tSec, null, bumpMs)];
+
+/** Seconden tot de klok begint (aftellen), of 0 als hij loopt of niet gestart is. */
+export function startsIn(events: readonly BrewTimerEvent[], nowMs: number): number {
+  const start = events.find(e => e.data.type === 'start');
+  return start ? Math.max(0, (start.at - nowMs) / 1000) : 0;
+}
+/** Annuleren tijdens het aftellen: 1 ms na de start, zodat de volgorde in het logboek klopt. */
+export const cancelStart = (env: Env, brewId: string, startsInSec: number): BrewTimerEvent[] => abandonTimer(env, brewId, 0, Math.ceil(startsInSec * 1000) + 1);
+
+/**
+ * Wanneer elke giet echt begon, of naar verwachting begint. Wacht een giet op doorlopen, dan begint hij bij je tik als die later
+ * kwam dan het schema. Zonder tik houdt hij de afstand uit het schema tot de vorige giet: begon die later, dan schuift deze mee.
+ */
+export function pourStarts(recipe: Recipe, events: readonly BrewTimerEvent[], v: TimerView): number[] {
+  const tap = new Map<number, number>();
+  for (const { data: d } of events) {
+    if (d.pourIndex === null) continue;
+    if (d.type === 'drained') tap.set(d.pourIndex, d.tSec); else if (d.type === 'drained_undo') tap.delete(d.pourIndex);
+  }
+  const out: number[] = [];
+  recipe.pours.forEach((p, i) => {
+    const before = recipe.pours[i - 1];
+    if (!p.waitForDrain || !before) { out.push(p.atSec); return; }
+    const tapped = tap.get(i - 1);
+    if (tapped !== undefined) { out.push(Math.max(p.atSec, tapped)); return; }
+    out.push(Math.max(p.atSec, out[i - 1]! + p.atSec - before.atSec, v.phases[i] === 'hold' ? v.elapsedSec : 0));
+  });
+  return out;
+}
 /**
  * Achteraf afronden (review 17 nov 2026, W2): 'klaar' op de tijd die je zelf opgeeft, gemarkeerd als geschat (review 6 dec 2026,
  * stap 3). De molen leert daar niet van; "klaar na" toont deze tijd als schatting. Werkt ook na Stop (een afgebroken kop).

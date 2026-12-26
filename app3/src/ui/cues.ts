@@ -1,7 +1,7 @@
 // Geluid (Web Audio) en trillen voor de signalen uit core/cues.ts. Een AudioContext mag pas starten na een tik van de
 // gebruiker; `unlockAudio()` wordt bij Start, Verder en de eerste tik op het timerscherm aangeroepen.
 
-import { CUE_SOUND, CUE_VIBRATION, type Cue, type CuePrefs } from '../core/cues.ts';
+import { CUE_SOUND, CUE_VIBRATION, readVoice, type Cue, type CuePrefs } from '../core/cues.ts';
 
 let ctx: AudioContext | null = null;
 
@@ -19,6 +19,20 @@ export function unlockAudio(): void {
   const c = context();
   if (c && c.state === 'suspended') void c.resume().catch(() => { /* geen geluid: prima */ });
 }
+
+/** Leest een zin voor in het Nederlands. Op een iPhone mag dat pas na een tik; de schakelaar zelf en Start zijn zo'n tik. */
+export function say(text: string): void {
+  (globalThis as { __sayLog?: string[] }).__sayLog?.push(text);
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'nl-NL';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch { /* geen stem op dit toestel */ }
+}
+/** Bij een tik op Start of Verder: staat de stem aan, dan zegt hij meteen iets, anders blijft hij op een iPhone de rest van de kop stil. */
+export const unlockVoice = (text: string): void => { if (readVoice(localStorage)) say(text); };
+export const hush = (): void => { try { speechSynthesis.cancel(); } catch { /* geen stem */ } };
 
 function beeps(seq: ReadonlyArray<readonly [number, number]>, volume: number): void {
   const c = context();

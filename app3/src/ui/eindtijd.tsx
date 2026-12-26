@@ -41,8 +41,8 @@ export function EndEstimate({ id, tappedSec, band, saveLabel, onSave, onUnknown 
   );
 }
 
-/** Na een tik ruim na de verwachte eindtijd: klopte die tijd? */
-export function LateTapCard({ cup }: { cup: CupFacts }): JSX.Element | null {
+/** Na een tik ruim na de verwachte eindtijd: klopte die tijd? `bare`: zonder kop, voor in een blad dat zelf al een titel heeft. */
+export function LateTapCard({ cup, bare = false }: { cup: CupFacts; bare?: boolean }): JSX.Element | null {
   const { store, env } = useApp();
   const [earlier, setEarlier] = useState(false);
   const b = cup.planned.expectedEndSec;
@@ -50,8 +50,8 @@ export function LateTapCard({ cup }: { cup: CupFacts }): JSX.Element | null {
   if (!b || t === null) return null;
   const send = (evs: ReturnType<typeof confirmEnd>): void => { void store.append(evs); };
   return (
-    <section class="card latetap" aria-labelledby="latetap-h">
-      <h2 id="latetap-h" class="sect-h">Later klaar dan verwacht</h2>
+    <section class="card latetap" aria-labelledby={bare ? 'blad-h' : 'latetap-h'}>
+      {!bare && <h2 id="latetap-h" class="sect-h">Later klaar dan verwacht</h2>}
       <p>Verwacht tussen {clock(b.lo)} en {clock(b.hi)}, getikt op {clock(t)}. Was hij echt pas toen klaar, of tikte je later?</p>
       {earlier
         ? <EndEstimate id="latetap" tappedSec={t} band={b} saveLabel="Opslaan" onSave={sec => send(estimateEnd(env, cup.brewId, sec))} onUnknown={() => send(unknownEnd(env, cup.brewId, t))} />

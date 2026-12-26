@@ -9,7 +9,7 @@ import { chromium, webkit } from 'playwright';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXED = '/opt/pw-browsers/chromium';
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 /**
  * Kleurschema's waarin de schermtests draaien. De app heeft sinds 10 nov 2026 één thema dat niet van het schema van het
@@ -24,7 +24,14 @@ export const SCHEMES = ['dark'];
  */
 export const BROWSER = process.env.BC_BROWSER === 'webkit' ? 'webkit' : 'chromium';
 
-export async function startApp() {
+/** Zonder eigen keuze het oude ontwerp; kiest een test zelf in Voorkeuren, dan blijft dat staan. */
+const oudOntwerp = () => { try { if (localStorage.getItem('brewconsole.ontwerp') === null) localStorage.setItem('brewconsole.ontwerp', 'oud'); } catch { /* about:blank */ } };
+
+/**
+ * `ontwerp`: de schermtests van vóór de herbouw (docs/ontwerp/v60.md) testen de oude schermen Zetten en de timer, en die blijven tot
+ * stap 5 bereikbaar via Voorkeuren. Daarom start elke test in het oude ontwerp; de tests van de nieuwe schermen vragen om 'nieuw'.
+ */
+export async function startApp({ ontwerp = 'oud' } = {}) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'app3-'));
   execFileSync('node', [path.join(ROOT, 'scripts/build-app3.mjs'), out], { stdio: 'pipe' });
   const server = http.createServer((req, res) => {
@@ -38,6 +45,11 @@ export async function startApp() {
   const browser = BROWSER === 'webkit'
     ? await webkit.launch()
     : await chromium.launch({ executablePath: fs.existsSync(FIXED) ? FIXED : undefined, args: ['--no-sandbox'] });
+  if (ontwerp === 'oud') {
+    const context = browser.newContext.bind(browser), page = browser.newPage.bind(browser);
+    browser.newContext = async o => { const c = await context(o); await c.addInitScript(oudOntwerp); return c; };
+    browser.newPage = async o => { const p = await page(o); await p.addInitScript(oudOntwerp); return p; };
+  }
   let stopped = false;
   const stopServer = () => new Promise(r => { if (stopped) return r(); stopped = true; server.closeAllConnections(); server.close(() => r()); });
   return {

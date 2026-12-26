@@ -43,7 +43,7 @@
 <link rel="apple-touch-startup-image" href="icons/splash/splash-2064x2752.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="icons/splash/splash-2752x2064.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
 <link rel="stylesheet" href="app.css">
-<script>try{var d=document.documentElement,f=localStorage.getItem("brewconsole.type");if(f==="sans")d.setAttribute("data-type","sans")}catch(e){}</script>
+<script>try{var d=document.documentElement,f=localStorage.getItem("brewconsole.type");if(f==="sans")d.setAttribute("data-type","sans");if(localStorage.getItem("brewconsole.ontwerp")!=="oud"&&!/^#\/?(zakken|logboek|meer|proeven)/.test(location.hash))d.setAttribute("data-ontwerp","nieuw")}catch(e){}</script>
 </head>
 <body>
 <div id="root"><div class="boot" aria-hidden="true"><i></i><b>Brew Console</b><span>V60 · Chemex</span></div></div>

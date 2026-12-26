@@ -135,6 +135,14 @@ export function tastingEvents(env: Env, ctx: TastingContext, d: TastingDraft): T
   return { events };
 }
 
+/**
+ * Alleen sterren, vanaf Vandaag ("Hoe was gisteren?"). De blinde smaakvraag is dan niet gesteld: dat staat er eerlijk bij
+ * (cataAsked: false), anders zou het smaakprofiel denken dat je niets herkende. De rest kun je later in Proeven aanvullen.
+ */
+export function starsOnly(env: Env, ctx: TastingContext, liking: Liking): EngineEvent[] {
+  return tastingEvents(env, ctx, { ...emptyDraft(), liking }).events.map(e => (e.kind === 'tasting' ? { ...e, data: { ...e.data, cataAsked: false } } : e));
+}
+
 /** Waar de gebruiker in de laatste stap iets onmogelijks invult. */
 export function actualsProblems(a: TastingDraft['actuals']): string[] {
   const out: string[] = [];
