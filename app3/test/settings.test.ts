@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEngine, plan, ms, g, type SettingEvent } from '../../engine3/src/index.ts';
+import { createEngine, plan, ms, g, type EngineEvent, type SettingEvent, type WaterSetting } from '../../engine3/src/index.ts';
 import type { Env } from '../src/core/ids.ts';
 import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
-import { WATER_PRESETS, effectiveWater, grinderEvent, settingsOf, validateWater, verdictOf, waterEvent, SCA_ALKALINITY, SCA_HARDNESS } from '../src/core/settings.ts';
+import { NO_DATE_KEY, asksRoastDate, skipRoastDate } from '../src/core/branddatum.ts';
+import { WATER_PRESETS, effectiveWater, grinderEvent, ownWater, presetOf, settingsOf, validateWater, verdictOf, waterEvent, waterText, SCA_ALKALINITY, SCA_HARDNESS } from '../src/core/settings.ts';
 
 let n = 0;
 let clock = Date.UTC(2026, 10, 6);
@@ -50,4 +51,29 @@ test('water en molen sturen het recept niet: hetzelfde advies met en zonder inst
   await b.append([waterEvent(env, WATER_PRESETS[1]!.value), grinderEvent(env, Date.UTC(2026, 10, 6)), oldLighter()]);
   const req = { at: ms(env.now()), beanId: null, method: 'v60' as const, cupG: g(250), goal: null, technique: null };
   assert.deepEqual(plan(a.snapshot().state, req), plan(b.snapshot().state, req));
+});
+
+// Review 26 dec 2026, punt 14.
+test('je eigen waterwaarden blijven terug te halen nadat je een voorkeuze probeerde', () => {
+  const at = (t: number, value: WaterSetting): EngineEvent => ({ id: `w${t}`, at: ms(t), device: 't', v: 1, kind: 'setting', data: { key: 'water', value } });
+  const tap = { tapParts: 1, demiParts: 0 };
+  const mine: WaterSetting = { hardnessMgL: 100, alkalinity: { value: 90, unit: 'HCO3' }, dilution: tap };
+  const sca = WATER_PRESETS.find(p => p.key === 'sca')!.value;
+  assert.equal(ownWater([]), null);
+  assert.equal(ownWater([at(1, sca)]), null, 'een voorkeuze is geen eigen waarde');
+  assert.deepEqual(ownWater([at(1, { ...mine, hardnessMgL: 95 }), at(2, mine), at(3, sca), at(4, { hardnessMgL: null, alkalinity: null, dilution: tap })]), mine, 'de laatste eigen waarde');
+  assert.equal(presetOf({ ...sca, dilution: { tapParts: 1, demiParts: 1 } })?.key, 'sca', 'de verdunning maakt niet uit');
+  assert.equal(waterText(mine), 'hardheid 100 mg/L, waterstofcarbonaat 90 mg/L');
+});
+
+test('branddatum: vragen zolang hij ontbreekt, tenzij hij niet op de zak staat', () => {
+  const mem = new Map<string, string>();
+  const s = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
+  assert.equal(asksRoastDate(s, { id: 'a', roastDate: null }), true);
+  assert.equal(asksRoastDate(s, { id: 'a', roastDate: '2026-12-01' }), false);
+  skipRoastDate(s, 'a');
+  assert.equal(asksRoastDate(s, { id: 'a', roastDate: null }), false);
+  assert.equal(asksRoastDate(s, { id: 'b', roastDate: null }), true, 'alleen voor die zak');
+  mem.set(NO_DATE_KEY, '{kapot');
+  assert.equal(asksRoastDate(s, { id: 'a', roastDate: null }), true);
 });

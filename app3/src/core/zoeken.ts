@@ -11,7 +11,7 @@ const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 
 
 export function monthLabel(ms: number): string {
   const d = new Date(ms);
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 /** Groepeert rijen (nieuwste eerst) per kalendermaand, in volgorde van voorkomen. */

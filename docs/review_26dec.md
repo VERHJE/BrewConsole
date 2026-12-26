@@ -73,7 +73,7 @@ Op `main` (`a69ac11`; appcode `65aa4a3`). Er is niets aan de app veranderd. Gebr
 1. Fouten 1, 2, 3 en 5, met de verouderde teksten (19). **Gebouwd, zie Uitvoering.**
 2. Hoffmann 1 kop (12) en de klik per techniek (6). **Gebouwd, zie Uitvoering.**
 3. Proeven betrouwbaarder: 4, 7, 8, 9, 10. **Gebouwd, zie Uitvoering.**
-4. De rest.
+4. De rest: 11, 13 tot en met 18 en 20. **Gebouwd, zie Uitvoering.**
 
 ## Uitvoering
 
@@ -117,3 +117,25 @@ Alle nieuwe tests zijn ook tegen de oude engine gedraaid, en faalden daar.
 | 10b | Nieuw gevonden: een ander doel veranderde bij Kasuya halverwege de proef de eerste giet (76 naar 38 g). Nu blijft die van kop 1 | Test bij drie recepten |
 
 **Wat niet zeker is.** De ruis per kop is een aanname, dus de percentages bij 4 zijn een indicatie. Een verschil van een halve ster heet ongeveer de helft van de keren niet "duidelijk".
+
+### Stap 4 (gebouwd op 26 dec 2026)
+
+| # | Wat er nu gebeurt | Gecontroleerd |
+|---|---|---|
+| 11 | Een blok dat niet opengaat wordt altijd gemeld, ook na een automatische synchronisatie en op Meer | Test met en zonder andere nieuwe blokken, en op het scherm |
+| 11b | Nieuw gevonden: na een typefout in de wachtwoordzin zette het toestel toch gegevens op de server, die geen ander toestel kan openen. Het heette "Verbonden", en het toestel met de goede zin kreeg "Controleer de wachtwoordzin". Nu wordt er niets verstuurd en raakt het toestel niet verbonden | Eerst nagespeeld op de oude code; test met twee toestellen |
+| 11 | Dagen en maanden volgen de tijdzone van het toestel (leeftijd van de koffie, maandkopjes, naam van de back-up). Een branddatum van morgen wordt geweigerd | Test in Nederlandse tijd, om half één 's nachts, in winter en zomer |
+| 13 | Rune e.a. (2026) staat bij Water, met de grenzen erbij: één koffie, French press, en een kleiner verschil als er ook calcium in het water zit | Nagelezen in het artikel |
+| 14 | Ontbreekt de branddatum, dan staat dat bij Zetten en bij de zak, met een knop naar het veld. "Staat er niet op" zet de vraag voor die zak uit | Schermtest |
+| 14 | Bij "Snel invullen" staat "Mijn waarden": de laatste waarden die je zelf invulde | Test, ook na het kiezen van een voorkeuze |
+| 15 | De grafiek bij Molen toont de techniek van de laatste kop, met een keuze uit alle technieken vanaf drie metingen | Test. Op Jelles koppen nu Hoffmann (17 metingen) in plaats van Kasuya (23) |
+| 16 | Elk oordeel in het smaakprofiel vraagt drie koppen uit minstens twee zakken | Test. Op Jelles koppen verdwijnt "Je mist dit vaak" vier keer; alle vier kwamen van één zak |
+| 17 | "Nog te proeven" staat alleen bij koppen van de laatste zeven dagen | Test. Op Jelles koppen van 24 naar 2 labels |
+| 18 | "Ontgassen ongeveer een maand" is weg bij Smrke | Niet terug te vinden in de openbare samenvatting |
+| 20 | Ongebruikte code weg; aantallen technieken uit het commentaar | Typecontrole en alle tests |
+
+**Verbetering van punt 18.** De zin over twee weken bij Glöss klopte wel. Hij staat niet in de samenvatting, maar wel in het artikel: "Already after two weeks the difference […] is significantly different". Hij is gebleven, en zegt nu dat het om gemeten aromastoffen gaat.
+
+**Keuze bij punt 14.** Er staat geen knop voor het eigen waterbedrijf in de code. Deze repo is openbaar, en bij veel bedrijven verschilt het water per gebied. "Mijn waarden" komt uit het eigen logboek.
+
+**Wat niet zeker is.** De zeven dagen bij 17 en de twee zakken bij 16 zijn gekozen grenzen, geen gemeten waarden. Blokken die eerder al met een verkeerde zin op de server kwamen, blijven daar staan; de app meldt ze, maar ruimt ze niet op.

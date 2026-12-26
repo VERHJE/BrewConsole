@@ -102,9 +102,20 @@ export async function pull(cfg: SyncConfig, deps: CryptoDeps, key: webcrypto.Cry
   return { state: r.state, events: r.events, conflicts: r.conflicts, fetchedBlocks: opened.length, unreadable };
 }
 
-/** Eerst ophalen, dan versturen. */
+/**
+ * Dit toestel heeft nog nooit een blok kunnen openen, en van wat er nu staat gaat er ook geen een open: dan klopt de wachtwoordzin niet.
+ * Een toestel dat al blokken kent (geopend of zelf verstuurd) heeft een werkende sleutel; een onleesbaar blok komt dan van een ander.
+ */
+export const wrongKey = (state: SyncState, p: Pick<PullResult, 'fetchedBlocks' | 'unreadable'>): boolean =>
+  state.seenBlockIds.length === 0 && p.fetchedBlocks === 0 && p.unreadable.length > 0;
+
+/**
+ * Eerst ophalen, dan versturen. Met een verkeerde wachtwoordzin wordt er niets verstuurd (review 26 dec 2026, punt 11): anders komen
+ * er blokken op de server die de andere toestellen nooit kunnen openen.
+ */
 export async function syncOnce(cfg: SyncConfig, deps: CryptoDeps, key: webcrypto.CryptoKey, state: SyncState, local: readonly EngineEvent[]): Promise<PullResult & { readonly pushed: number }> {
   const p = await pull(cfg, deps, key, state, local);
+  if (wrongKey(state, p)) return { ...p, pushed: 0 };
   const q = await push(cfg, deps, key, p.state, p.events);
   return { ...p, state: q.state, pushed: q.pushed };
 }

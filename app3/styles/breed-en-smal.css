@@ -45,3 +45,13 @@
 /* Back-upherinnering op Meer (review 17 nov 2026, W3): tekst en een knop van volle tikhoogte */
 .banner.backupnudge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .banner.backupnudge > span { flex: 1 1 14rem; }
+/* Herinnering aan de branddatum (review 26 dec 2026, punt 14). */
+.banner.asksdate > span { display: block; }
+.banner.asksdate .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.asksdate-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0 8px; padding-left: 14px; }
+@media (min-width: 900px) {
+  /* Naast het recept begint het formulier op dezelfde hoogte; de herinnering staat er dan onder. */
+  .zform-col { display: flex; flex-direction: column; }
+  .asksdate-line { order: 1; margin: 4px 0 0; }
+}
+.asksdate-line a { flex: none; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 14px; }

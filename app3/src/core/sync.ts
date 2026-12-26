@@ -3,7 +3,7 @@
 // De wachtwoordzin wordt niet bewaard: alleen de afgeleide, niet-uitleesbare sleutel.
 
 import {
-  deriveKey, ensureSalt, fetchSalt, newSalt, newSyncState, syncOnce, SyncError,
+  deriveKey, ensureSalt, fetchSalt, newSalt, newSyncState, syncOnce, SyncError, wrongKey,
   type CryptoDeps, type SyncConfig, type SyncState
 } from '../../../engine3/sync/index.ts';
 import { factsOf } from '../../../engine3/src/index.ts';
@@ -55,7 +55,7 @@ export interface SyncDeps {
 }
 
 export type SyncOutcome =
-  | { readonly ok: true; readonly pushed: number; readonly fetched: number; readonly added: number; readonly photos?: PhotoSyncResult; readonly photoError?: string }
+  | { readonly ok: true; readonly pushed: number; readonly fetched: number; readonly added: number; /** Blokken die met deze wachtwoordzin niet opengaan. */ readonly unreadable?: number; readonly photos?: PhotoSyncResult; readonly photoError?: string }
   | { readonly ok: false; readonly kind: 'not_connected' | 'offline' | 'unauthorised' | 'wrong_passphrase' | 'server' | 'conflict'; readonly message: string };
 
 const clean = (url: string): string => url.trim().replace(/\/+$/, '');
@@ -85,10 +85,18 @@ export async function connect(d: SyncDeps, input: { baseUrl: string; token: stri
     if (salt === null) salt = await ensureSalt(cfg, newSalt(d.crypto));
     const key = await deriveKey(d.crypto, input.passphrase, salt, d.iterations);
     const settings: SyncSettings = { baseUrl, token: cfg.token, salt, lastSyncAt: null };
+    const before = await d.storage.load();
     await d.storage.save({ settings, state: newSyncState(d.device), key });
-    return await syncNow(d);
+    const outcome = await syncNow(d);
+    // Een verkeerde zin: niet verbonden raken. Tot 26 dec 2026 bleef het toestel "Verbonden" met een sleutel die niets opent.
+    if (!outcome.ok && outcome.kind === 'wrong_passphrase') await (before ? d.storage.save(before) : d.storage.clear());
+    return outcome;
   } catch (e) { return explain(e); }
 }
+
+/** Wat er op het scherm staat als een deel van de blokken dicht blijft, ook na een automatische synchronisatie. */
+export const unreadableText = (n: number): string =>
+  `${n === 1 ? 'Eén blok op de server is' : `${n} blokken op de server zijn`} niet te openen; de rest is gelijk. Waarschijnlijk is een toestel met een andere wachtwoordzin verbonden geweest. Mis je iets, koppel dat toestel dan los en verbind het opnieuw met de juiste zin. Is dat al gebeurd, dan kan dit geen kwaad.`;
 
 export async function syncNow(d: SyncDeps): Promise<SyncOutcome> {
   const saved = await d.storage.load();
@@ -97,8 +105,7 @@ export async function syncNow(d: SyncDeps): Promise<SyncOutcome> {
   try {
     const before = d.store.snapshot().events;
     const r = await syncOnce(cfg, d.crypto, saved.key, saved.state, before);
-    // Ongeopende blokken bij een bestaand logboek: bijna zeker een verkeerde wachtwoordzin.
-    if (r.unreadable.length > 0 && r.fetchedBlocks === 0) {
+    if (wrongKey(saved.state, r)) {
       return { ok: false, kind: 'wrong_passphrase', message: 'De gegevens op de server zijn niet te openen. Controleer de wachtwoordzin.' };
     }
     const merged = await d.store.merge(r.events, { fromSync: true });
@@ -109,7 +116,7 @@ export async function syncNow(d: SyncDeps): Promise<SyncOutcome> {
       try { photos = (await d.photoSync(cfg, d.crypto, saved.key, [...factsOf(d.store.snapshot().state).beans.keys()])) ?? undefined; }
       catch (e) { const o = explain(e); photoError = o.ok ? 'niet gesynchroniseerd.' : o.message; }
     }
-    return { ok: true, pushed: r.pushed, fetched: r.fetchedBlocks, added: merged.added, ...(photos ? { photos } : {}), ...(photoError ? { photoError } : {}) };
+    return { ok: true, pushed: r.pushed, fetched: r.fetchedBlocks, added: merged.added, ...(r.unreadable.length ? { unreadable: r.unreadable.length } : {}), ...(photos ? { photos } : {}), ...(photoError ? { photoError } : {}) };
   } catch (e) { return explain(e); }
 }
 

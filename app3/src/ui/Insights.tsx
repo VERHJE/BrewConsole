@@ -2,11 +2,11 @@ import { formatLiking } from '../core/tasting.ts';
 import type { JSX } from 'preact';
 import { href } from '../core/router.ts';
 import { clock, nl1 } from '../core/brew.ts';
-import { cupRows } from '../core/insights.ts';
+import { cupRows, isToTaste } from '../core/insights.ts';
 import { explainSeries, fitView, seriesOf, trendPoints, STRENGTH_WORD } from '../core/trends.ts';
 import { TrendChart } from './TrendChart.tsx';
 import { EmptyState } from './EmptyState.tsx';
-import { useSnapshot } from './store-context.tsx';
+import { useApp, useSnapshot } from './store-context.tsx';
 
 const dateText = (at: number): string => new Date(at).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
 const ordinal = (v: number): string => (v > 0 ? `+${v}` : String(v));
@@ -33,6 +33,7 @@ export function Trends({ beanId }: { beanId: string | null }): JSX.Element {
 
 export function BeanInsights({ beanId }: { beanId: string }): JSX.Element {
   const { state } = useSnapshot();
+  const { env } = useApp();
   const fit = fitView(state, beanId);
   const cups = cupRows(state, beanId);
   // Geen kop-grote uitkomst als er niets te zeggen valt: dan alleen de zin, en de tabel ingeklapt.
@@ -57,7 +58,7 @@ export function BeanInsights({ beanId }: { beanId: string }): JSX.Element {
       {cups.length === 0 ? <EmptyState compact title="Nog geen koppen met deze zak">Zet er een met “Zet deze zak”.</EmptyState>
         : <ul class="list">{cups.slice(0, 10).map(r => (
           <li key={r.id}><a class="item" href={href('logboek', r.id)}><strong>{new Date(r.at).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}{r.liking ? ` · ${formatLiking(r.liking)} van 5` : ''}</strong>
-            <small>{nl1(r.doseG)} g{r.click !== null ? ` · klik ${r.click}` : ''}{r.endSec !== null ? ` · ${clock(r.endSec)}` : ''}{r.status === 'complete' && !r.tasted ? ' · nog te proeven' : ''}</small></a></li>))}</ul>}
+            <small>{nl1(r.doseG)} g{r.click !== null ? ` · klik ${r.click}` : ''}{r.endSec !== null ? ` · ${clock(r.endSec)}` : ''}{isToTaste(r, env.now()) ? ' · nog te proeven' : ''}</small></a></li>))}</ul>}
     </div>
   );
 }

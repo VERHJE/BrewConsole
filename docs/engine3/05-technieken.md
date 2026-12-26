@@ -2,7 +2,7 @@
 
 Data: `engine3/src/data/techniques.ts` en `engine3/src/data/selection-rules.ts`. Elk getal komt uit de genoemde bron. Waar de bron iets niet zegt, staat null of een gemarkeerde plaatshouder.
 
-## De acht technieken
+## De V60-technieken
 
 | Techniek | Bron (klasse) | Referentie | Einde | Assen (agitatie · structuur · extractie) |
 |---|---|---|---|---|

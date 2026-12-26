@@ -17,7 +17,7 @@ import { nl1 } from '../../core/brew.ts';
 import { Gegevens } from './Gegevens.tsx';
 import { Sync } from './Sync.tsx';
 import { Voorkeuren, Water, ZeroCheck } from './Instellingen.tsx';
-import { endByFilter, endCalibration, filterTracking, grindChart } from '../../core/voorspelling.ts';
+import { endByFilter, endCalibration, filterTracking, grindChart, grindChartOptions } from '../../core/voorspelling.ts';
 import { paperLabel } from '../../core/brew.ts';
 import { GrindChart } from '../GrindChart.tsx';
 
@@ -66,7 +66,7 @@ function Profiel(): JSX.Element {
                 <div class="stat">{s.hits} van {s.nExpected} herkend{s.nNotExpected > 0 ? ` · ${s.falseAlarms} van ${s.nNotExpected} aangevinkt zonder dat de zak het noemt` : ''}</div></li>))}</ul>}
             {unknown.length > 0 && (
               <details class="tech-note sens-empty"><summary>{unknown.length} {unknown.length === 1 ? 'smaakgroep' : 'smaakgroepen'} nog zonder oordeel</summary>
-                <p class="engine-note">Daarvoor zijn nog te weinig zakken geproefd: {unknown.map(s => catName(s.category)).join(', ')}.</p></details>)}
+                <p class="engine-note">Een oordeel komt er vanaf drie koppen uit minstens twee zakken: {unknown.map(s => catName(s.category)).join(', ')}.</p></details>)}
           </div>);
       })()}
       <h2>Notities die je herkent</h2>
@@ -160,7 +160,8 @@ function ByFilter(): JSX.Element | null {
 function Molen(): JSX.Element {
   const { state } = useSnapshot();
   const g = grindView(state);
-  const chart = grindChart(state);
+  const [pick, setPick] = useState<string | null>(null);
+  const chart = grindChart(state, pick);
   return (
     <section>
       <div class="head"><Back /><h1>Molen</h1></div>
@@ -170,7 +171,7 @@ function Molen(): JSX.Element {
         <div class="num"><b>{g.observations}</b><small>bruikbare metingen</small></div>
       </div>
       <p class="sourceline"><span class={g.learned ? 'tag ok' : 'tag'}>{g.learned ? 'Uit jouw metingen' : 'Startwaarde'}</span> {g.learned ? 'De waarde komt uit je eigen koppen.' : 'Nog niet uit jouw metingen.'}</p>
-      {chart && <GrindChart data={chart} />}
+      {chart && <GrindChart data={chart} choice={grindChartOptions(state)} onPick={setPick} />}
       <Calibration />
       <ZeroCheck />
       {!g.learned && <p class="banner">Tik op “Alles doorgelopen” zodra het water door de koffie is, en zet een paar koppen met 3 klikken verschil; dan leert de molen jouw waarde.</p>}
@@ -212,6 +213,7 @@ function useSyncLine(): string {
   const i = useSyncInfo();
   if (!i.connected) return 'Twee toestellen gelijk houden';
   if (i.failed) return 'Verbonden · laatste poging lukte niet';
+  if (i.unreadable > 0) return 'Verbonden · niet alles is te openen';
   return i.lastSyncAt ? `Verbonden · laatst ${new Date(i.lastSyncAt).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Verbonden · nog niet gesynchroniseerd';
 }
 

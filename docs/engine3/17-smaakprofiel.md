@@ -11,7 +11,7 @@ Code: `engine3/src/profile.ts` · tests: `engine3/test/profile.test.ts`
 | Onderdeel | Betekenis |
 |---|---|
 | **Gevoeligheid per categorie** (9 smaakwiel-categorieën) | Van de koppen waarbij de zak de categorie vermeldt: hoe vaak vink je hem blind aan (treffers)? Van de koppen waarbij de zak hem niet vermeldt: hoe vaak toch (valse alarmen)? Daaruit `recall`, `falseAlarmRate` en `skill` (treffers min valse alarmen). |
-| **Status per categorie** | `picks_up` (je merkt hem op en vinkt niet te veel aan), `misses` (minder dan een derde van de keren), `overcalls` (meer dan de helft aangevinkt terwijl de zak hem niet noemt), `mixed`, `unknown` (te weinig zakken: minder dan 3) |
+| **Status per categorie** | `picks_up` (je merkt hem op en vinkt niet te veel aan), `misses` (minder dan een derde van de keren), `overcalls` (meer dan de helft aangevinkt terwijl de zak hem niet noemt), `mixed`, `unknown` (te weinig: minder dan 3 koppen, of koppen uit maar één zak; die tweede eis geldt sinds 26 dec 2026, `e3-profile-0.2`, omdat koppen van één zak iets over die zak zeggen en niet over jou) |
 | **Herkende notities** | Per notitie hoe vaak 'ja', 'een beetje' en 'nee', en een score; de **woordenschat** zijn notities die je minstens twee keer herkende (score ≥ 0,67) |
 | **Waardering** (1–5) | Gemiddelde per smaakcategorie, proces en brandingklasse, naar het algemene gemiddelde getrokken met het gewicht van drie koppen, zodat één kop weinig zegt. Onder de 3 koppen: `reliable: false` |
 | **Tendensen** | Zuurgraad, afdronk, wat je miste en het aandeel laat geproefd |

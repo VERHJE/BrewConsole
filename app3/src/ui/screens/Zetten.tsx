@@ -5,6 +5,7 @@ import { TECHNIQUES, fitsMethod, mixLabel } from '../../../../engine3/src/index.
 import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
 import { beanRows } from '../../core/beans.ts';
+import { asksRoastDate } from '../../core/branddatum.ts';
 import {
   CHEMEX_PORTIONS, DEFAULT_FORM, FORM_KEY, nl2, PAPER_IDS, PAPER_LABEL, paperLabel, lastFilter, clampCup, cupRange, openBrew, parseCup, FEEDBACK_LABEL, GOAL_LABEL, METHOD_LABEL,
   bandText, portionOf, techniqueFits, techniqueOptions, brewPlanEvent, seriesPlanEvent, clock, grinderTurnLine, nl1, planBrew, pourLines, splitWarnings, techniqueName, type BrewForm, type PaperId
@@ -85,7 +86,8 @@ function Plan(): JSX.Element {
     } catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
   };
 
-  const beanName = beanId ? rows.find(r => r.id === beanId)?.name ?? 'Zak' : 'Geen zak';
+  const bean = rows.find(r => r.id === beanId);
+  const beanName = beanId ? bean?.name ?? 'Zak' : 'Geen zak';
   // W5 (review 17 nov 2026): het filter (als gekozen) staat ook in de samenvatting.
   const summary = [beanName, eff.method === 'chemex' ? 'Chemex' : null, `${eff.cupG} g`, eff.goal ? GOAL_LABEL[eff.goal] : 'geen voorkeur', eff.method === 'v60' && eff.filter ? paperLabel(eff.filter) : null, eff.technique ? techniqueName(eff.technique) : null].filter(Boolean).join(' · ');
 
@@ -102,6 +104,7 @@ function Plan(): JSX.Element {
       <button type="button" class="zsummary" aria-expanded={open} aria-controls="zform" onClick={() => setOpen(!open)}>
         <span class="zsum-text">{summary}</span><span class="zedit">{open ? 'Klaar' : 'Wijzig'}</span>
       </button>
+      {bean && asksRoastDate(localStorage, bean) && <p class="meta asksdate-line"><span>De branddatum van de zak ontbreekt.</span><a href={href('zakken', bean.id, 'bewerken', 'branddatum')}>Invullen</a></p>}
       <div class={open ? 'card zform' : 'card zform collapsed'} id="zform">
         <label class="field"><span>Zak</span>
           <select name="bean" value={beanId ?? ''} onChange={e => set({ beanId: (e.currentTarget as HTMLSelectElement).value || null })}>

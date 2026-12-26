@@ -7,6 +7,7 @@ import {
   type FieldSource, type ProcessBase, type RoastLevel, type BeanArchiveEvent, type ScanSource, type EngineEvent, type RetractEvent
 } from '../../../engine3/src/index.ts';
 import { newId, type Env } from './ids.ts';
+import { localDay } from './datum.ts';
 
 export const ROAST_LABEL: Readonly<Record<RoastLevel, string>> = {
   light: 'Licht', light_medium: 'Licht-medium', medium: 'Medium', medium_dark: 'Medium-donker', dark: 'Donker'
@@ -179,7 +180,7 @@ export function validateForm(form: BeanForm, env: Env): FormResult | FormProblem
   if (v.roastDate) {
     try {
       const d = isoDate(v.roastDate);
-      if (Date.parse(d) > env.now() + 86_400_000) problems.roastDate = 'Deze datum ligt in de toekomst.';
+      if (d > localDay(env.now())) problems.roastDate = 'Deze datum ligt in de toekomst.';
       else { fields.roastDate = d; sources.roastDate = src('roastDate'); }
     } catch { problems.roastDate = 'Gebruik een datum als 2026-11-05.'; }
   } else { fields.roastDate = null; sources.roastDate = 'user'; }

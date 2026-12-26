@@ -14,12 +14,17 @@ import { categoriesOf, roastClassOf } from './technique.ts';
 import type { CupFacts, FactState } from './state.ts';
 import type { Acidity, Finish, Missed, WheelCategory } from './types.ts';
 
-export const PROFILE_MODEL_VERSION = 'e3-profile-0.1';
+export const PROFILE_MODEL_VERSION = 'e3-profile-0.2';
 
 export const ALL_CATEGORIES: readonly WheelCategory[] = ['fruitig', 'zuur_gefermenteerd', 'groen_plantaardig', 'overig', 'geroosterd', 'specerijen', 'notig_cacao', 'zoet', 'bloemig'];
 
 /** Minimaal aantal koppen vóór een uitspraak over een categorie. */
 export const MIN_N = 3;
+/**
+ * En uit minstens zoveel verschillende zakken (review 26 dec 2026, punt 16): drie koppen van één zak zeggen iets over die zak, niet
+ * over wat jij opmerkt. Tot dan stond "Je mist dit vaak" er al na één zak.
+ */
+export const MIN_BEANS = 2;
 /** Gewicht van het algemene gemiddelde bij de waardering (hoe hard een klein aantal wordt bijgetrokken). */
 export const LIKING_SHRINK_K = 3;
 
@@ -30,8 +35,11 @@ export interface CategorySensitivity {
   /** Koppen waarbij de zak deze categorie vermeldt en de keuzevraag is gesteld. */
   readonly nExpected: number;
   readonly hits: number;
+  /** Het aantal verschillende zakken daarin. */
+  readonly beansExpected: number;
   /** Koppen waarbij de zak de categorie niet vermeldt. */
   readonly nNotExpected: number;
+  readonly beansNotExpected: number;
   readonly falseAlarms: number;
   readonly recall: number | null;
   readonly falseAlarmRate: number | null;
@@ -98,7 +106,8 @@ function wasAsked(c: CupFacts): boolean {
 }
 
 function status(s: Omit<CategorySensitivity, 'status'>): SensitivityStatus {
-  const enoughExp = s.nExpected >= MIN_N, enoughNot = s.nNotExpected >= MIN_N;
+  const enoughExp = s.nExpected >= MIN_N && s.beansExpected >= MIN_BEANS;
+  const enoughNot = s.nNotExpected >= MIN_N && s.beansNotExpected >= MIN_BEANS;
   if (enoughExp && s.recall! < 1 / 3) return 'misses';
   if (enoughNot && s.falseAlarmRate! > 0.5) return 'overcalls';
   if (!enoughExp) return 'unknown'; // zonder genoeg zakken met deze categorie weten we niet of je hem opmerkt
@@ -127,14 +136,16 @@ export function tasteProfile(facts: FactState): TasteProfile {
   const asked = tasted.filter(wasAsked);
   const sensitivity: CategorySensitivity[] = ALL_CATEGORIES.map(category => {
     let nExpected = 0, hits = 0, nNotExpected = 0, falseAlarms = 0;
+    const withIt = new Set<string>(), without = new Set<string>();
     for (const c of asked) {
       const has = beanCategories(facts, c).includes(category);
       const ticked = c.tasting!.cata.includes(category);
+      if (c.beanId) (has ? withIt : without).add(c.beanId);
       if (has) { nExpected++; if (ticked) hits++; } else { nNotExpected++; if (ticked) falseAlarms++; }
     }
     const recall = nExpected ? hits / nExpected : null;
     const falseAlarmRate = nNotExpected ? falseAlarms / nNotExpected : null;
-    const base = { category, nExpected, hits, nNotExpected, falseAlarms, recall, falseAlarmRate, skill: recall !== null && falseAlarmRate !== null ? recall - falseAlarmRate : null };
+    const base = { category, nExpected, hits, beansExpected: withIt.size, nNotExpected, beansNotExpected: without.size, falseAlarms, recall, falseAlarmRate, skill: recall !== null && falseAlarmRate !== null ? recall - falseAlarmRate : null };
     return { ...base, status: status(base) };
   });
 

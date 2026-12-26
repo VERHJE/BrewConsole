@@ -5,7 +5,7 @@ import { href } from '../../core/router.ts';
 import { METHOD_LABEL, OPEN_BREW_HOURS, paperLabel, clock, isStale, nl1, nl2, parseClock, pourLines, techniqueName } from '../../core/brew.ts';
 import { completeLate, finishTooLate } from '../../core/timer.ts';
 import type { CupFacts } from '../../../../engine3/src/index.ts';
-import { cupRows, brewDeleteEvent } from '../../core/insights.ts';
+import { cupRows, brewDeleteEvent, isToTaste } from '../../core/insights.ts';
 import { daysSinceRoast } from '../../core/beans.ts';
 import { EmptyState } from '../EmptyState.tsx';
 import { IconLog } from '../icons.tsx';
@@ -13,6 +13,7 @@ import { Stars } from '../Stars.tsx';
 import { ACIDITY_LABEL, formatLiking, FINISH_LABEL, GOALHIT_LABEL, STRENGTH_LABEL, VSLAST_LABEL } from '../../core/tasting.ts';
 import { compareById } from '../../core/vergelijk.ts';
 import { groupByMonth, matches } from '../../core/zoeken.ts';
+import { localDay } from '../../core/datum.ts';
 import { useState } from 'preact/hooks';
 import { Trends } from '../Insights.tsx';
 import { useMedia } from '../use-media.ts';
@@ -49,7 +50,7 @@ function Row({ r, active, multi, now }: { r: ReturnType<typeof cupRows>[number];
   const time = d.toLocaleString('nl-NL', { hour: '2-digit', minute: '2-digit' });
   // Compact: titel met waardering rechts, dan brewer en techniek, dan de cijfers op één regel en (als je die hebt) de smaakregel op één regel.
   const nums = [`${nl1(r.doseG)} g`, r.click !== null ? `klik ${r.click}` : null, endClock(r), r.status !== 'complete' ? statusText(r.status, r.at, now) : null].filter(Boolean).join(' · ');
-  const todo = r.status === 'complete' && !r.tasted;
+  const todo = isToTaste(r, now);
   return (
     <li><a class="item go logrow" href={href('logboek', r.id)} aria-current={active ? 'true' : undefined}>
       <span class="logdate bagart label" style={labelStyle(r.beanName ?? 'Zonder zak')} aria-hidden="true"><Topo seed={r.beanName ?? 'Zonder zak'} /><b>{day}</b><small>{mon}</small><i>{time}</i></span>
@@ -155,7 +156,7 @@ function Detail({ id }: { id: string }): JSX.Element {
   if (!c) return <section><h1>Kop niet gevonden</h1><a class="btn" href={href('logboek')}>Terug</a></section>;
   const bean = c.beanId ? facts.beans.get(c.beanId) : undefined;
   // Review 6 dec 2026, stap 5: hoe oud de koffie was bij deze kop (dagen na de branddatum van de zak).
-  const cupAge = daysSinceRoast(typeof bean?.fields.roastDate === 'string' ? bean.fields.roastDate : null, new Date(c.at).toISOString().slice(0, 10));
+  const cupAge = daysSinceRoast(typeof bean?.fields.roastDate === 'string' ? bean.fields.roastDate : null, localDay(c.at));
   const t = c.tasting;
   const lines = pourLines(c.planned);
   const others = cupRows(state, c.beanId).filter(o => o.id !== id && o.status === 'complete').slice(0, 20);
@@ -179,7 +180,7 @@ function Detail({ id }: { id: string }): JSX.Element {
           <h1>{name}</h1>
           <span class="logmeta"><span class="brewer">{BREWER_SHORT[c.method]}</span> {techniqueName(c.technique)}{c.planned.tempC !== null ? ` · ${c.planned.tempC} °C` : ''}</span>
           {t?.liking ? <span class="heroscore"><Stars value={t.liking} /><span>{formatLiking(t.liking)} van 5</span></span>
-            : c.status === 'complete' ? <span class="heroscore"><span class="tag">Nog te proeven</span></span> : null}
+            : isToTaste({ status: c.status, tasted: t !== null, at: c.at }, env.now()) ? <span class="heroscore"><span class="tag">Nog te proeven</span></span> : null}
         </div>
       </div>
       <p class="sr-only">{dateText(c.at)} · {stale ? 'Niet afgerond' : STATUS[c.status]}</p>

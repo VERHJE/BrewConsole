@@ -32,8 +32,10 @@ Het tweede punt van stap 4 (de proefsoort `grind` krijgt een doel) is in stap 2 
 | Bron | Wat er staat |
 |---|---|
 | SCA, "Coffee Decoded: What is 'freshly roasted' coffee?" (<https://sca.coffee/sca-news/coffee-decoded-9-fresh-coffee>) | hele bonen gelden "within about three weeks of roasting" als vers; het ontgassen gaat de eerste 20 dagen snel en daarna veel langzamer; in die weken verliest de koffie snel aroma; verse koffie bloeit sterker bij filterkoffie |
-| Smrke e.a. (2022), Food Packaging and Shelf Life 33, 100893 (<https://doi.org/10.1016/j.fpsl.2022.100893>) | hele bonen ontgassen ongeveer een maand; na het openen van de zak gaat de versheid sneller achteruit; een zak met schroefdop hield het aroma het best vast, een clip, plakband of bewaarbus slechter |
-| Glöss e.a. (2014), Chimia 68(3), 179–182 (<https://doi.org/10.2533/chimia.2014.179>) | verpakking met een aluminiumlaag beschermt beter; het verschil is na twee weken al te zien |
+| Smrke e.a. (2022), Food Packaging and Shelf Life 33, 100893 (<https://doi.org/10.1016/j.fpsl.2022.100893>) | na het openen van de zak gaat de versheid sneller achteruit; een zak met schroefdop hield het aroma het best vast, een clip, plakband of bewaarbus slechter |
+| Glöss e.a. (2014), Chimia 68(3), 179–182 (<https://doi.org/10.2533/chimia.2014.179>) | verpakking met een aluminiumlaag beschermt beter; het verschil in de gemeten aromastoffen is na twee weken al significant (staat in het artikel, niet in de samenvatting) |
+
+Tot 26 dec 2026 stond bij Smrke ook "hele bonen ontgassen ongeveer een maand". Dat is niet terug te vinden in de openbare samenvatting en is weggehaald.
 
 **Op de eigen koppen** (export 6 dec, alleen totalen):
 - Alle 7 zakken hebben een branddatum. De koppen zijn gezet tussen 18 en 66 dagen na branding, mediaan 39 dagen.

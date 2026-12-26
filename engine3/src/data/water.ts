@@ -2,6 +2,8 @@
 //
 // Alkaliniteit buffert de zuren uit de koffie: hoe hoger, hoe minder zuur de kop (BWT, Café Europa winter 2016,
 // https://www.bwt.com/en/-/media/bwt/global-data/documents/literatur-pou-ps/reprint_cafe-eu_winter_2016_22-26.pdf).
+// Een getraind panel proefde dat ook: waterstofcarbonaat dempt zuur en fruit, hardheid alleen bijna niet (Rune e.a. 2026,
+// https://doi.org/10.1111/1750-3841.71434; één koffie, French press).
 // De SCA(A) mikt op ongeveer 40 mg/L als CaCO3 (https://cdn.shopify.com/s/files/1/0561/9102/5336/files/water-standards.pdf).
 // De banden hieronder stonden al in de app (core/settings.ts) en komen nu hier vandaan, zodat de engine en de app dezelfde
 // gebruiken. Water verandert geen receptgetal: er is geen gevalideerde omrekening naar temperatuur of maling. Het kan wel een

@@ -360,7 +360,7 @@ export interface TrialSeries {
 
 export interface TrialProposal {
   readonly id: string;
-  readonly kind: 'strength_pair' | 'technique' | 'grind' | 'water';
+  readonly kind: 'technique' | 'grind' | 'water';
   readonly text: string;
   readonly control: Recipe;
   readonly variant: Recipe;

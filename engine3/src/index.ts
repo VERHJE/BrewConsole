@@ -11,7 +11,7 @@ export { validateEvent, mergeLogs, effectiveEvents, compareEvents } from './even
 export type { ValidationIssue } from './events.ts';
 export { migrateBackupV3, MIGRATION_DEVICE } from './migrate/v3.ts';
 export type { MigrationReport } from './migrate/v3.ts';
-export { TECHNIQUES, TECHNIQUE_BY_ID, PERGER_8020_NOTE, fitsMethod } from './data/techniques.ts';
+export { TECHNIQUES, TECHNIQUE_BY_ID, fitsMethod } from './data/techniques.ts';
 export type { TechniqueDef, SourceClass } from './data/techniques.ts';
 export { SELECTION_RULES } from './data/selection-rules.ts';
 export type { SelectionRule, RuleWhen } from './data/selection-rules.ts';

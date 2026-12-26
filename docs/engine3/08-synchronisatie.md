@@ -85,7 +85,7 @@ Handmatig kan het ook: `node engine3/sync/make-token.mjs` in plaats van de token
 - `engine3/sync/client.ts`: push, pull, `syncOnce` en opruimen met een momentopname. Een toestel dat zijn toestand kwijt is telt het volgnummer door en kan dus geen bestaand blok raken.
 - Gecontroleerd in de echte Workers-runtime: de Worker is lokaal gestart met `wrangler dev` (workerd en een KV) en doorlopen met curl: zonder token 401; meta zetten 201; blok zetten 201; hetzelfde blok met andere inhoud 409; lijst en ophalen; `/scan` zonder sleutel 404 (de route is op 17 nov 2026 weggehaald, zie 16). `wrangler deploy --dry-run` bundelde de Worker toen tot 31 KiB; zonder de AI-code is dat 6,3 KiB (17 nov 2026).
 - Tests: `engine3/test/sync-blocks.test.ts` en `sync-server.test.ts`. Client en server draaien daarin in één proces, zonder Cloudflare.
-- Bekend en bewust: een verkeerde wachtwoordzin geeft `unreadable` blokken in plaats van een fout, en het logboek blijft dan ongemoeid.
+- Een verkeerde wachtwoordzin geeft `unreadable` blokken, en het logboek blijft ongemoeid. Sinds 26 dec 2026 verstuurt `syncOnce` dan ook niets (`wrongKey`: nog nooit een blok geopend, en nu ook niet) en raakt de app niet verbonden. Een onleesbaar blok bij een toestel met de goede zin is geen fout; de app meldt het.
 
 ## Foto's (9 nov 2026)
 

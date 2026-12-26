@@ -23,6 +23,33 @@ export const WATER_PRESETS: readonly WaterPreset[] = [
   { key: 'sca', label: 'SCA-richtwaarde (68 / 40)', area: null, value: { hardnessMgL: 68, alkalinity: { value: 40, unit: 'CaCO3' }, dilution: TAP }, source: 'Richtwaarde voor wie water zelf mengt; binnen de SCA-banden.' }
 ];
 
+/** Dezelfde hardheid en alkaliniteit (los van de verdunning)? */
+export const sameValues = (a: WaterSetting, b: WaterSetting): boolean =>
+  a.hardnessMgL === b.hardnessMgL && a.alkalinity?.value === b.alkalinity?.value && a.alkalinity?.unit === b.alkalinity?.unit;
+/** De voorkeuze die bij deze waarden hoort (los van de verdunning), of null. */
+export const presetOf = (w: WaterSetting): WaterPreset | null => WATER_PRESETS.find(p => sameValues(p.value, w)) ?? null;
+
+/**
+ * Je eigen waarden: de laatste die je zelf invulde en opsloeg (review 26 dec 2026, punt 14). Bij veel waterbedrijven verschilt het
+ * water per gebied; daar past geen vaste knop bij, maar wel deze: na het proberen van een voorkeuze zijn je eigen waarden zo terug.
+ */
+export function ownWater(events: readonly EngineEvent[]): WaterSetting | null {
+  let last: { at: number; value: WaterSetting } | null = null;
+  for (const e of events) {
+    if (e.kind !== 'setting' || e.data.key !== 'water') continue;
+    const v = e.data.value;
+    if (v.alkalinity?.value == null && v.hardnessMgL === null) continue;
+    if (presetOf(v) || (last && e.at < last.at)) continue;
+    last = { at: e.at, value: v };
+  }
+  return last?.value ?? null;
+}
+/** "hardheid 100 mg/L, waterstofcarbonaat 90 mg/L" */
+export function waterText(w: WaterSetting): string {
+  const alk = w.alkalinity?.value == null ? null : `${w.alkalinity.unit === 'HCO3' ? 'waterstofcarbonaat' : 'alkaliniteit (CaCO3)'} ${String(w.alkalinity.value).replace('.', ',')} mg/L`;
+  return [w.hardnessMgL === null ? null : `hardheid ${String(w.hardnessMgL).replace('.', ',')} mg/L`, alk].filter(Boolean).join(', ');
+}
+
 export const DILUTIONS: ReadonlyArray<{ key: string; label: string; value: NonNullable<WaterSetting['dilution']> }> = [
   { key: '1:0', label: 'Geen verdunning (puur kraanwater)', value: { tapParts: 1, demiParts: 0 } },
   { key: '2:1', label: '2 delen kraan : 1 deel gedemineraliseerd', value: { tapParts: 2, demiParts: 1 } },
