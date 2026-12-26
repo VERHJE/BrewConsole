@@ -17,7 +17,7 @@ const advice = engine.plan(state, { at, beanId, method, cupG, goal, technique, f
 2. **Water en dosis:** de kop is `water − (vasthouden − extractie) × dosis`. Omdat de dosis van het water afhangt, rekent `plan()` dit iteratief uit tot de kop gelijk is aan `cupG`. De dosis komt van de sterktemodule. Buiten de grenzen van de brewer (V60: 15–22 g, geschat; Chemex: geen grens) wordt de dosis begrensd en komt er een waarschuwing.
 3. **Recept** (`buildRecipe`): gietschema, temperatuur per branding.
 4. **Molen** (`grindPlan`): klik en verwacht einde. Het einde komt uit jouw eigen koppen zodra er voor die techniek tijden zijn gelogd; anders uit de bron.
-5. **Proef:** hooguit één voorstel (twee recepten met gelijke dosis, water en maling).
+5. **Proef:** hooguit één voorstel (twee recepten die alleen in de hefboom verschillen: dezelfde dosis en hetzelfde water door het bed; bij een techniekproef heeft elke techniek zijn eigen klik).
 6. **Uitleg:** `reasons[]` met een stabiele code en gewone tekst per module; `warnings[]`; `uncertainty` met banden voor het doel in % TDS, de dosis en het einde.
 
 ## Wat de frontend moet doen

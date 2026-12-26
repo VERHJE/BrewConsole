@@ -10,11 +10,11 @@ import { clock, PAPER_IDS, PAPER_LABEL, techniqueName } from '../../core/brew.ts
 import { endClock } from '../../core/voorspelling.ts';
 import {
   ACIDITY_LABEL, CATEGORIES, FINISH_LABEL, GOALHIT_LABEL, MISSED_LABEL, NOTEHIT_LABEL, STRENGTH_LABEL, VSLAST_LABEL,
-  actualsProblems, contextFor, formatLiking, draftFromCup, stepsFor, tastingEvents, type StepId, type TastingContext, type TastingDraft
+  actualsProblems, contextFor, formatLiking, draftFromCup, isTrialCup, stepsFor, tastingEvents, type StepId, type TastingContext, type TastingDraft
 } from '../../core/tasting.ts';
 import { seriesResultEvent, seriesResultFor } from '../../core/trials.ts';
 import { settingsOf, waterEvent } from '../../core/settings.ts';
-import { factsOf, mixLabel, seriesStepOf, type PairArm, type TrialLever, type WaterMix } from '../../../../engine3/src/index.ts';
+import { factsOf, missingForVerdict, mixLabel, seriesStepOf, type PairArm, type TrialLever, type VerdictStrength, type WaterMix } from '../../../../engine3/src/index.ts';
 import { useApp, useSnapshot } from '../store-context.tsx';
 
 function Single<T extends string | number>({ value, options, onPick, label, cls = '' }: { value: T | null; options: ReadonlyArray<readonly [T, string]>; onPick: (v: T | null) => void; label: string; cls?: string }): JSX.Element {
@@ -38,6 +38,29 @@ function Multi<T extends string>({ values, options, onToggle, label, cls = '' }:
 const toggle = <T,>(list: readonly T[], v: T): T[] => (list.includes(v) ? list.filter(x => x !== v) : [...list, v]);
 const entries = <K extends string>(o: Readonly<Record<K, string>>): Array<readonly [K, string]> => (Object.keys(o) as K[]).map(k => [k, o[k]] as const);
 
+type Fields = { d: TastingDraft; set: (p: Partial<TastingDraft>) => void };
+function StarPick({ d, set }: Fields): JSX.Element {
+  return (<><p class="q">Hoe lekker vond je hem?</p>
+        <div class="starpick" role="group" aria-label="Waardering">
+          {([1, 2, 3, 4, 5] as Liking[]).map(v => (
+            <button key={v} type="button" class={d.liking !== null && d.liking >= v ? 'star on' : 'star'} aria-pressed={d.liking === v}
+              aria-label={`${v} ${v === 1 ? 'ster' : 'sterren'}`} onClick={() => set({ liking: d.liking === v ? null : v })}>★</button>))}
+        </div>
+        {d.liking !== null && (
+          <div class="liking-fine">
+            <button class="btn" type="button" disabled={d.liking <= LIKING_MIN} onClick={() => set({ liking: nudgeLiking(d.liking!, -1) })}>−¼<span class="sr-only">, een kwart ster lager</span></button>
+            <span class="liking-val" role="status"><Stars value={d.liking} /> {formatLiking(d.liking)} van 5</span>
+            <button class="btn" type="button" disabled={d.liking >= LIKING_MAX} onClick={() => set({ liking: nudgeLiking(d.liking!, 1) })}>+¼<span class="sr-only">, een kwart ster hoger</span></button>
+          </div>)}</>);
+}
+function Compare({ d, set }: Fields): JSX.Element {
+  return (<><p class="q">Vergeleken met de vorige kop van deze zak?</p>
+    <Single<VsLast> label="Ten opzichte van de vorige" value={d.vsLast} onPick={v => set({ vsLast: v })} options={entries(VSLAST_LABEL)} /></>);
+}
+function NoteField({ d, set }: Fields): JSX.Element {
+  return <label class="field"><span>Notitie (optioneel)</span><textarea name="note" value={d.note} maxLength={500} onInput={e => set({ note: (e.currentTarget as HTMLTextAreaElement).value })} /></label>;
+}
+
 function Step({ id, ctx, d, set }: { id: StepId; ctx: TastingContext; d: TastingDraft; set: (p: Partial<TastingDraft>) => void }): JSX.Element {
   switch (id) {
     case 'strength':
@@ -60,28 +83,20 @@ function Step({ id, ctx, d, set }: { id: StepId; ctx: TastingContext; d: Tasting
               {(Object.keys(NOTEHIT_LABEL) as NoteHit[]).map(h => <button key={h} type="button" class="chip" aria-pressed={d.noteHits[n] === h} onClick={() => { const next = { ...d.noteHits }; if (next[n] === h) delete next[n]; else next[n] = h; set({ noteHits: next }); }}>{NOTEHIT_LABEL[h]}</button>)}
             </div></div>
         ))}</div>);
+    case 'trial':
+      return (<div><StarPick d={d} set={set} />
+        {ctx.previous && <Compare d={d} set={set} />}
+        <NoteField d={d} set={set} /></div>);
     case 'liking':
-      return (<div><p class="q">Hoe lekker vond je hem?</p>
-        <div class="starpick" role="group" aria-label="Waardering">
-          {([1, 2, 3, 4, 5] as Liking[]).map(v => (
-            <button key={v} type="button" class={d.liking !== null && d.liking >= v ? 'star on' : 'star'} aria-pressed={d.liking === v}
-              aria-label={`${v} ${v === 1 ? 'ster' : 'sterren'}`} onClick={() => set({ liking: d.liking === v ? null : v })}>★</button>))}
-        </div>
-        {d.liking !== null && (
-          <div class="liking-fine">
-            <button class="btn" type="button" disabled={d.liking <= LIKING_MIN} onClick={() => set({ liking: nudgeLiking(d.liking!, -1) })}>−¼<span class="sr-only">, een kwart ster lager</span></button>
-            <span class="liking-val" role="status"><Stars value={d.liking} /> {formatLiking(d.liking)} van 5</span>
-            <button class="btn" type="button" disabled={d.liking >= LIKING_MAX} onClick={() => set({ liking: nudgeLiking(d.liking!, 1) })}>+¼<span class="sr-only">, een kwart ster hoger</span></button>
-          </div>)}
-        <label class="field"><span>Notitie (optioneel)</span><textarea name="note" value={d.note} maxLength={500} onInput={e => set({ note: (e.currentTarget as HTMLTextAreaElement).value })} /></label></div>);
+      return (<div><StarPick d={d} set={set} />
+        <NoteField d={d} set={set} /></div>);
     case 'goal':
       return (<div>
         {ctx.cup.goal && (<><p class="q">Haalde je je doel?</p>
           <Single<GoalHit> label="Doel gehaald" value={d.goalHit} onPick={v => set({ goalHit: v })} options={entries(GOALHIT_LABEL)} /></>)}
         {d.goalHit && d.goalHit !== 'yes' && (<><p class="q">Wat miste je?</p>
           <Single<Missed> label="Gemist" value={d.missed} onPick={v => set({ missed: v })} options={entries(MISSED_LABEL)} /></>)}
-        {ctx.previous && (<><p class="q">Vergeleken met de vorige kop van deze zak?</p>
-          <Single<VsLast> label="Ten opzichte van de vorige" value={d.vsLast} onPick={v => set({ vsLast: v })} options={entries(VSLAST_LABEL)} /></>)}</div>);
+        {ctx.previous && !isTrialCup(ctx.cup) && <Compare d={d} set={set} />}</div>);
     case 'actuals': {
       const c = ctx.cup;
       const num = (k: keyof TastingDraft['actuals'], label: string, ph: string): JSX.Element => (
@@ -126,7 +141,7 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
   const [saved, setSaved] = useState(false);
   const [err, setErr] = useState('');
   // Proef om en om (review 6 dec 2026): de gekozen uitslag, en bij een gewonnen waterproef het water om vast te zetten.
-  const [decided, setDecided] = useState<{ lever: TrialLever; preferred: PairArm | 'none'; water: WaterMix | null } | null>(null);
+  const [decided, setDecided] = useState<{ lever: TrialLever; preferred: PairArm | 'none'; strength: VerdictStrength | null; water: WaterMix | null } | null>(null);
   if (!ctx) return <section><h1>Zetsel niet gevonden</h1><a class="btn" href={href('zetten')}>Terug</a></section>;
   const d = draft ?? draftFromCup(ctx.cup);
   const set = (p: Partial<TastingDraft>): void => setDraft({ ...d, ...p });
@@ -149,7 +164,7 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
     if (!result) return;
     try {
       await store.append([seriesResultEvent(env, result, preferred)]);
-      setDecided({ lever: result.lever, preferred, water: result.lever === 'water' ? result.sides.variant.water ?? null : null });
+      setDecided({ lever: result.lever, preferred, strength: preferred === result.verdict.preferred ? result.verdict.strength : 'clear', water: result.lever === 'water' ? result.sides.variant.water ?? null : null });
     } catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
   };
   if (result && result.verdict.preferred !== null) {
@@ -159,7 +174,7 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
     return (<section class="proeven rit"><h1>Uitslag van de proef</h1>
       <p class="muted">{result.verdict.text}</p>
       <div class="choices">
-        {opts.map(([k, label]) => <button key={k} class={k === v ? 'choice on' : 'choice'} aria-pressed={k === v} type="button" onClick={() => void decide(k)}>{label}{k === v ? ' (uitslag)' : ''}</button>)}
+        {opts.map(([k, label]) => <button key={k} class={k === v ? 'choice on' : 'choice'} aria-pressed={k === v} type="button" onClick={() => void decide(k)}>{label}{k === v ? (result.verdict.strength === 'hint' ? ' (lichte aanwijzing)' : ' (uitslag)') : ''}</button>)}
       </div>
       <p class="meta">Klopt de uitslag niet met wat jij proefde? Kies dan zelf.</p>
       {err && <p class="banner warn" role="alert">{err}</p>}</section>);
@@ -168,7 +183,7 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
     const w = settingsOf(state).water;
     const already = w.dilution && w.dilution.tapParts === decided.water.tapParts && w.dilution.demiParts === decided.water.demiParts;
     return (<section class="proeven rit done"><h1>{already ? 'Opgeslagen' : 'Je water vast instellen?'}</h1>
-      <p class="muted">{already ? `Je water staat al op ${mixLabel(decided.water)}.` : `${mixLabel(decided.water).charAt(0).toUpperCase() + mixLabel(decided.water).slice(1)} smaakte beter. Zet je dat vast, dan rekent de app daarmee en stelt hij geen waterproef meer voor.`}</p>
+      <p class="muted">{already ? `Je water staat al op ${mixLabel(decided.water)}.` : `${mixLabel(decided.water).charAt(0).toUpperCase() + mixLabel(decided.water).slice(1)} ${decided.strength === 'hint' ? 'kwam iets beter uit de proef. Dat is een lichte aanwijzing en kan ook toeval zijn.' : 'smaakte beter.'} Zet je dat vast, dan rekent de app daarmee en stelt hij geen waterproef meer voor.`}</p>
       <div class="actions">
         {!already && <button class="btn primary" type="button" onClick={() => { void store.append([waterEvent(env, { ...w, dilution: decided.water })]).then(() => setDecided({ ...decided, water: null })); }}>Zet {mixLabel(decided.water)} vast</button>}
         <a class={already ? 'btn primary' : 'btn'} href={href('zetten')}>Volgende kop</a>
@@ -181,8 +196,13 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
   const before = ctx.previous ? seriesStepOf(facts, ctx.previous.brewId) : null;
   const trialHint = here ? `Proef om en om, kop ${here.step} van ${here.of}: ${here.label}.${before && before.id === here.id ? ` De vorige kop: ${before.label}.` : ''}` : null;
   const noVerdict = saved && !decided && (seriesResultFor(state, brewId)?.verdict.preferred === null);
+  // Een proefkop zonder sterren of vergelijking telt niet (helemaal) mee: zeg het meteen, en laat het hier alsnog invullen.
+  const lacks = saved && !decided ? missingForVerdict(facts, brewId) : null;
+  const lackText = lacks?.stars && lacks.compare ? 'je sterren en de vergelijking met de vorige kop' : lacks?.stars ? 'je sterren' : lacks?.compare ? 'de vergelijking met de vorige kop' : null;
   if (saved) {
-    return (<section class="proeven rit done"><div class="saved-mark" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54" /><path class="check" d="M44 61 l11 11 l22 -24" pathLength="1" /></svg></div><h1>Opgeslagen</h1><p class="muted">{decided ? 'De uitslag van de proef telt mee voor je volgende advies.' : noVerdict ? 'De proef is klaar, maar er is te weinig geproefd om te beslissen. De volgende kop is weer gewoon.' : 'Dit telt mee voor je volgende advies.'}</p>
+    return (<section class="proeven rit done"><div class="saved-mark" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54" /><path class="check" d="M44 61 l11 11 l22 -24" pathLength="1" /></svg></div><h1>Opgeslagen</h1><p class="muted">{decided ? 'De uitslag van de proef telt mee voor je volgende advies.' : noVerdict ? 'De proef is klaar, maar er is te weinig ingevuld om te beslissen. De volgende kop is weer gewoon.' : 'Dit telt mee voor je volgende advies.'}</p>
+      {lackText && (<div class="card lacks" role="status"><p>Voor de uitslag van de proef {lacks!.stars && lacks!.compare ? 'missen' : lacks!.stars ? 'missen' : 'mist'} nog {lackText}.</p>
+        <button class="btn" type="button" onClick={() => { setSaved(false); setI(0); }}>Nu invullen</button></div>)}
       <div class="actions"><a class="btn primary" href={href('zetten')}>Volgende kop</a><a class="btn" href={href('logboek')}>Logboek</a></div></section>);
   }
   return (
@@ -190,7 +210,7 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
       <div class="head"><h1>Proeven</h1></div>
       <p class="meta peyebrow">{techniqueName(ctx.cup.technique)} · {Math.round(ctx.cup.doseG)} g · klik {ctx.cup.grindClick ?? '?'}{endClock(ctx.cup) !== null ? ` · klaar in ${endClock(ctx.cup)}` : ''}</p>
       <div class="progress" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={i + 1} aria-label="Voortgang"><i style={`width:${((i + 1) / steps.length) * 100}%`} /></div>
-      {step === 'goal' && trialHint && <p class="meta trialhint">{trialHint}</p>}
+      {step === 'trial' && trialHint && <p class="meta trialhint">{trialHint}</p>}
       <div class="pstep" key={step}><Step id={step} ctx={ctx} d={d} set={set} /></div>
       {last && <Recap d={d} />}
       {problems.map(p => <p class="banner warn" key={p} role="alert">{p}</p>)}

@@ -209,6 +209,7 @@ const INFO_WARNING = [
   /geen schaalregel; hoeveelheden zijn op verhouding geschaald/,
   /geen duidelijk betere klik/,
   /^Plaatshouder:/,
+  /^Je proef om en om met deze zak is klaar, maar/,
   /^Chemex: (dunne|diepe) laag/
 ];
 
