@@ -31,7 +31,7 @@ Eén klik is ongeveer −11 % doorloop. In de opgeslagen koppen kwam dit nauweli
    - Als die tijd voorbij is, klinkt er nog één, met "Later dan verwacht. Is het bed al droog? Tik dan op “Alles doorgelopen”."
    - Op de iPhone alleen met geluid, want Safari kan niet trillen. Het scherm blijft tijdens het zetten al aan (wake lock).
 2. **De vraag na een late tik.**
-   - Tik je "Alles doorgelopen" meer dan 15 s na de bovenkant van de verwachte eindtijd (`LATE_TAP_MARGIN_SEC`, gekozen, geen meting), dan vraagt de timer: "Was hij echt pas toen klaar, of tikte je later?"
+   - Tik je "Alles doorgelopen" na de bovenkant van de verwachte eindtijd (tot 26 dec 2026 pas vanaf 15 s erna), dan vraagt de timer: "Was hij echt pas toen klaar, of tikte je later?"
    - Je kiest "Ja, toen pas klaar", "Eerder, ik tikte te laat" (met een geschatte tijd) of "Weet ik niet".
    - De vraag komt alleen bij een echte band (onder- en bovenkant verschillen) en een getikte eindtijd.
 3. **Stop na de laatste giet.**

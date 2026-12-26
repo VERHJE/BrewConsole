@@ -236,10 +236,10 @@ export function sidesOf(s: Pick<ActiveSeries, 'lever' | 'key' | 'base'>): { cont
   return { control, variant };
 }
 
-/** Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen (voor deze zak), anders 0. */
-export function grindBiasFor(facts: FactState, beanId: string | null): number {
+/** Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen (voor deze zak en deze techniek), anders 0. */
+export function grindBiasFor(facts: FactState, beanId: string | null, technique: TechniqueRef): number {
   if (!beanId) return 0;
-  const last = seriesOutcomes(facts).filter(o => o.lever === 'grind' && o.beanId === beanId).at(-1);
+  const last = seriesOutcomes(facts).filter(o => o.lever === 'grind' && o.beanId === beanId && o.control.technique === technique).at(-1);
   if (!last || last.preferred !== 'variant' || last.control.grindClick === null || last.variant.grindClick === null) return 0;
   return Math.max(-2, Math.min(2, last.variant.grindClick - last.control.grindClick));
 }

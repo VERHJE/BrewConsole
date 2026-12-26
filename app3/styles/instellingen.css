@@ -50,3 +50,7 @@ fieldset.tiles legend { padding: 0; margin: 0 0 8px; }
 .meertiles .num.wide { grid-column: 1 / -1; }
 .resultcard .num .tag.verdict { border-radius: 12px; line-height: 1.25; text-align: left; }
 .choice.tile > span { flex: none; }
+
+/* Meetronde 26 dec 2026: de tabel met mengsels liep op een telefoon buiten beeld (koppen mochten niet afbreken). */
+table.mixtable th { white-space: normal; }
+.settings select[name=alkunit] { min-width: 0; }

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildRecipe, learnFacts, tailObservationsOf, type EngineEvent } from '../../engine3/src/index.ts';
-import { askLateTap, checkEstimate, completeLate, confirmEnd, estimateEnd, finishTooLate, finishTimer, LATE_TAP_MARGIN_SEC, startTimer, unknownEnd } from '../src/core/timer.ts';
+import { askLateTap, checkEstimate, completeLate, confirmEnd, estimateEnd, finishTooLate, finishTimer, startTimer, unknownEnd } from '../src/core/timer.ts';
 import { endCheck, endClock, endTimingText } from '../src/core/voorspelling.ts';
 
 import type { Env } from '../src/core/ids.ts';
@@ -22,9 +22,10 @@ function cupEvents(brewId: string, tapSec: number | null, band: { lo: number; mi
 }
 const cupOf = (evs: EngineEvent[], id: string) => { const f = learnFacts(evs); return f.cups.get(id) ?? f.abandoned.get(id)!; };
 
-test('askLateTap: alleen ruim na de verwachte eindtijd, met een echte band, een getikte tijd, en nog niet beantwoord', () => {
+test('askLateTap: alleen na de verwachte eindtijd, met een echte band, een getikte tijd, en nog niet beantwoord', () => {
   assert.equal(askLateTap(cupOf(cupEvents('a', 300), 'a')), true, '5:00 bij verwacht tot 4:00');
-  assert.equal(askLateTap(cupOf(cupEvents('b', 240 + LATE_TAP_MARGIN_SEC), 'b')), false, 'net binnen de marge');
+  assert.equal(askLateTap(cupOf(cupEvents('b', 240.4), 'b')), false, 'afgerond nog op de bovenkant');
+  assert.equal(askLateTap(cupOf(cupEvents('b2', 250), 'b2')), true, '10 s erna: vragen (tot 26 dec pas vanaf 15 s)');
   assert.equal(askLateTap(cupOf(cupEvents('c', 230), 'c')), false, 'binnen de band');
   assert.equal(askLateTap(cupOf(cupEvents('d', 300, null), 'd')), false, 'geen verwachting');
   assert.equal(askLateTap(cupOf(cupEvents('e', 300, { lo: 210, mid: 210, hi: 210 }), 'e')), false, 'één verwachte tijd, geen band');

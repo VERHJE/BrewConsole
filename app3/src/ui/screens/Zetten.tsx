@@ -154,7 +154,7 @@ function Plan(): JSX.Element {
           </div>)}
         {eff.method === 'chemex' && <ChemexGuide current={eff.technique} onPick={t => set({ technique: t })} />}
         {eff.goal !== null && outcome.ok && outcome.advice.recipe.technique !== 'kasuya_46' && (
-          <p class="meta goalnote" role="status">Bij {techniqueName(outcome.advice.recipe.technique)} verandert het doel het recept niet. Alleen Kasuya 4:6 (V60) gebruikt het. {eff.method === 'chemex' ? 'Kies hierboven bij “Welk recept past?” zelf een recept dat bij je smaak past.' : 'Je kunt bij Meer opties zelf een andere techniek kiezen.'}</p>)}
+          <p class="meta goalnote" role="status">Bij {techniqueName(outcome.advice.recipe.technique)} verandert het doel het recept niet. Alleen Kasuya 4:6 (V60) gebruikt het. {eff.goal === 'bright' ? 'Wel stelt de app met dit doel proeven voor als je koppen vlak zijn of het fruit missen. ' : ''}{eff.method === 'chemex' ? 'Kies hierboven bij “Welk recept past?” zelf een recept dat bij je smaak past.' : 'Je kunt bij Meer opties zelf een andere techniek kiezen.'}</p>)}
         <details>
           <summary>Meer opties</summary>
           <label class="field"><span>Techniek</span>
