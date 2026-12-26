@@ -89,9 +89,10 @@
 .nw .n-regel .n-link { flex: none; }
 .nw .n-regel .n-stil { color: inherit; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 .nw .n-regel .n-sterren { flex: none; width: 168px; height: 44px; }
-.n-sterren { position: relative; display: block; }
+/* De vinger wordt op de rij zelf afgelezen (Sterren.tsx); omlaag vegen blijft gewoon rollen. */
+.n-sterren { position: relative; display: block; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .n-sterren svg { width: 100%; height: 100%; pointer-events: none; }
-.n-sterren input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.n-sterren input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .n-sterren:has(:focus-visible) { outline: 3px solid var(--i); outline-offset: 3px; border-radius: 8px; }
 .nw .n-kop { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-top: 4px; }
 .nw .n-kop .n-naam { padding-bottom: .14em; margin-bottom: -.14em; font-size: clamp(30px, 8.9vw, 41px); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -147,6 +148,57 @@
 .nw .n-rij.twee { grid-template-columns: 2fr 1fr; } .nw .n-rij.een { grid-template-columns: 1fr; }
 .nw .n-rij .n-knop { min-height: 54px; }
 .nw .n-afloop { padding: 6px 0 12px; font-size: 16.5px; } .nw .n-afloop p + p { margin-top: 4px; }
+
+/* ── Proeven: alles op één scherm, met Bewaren altijd onder je duim ── */
+.n-proef { position: relative; min-height: 100dvh; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; padding-top: calc(10px + env(safe-area-inset-top)); }
+.n-proef::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(78% 40% at 92% 0%, color-mix(in oklab, var(--gloed) 82%, transparent), transparent); }
+/* De tussenruimte is wat er over is: met alle vragen (vorige kop en doel erbij) past het precies op een telefoon met een statusbalk. */
+.nw .n-vragen { flex: 1; display: flex; flex-direction: column; gap: clamp(10px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--vast, 697px)) / 6), 24px); }
+.nw .n-vragen.proef { --vast: 747px; } /* met de regel over de proef erboven */
+.nw .n-rechts { display: contents; } /* anders blijft Bewaren niet onderaan plakken */
+.nw .n-proefkop { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.nw .n-proefkop .n-naam { font-size: clamp(30px, 8.9vw, 38px); }
+.nw .n-proefkop .n-link { flex: none; }
+.nw .n-proef header p { font-size: 15.5px; } .nw .n-proefsub { display: flex; justify-content: space-between; gap: 16px; } .nw .n-proefsub > :last-child { flex: none; } .nw .n-stand { color: var(--l); font-weight: 640; font-variant-numeric: tabular-nums; } .nw .n-proef header .n-let { padding: 6px 0 0; }
+.nw .n-vraag h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; font-size: 16.5px; font-weight: 640; line-height: 1.3; }
+.nw .n-vraag h2 span { flex: none; max-width: 62%; font-size: 15.5px; font-weight: 460; color: var(--i2); text-align: right; }
+.nw .n-sterren.groot { height: auto; aspect-ratio: 170 / 32; }
+.nw .n-schaal { display: grid; grid-template-columns: repeat(5, 1fr); background: linear-gradient(var(--r), var(--r)) center / 80% 3px no-repeat; }
+.nw .n-schaal button { height: 44px; display: grid; place-items: center; }
+.nw .n-schaal i { width: 18px; height: 18px; border-radius: 50%; background: var(--g); box-shadow: inset 0 0 0 3px var(--r); }
+.nw .n-schaal [aria-pressed="true"] i { width: 34px; height: 34px; background: var(--metaal); box-shadow: 0 0 0 5px var(--g), 0 0 22px color-mix(in oklab, var(--l) 45%, transparent); }
+.nw .n-einden { display: flex; justify-content: space-between; padding-inline: 6px; font-size: 14px; line-height: 1.2; color: var(--i2); }
+.nw .n-keuze.twee { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } .nw .n-keuze.drie { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); } .nw .n-keuze.drie > :last-child:nth-child(3n + 2) { grid-column: span 2; }
+.nw .n-vraag .n-keuze button { min-height: 44px; font-size: 15.5px; line-height: 1.15; }
+.nw .n-gemist { scroll-margin-bottom: 150px; }
+.nw .n-proefvoet { position: sticky; bottom: 0; z-index: 2; padding-top: 22px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--g) 22px); }
+.nw .n-ook { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; }
+@media (max-width: 340px) { .nw .n-ook { gap: 0 14px; } .nw .n-ook .n-link { font-size: 14.5px; } }
+.nw .n-ook .vol::after { content: ""; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--l); }
+.nw .n-wiel { width: min(100%, 360px); margin: 0 auto; overflow: visible; }
+.nw .n-wiel path { fill: rgb(255 255 255 / .09); stroke: var(--wielrand, var(--g)); stroke-width: 3; }
+.nw .n-wiel g { cursor: pointer; } .nw .n-wiel g:focus-visible { outline: none; } .nw .n-wiel g:focus-visible path { stroke: var(--i); }
+.nw .n-wiel text { font: 560 14px var(--tekst); fill: var(--i); text-anchor: middle; pointer-events: none; }
+.nw .n-wiel [aria-checked="true"] path { fill: var(--l); } .nw .n-wiel [aria-checked="true"] text { fill: var(--ad); font-weight: 680; }
+.nw .n-smaken .n-uitleg { min-height: 42px; margin: 6px 0 10px; text-align: center; text-wrap: balance; }
+.nw .n-smaken > .n-glasknop { width: 100%; }
+.nw .n-smaken h3 { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 4px; font-size: 16.5px; font-weight: 640; } .nw .n-smaken h3 span { font-weight: 460; color: var(--i2); }
+.nw .n-opzak li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 9px 0; border-top: 1px solid var(--r); } .nw .n-opzak li:first-child { border-top: 0; }
+.nw .n-opzak b { flex: 1 1 96px; font-weight: 560; overflow-wrap: anywhere; }
+.nw .n-opzak .n-keuze { flex: none; grid-auto-columns: auto; gap: 6px; } .nw .n-opzak .n-keuze button { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.nw .n-velden { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 14px; }
+.nw .n-velden .field { display: grid; align-content: end; gap: 6px; margin: 0; } .nw .n-velden .field > span { font-size: 15px; font-weight: 500; color: var(--i2); }
+.nw .n-velden input { width: 100%; height: 48px; font-size: 17px; color: var(--i); } .nw .n-velden input::placeholder { color: var(--i2); opacity: 1; }
+.nw .n-notitie { display: block; width: 100%; padding: 12px 18px; border: 0; border-radius: 22px; background: rgb(255 255 255 / .1); color: var(--i); font: inherit; resize: vertical; }
+.nw .n-daarna { justify-content: center; } .nw .n-daarna .n-naam { font-size: 34px; margin-bottom: 10px; } .nw .n-daarna .n-stapel { margin-top: 24px; } .nw .n-daarna .n-in { padding-bottom: 12vh; }
+.nw .n-daarna :is(.n-knop, .n-glasknop) { padding-block: 10px; white-space: normal; }
+/* iPad, ook rechtop: het wiel ernaast. Een liggende telefoon is te laag; daar blijft Bewaren onderaan plakken. */
+@media (min-width: 800px) and (min-height: 600px) {
+  .n-proef:not(.n-daarna) { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 0 20px; padding-block: 22px; }
+  .nw .n-vragen { padding-right: 20px; gap: 22px; } .nw .n-proefkop .n-naam { font-size: 44px; } .nw .n-proef header p { font-size: 17px; }
+  .nw .n-rechts { display: block; align-self: center; } .nw .n-rechts .n-in { padding-left: 20px; } .nw .n-proefvoet { position: static; padding-top: 26px; background: none; }
+  .nw .n-wiel { width: min(100%, 400px); }
+}
 
 /* ── bladen ── */
 .nw .n-blad { width: 100%; max-width: 560px; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 26px 26px 0 0; overscroll-behavior: contain; color: var(--i);
@@ -258,6 +310,9 @@
   @keyframes n-trek { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   .n-blad[open] { animation: n-op .3s cubic-bezier(.2, .8, .2, 1); }
   @keyframes n-op { from { translate: 0 60px; } }
+  .nw .n-schaal i { transition: width .22s cubic-bezier(.2, .8, .2, 1.3), height .22s cubic-bezier(.2, .8, .2, 1.3); } .nw .n-wiel path { transition: fill .2s; }
+  .n-gemist { animation: n-kom .3s ease-out; }
+  @keyframes n-kom { from { opacity: 0; translate: 0 10px; } }
   ::view-transition-group(land) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
 }
 @media (prefers-reduced-motion: reduce) { .n-ketel, .bijna .n-ketel { translate: 0 0; rotate: 0deg; } }

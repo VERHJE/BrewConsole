@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useMemo, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type {
   Acidity, Finish, GoalHit, Liking, Missed, NoteHit, StrengthOrd, VsLast, WheelCategory
 } from '../../../../engine3/src/index.ts';
@@ -10,12 +10,10 @@ import { clock, PAPER_IDS, PAPER_LABEL, techniqueName } from '../../core/brew.ts
 import { endClock } from '../../core/voorspelling.ts';
 import {
   ACIDITY_LABEL, CATEGORIES, FINISH_LABEL, GOALHIT_LABEL, MISSED_LABEL, NOTEHIT_LABEL, STRENGTH_LABEL, VSLAST_LABEL,
-  actualsProblems, contextFor, formatLiking, draftFromCup, isTrialCup, stepsFor, tastingEvents, type StepId, type TastingContext, type TastingDraft
+  actualsProblems, formatLiking, isTrialCup, stepsFor, type StepId, type TastingContext, type TastingDraft
 } from '../../core/tasting.ts';
-import { seriesResultEvent, seriesResultFor } from '../../core/trials.ts';
-import { settingsOf, waterEvent } from '../../core/settings.ts';
-import { factsOf, missingForVerdict, mixLabel, seriesStepOf, type PairArm, type TrialLever, type VerdictStrength, type WaterMix } from '../../../../engine3/src/index.ts';
-import { useApp, useSnapshot } from '../store-context.tsx';
+import { Getal } from '../Getal.tsx';
+import { useProefplan } from '../proefplan.ts';
 
 function Single<T extends string | number>({ value, options, onPick, label, cls = '' }: { value: T | null; options: ReadonlyArray<readonly [T, string]>; onPick: (v: T | null) => void; label: string; cls?: string }): JSX.Element {
   return (
@@ -100,9 +98,7 @@ function Step({ id, ctx, d, set }: { id: StepId; ctx: TastingContext; d: Tasting
     case 'actuals': {
       const c = ctx.cup;
       const num = (k: keyof TastingDraft['actuals'], label: string, ph: string): JSX.Element => (
-        <label class="field"><span>{label}</span>
-          <input name={k} inputMode="decimal" placeholder={ph} value={d.actuals[k] === undefined ? '' : String(d.actuals[k])}
-            onInput={e => { const raw = (e.currentTarget as HTMLInputElement).value.replace(',', '.').trim(); const a = { ...d.actuals }; if (raw === '') delete a[k]; else a[k] = Number(raw); set({ actuals: a }); }} /></label>
+        <Getal name={k} label={label} placeholder={ph} value={d.actuals[k]} onChange={v => { const a = { ...d.actuals }; if (v === undefined) delete a[k]; else a[k] = v; set({ actuals: a }); }} />
       );
       return (<div><p class="q">Wat heb je echt gebruikt?</p>
         <p class="hint">Alleen invullen als het afweek van het recept. De engine leert van wat je echt deed.</p>
@@ -133,76 +129,40 @@ function Recap({ d }: { d: TastingDraft }): JSX.Element | null {
 }
 
 export function Proeven({ brewId }: { brewId: string }): JSX.Element {
-  const { store, env } = useApp();
-  const { state, events } = useSnapshot();
-  const ctx = useMemo(() => contextFor(state, events, brewId), [state, events, brewId]);
-  const [draft, setDraft] = useState<TastingDraft | null>(null);
+  const plan = useProefplan(brewId);
+  const { ctx, d, set, err, after } = plan;
   const [i, setI] = useState(0);
-  const [saved, setSaved] = useState(false);
-  const [err, setErr] = useState('');
-  // Proef om en om (review 6 dec 2026): de gekozen uitslag, en bij een gewonnen waterproef het water om vast te zetten.
-  const [decided, setDecided] = useState<{ lever: TrialLever; preferred: PairArm | 'none'; strength: VerdictStrength | null; water: WaterMix | null } | null>(null);
   if (!ctx) return <section><h1>Zetsel niet gevonden</h1><a class="btn" href={href('zetten')}>Terug</a></section>;
-  const d = draft ?? draftFromCup(ctx.cup);
-  const set = (p: Partial<TastingDraft>): void => setDraft({ ...d, ...p });
   const steps = stepsFor(ctx);
   const step = steps[Math.min(i, steps.length - 1)]!;
   const last = i >= steps.length - 1;
   const problems = step === 'actuals' ? actualsProblems(d.actuals) : [];
+  // Vroeg opslaan (U8): wat je overslaat blijft leeg. Klopt er iets niet bij de metingen, dan eerst naar die stap.
+  // Sloeg je op vóór de blinde vraag, dan is die niet gesteld (26 dec 2026); tot dan stond er dat je niets herkende.
+  const save = async (): Promise<void> => { if (!(await plan.save(i >= steps.indexOf('blind')))) setI(steps.indexOf('actuals')); };
 
-  const save = async (): Promise<void> => {
-    if (problems.length) return;
-    // Vroeg opslaan (U8): wat je overslaat blijft leeg. Klopt er iets niet bij de metingen, dan eerst naar die stap.
-    if (actualsProblems(d.actuals).length) { setI(steps.indexOf('actuals')); return; }
-    try { await store.append(tastingEvents(env, ctx, d).events); setSaved(true); }
-    catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
-  };
-
-  // Proef om en om: is de reeks van deze kop vol en nog niet vastgelegd, dan eerst de uitslag.
-  const result = saved && !decided ? seriesResultFor(state, brewId) : null;
-  const decide = async (preferred: PairArm | 'none'): Promise<void> => {
-    if (!result) return;
-    try {
-      await store.append([seriesResultEvent(env, result, preferred)]);
-      setDecided({ lever: result.lever, preferred, strength: preferred === result.verdict.preferred ? result.verdict.strength : 'clear', water: result.lever === 'water' ? result.sides.variant.water ?? null : null });
-    } catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
-  };
-  if (result && result.verdict.preferred !== null) {
-    const v = result.verdict.preferred;
-    const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-    const opts: ReadonlyArray<readonly [PairArm | 'none', string]> = [['variant', `${cap(result.variantLabel)} was beter`], ['control', `${cap(result.controlLabel)} was beter`], ['none', 'Geen duidelijk verschil']];
+  if (after?.kind === 'uitslag') {
     return (<section class="proeven rit"><h1>Uitslag van de proef</h1>
-      <p class="muted">{result.verdict.text}</p>
+      <p class="muted">{after.text}</p>
       <div class="choices">
-        {opts.map(([k, label]) => <button key={k} class={k === v ? 'choice on' : 'choice'} aria-pressed={k === v} type="button" onClick={() => void decide(k)}>{label}{k === v ? (result.verdict.strength === 'hint' ? ' (lichte aanwijzing)' : ' (uitslag)') : ''}</button>)}
+        {after.options.map(o => <button key={o.key} class={o.marked ? 'choice on' : 'choice'} aria-pressed={o.marked} type="button" onClick={() => void plan.decide(o.key)}>{o.label}</button>)}
       </div>
       <p class="meta">Klopt de uitslag niet met wat jij proefde? Kies dan zelf.</p>
       {err && <p class="banner warn" role="alert">{err}</p>}</section>);
   }
-  if (decided && decided.lever === 'water' && decided.preferred === 'variant' && decided.water) {
-    const w = settingsOf(state).water;
-    const already = w.dilution && w.dilution.tapParts === decided.water.tapParts && w.dilution.demiParts === decided.water.demiParts;
-    return (<section class="proeven rit done"><h1>{already ? 'Opgeslagen' : 'Je water vast instellen?'}</h1>
-      <p class="muted">{already ? `Je water staat al op ${mixLabel(decided.water)}.` : `${mixLabel(decided.water).charAt(0).toUpperCase() + mixLabel(decided.water).slice(1)} ${decided.strength === 'hint' ? 'kwam iets beter uit de proef. Dat is een lichte aanwijzing en kan ook toeval zijn.' : 'smaakte beter.'} Zet je dat vast, dan rekent de app daarmee en stelt hij geen waterproef meer voor.`}</p>
+  if (after?.kind === 'water') {
+    return (<section class="proeven rit done"><h1>{after.already ? 'Opgeslagen' : 'Je water vast instellen?'}</h1>
+      <p class="muted">{after.text}</p>
       <div class="actions">
-        {!already && <button class="btn primary" type="button" onClick={() => { void store.append([waterEvent(env, { ...w, dilution: decided.water })]).then(() => setDecided({ ...decided, water: null })); }}>Zet {mixLabel(decided.water)} vast</button>}
-        <a class={already ? 'btn primary' : 'btn'} href={href('zetten')}>Volgende kop</a>
+        {!after.already && <button class="btn primary" type="button" onClick={() => void plan.fixWater()}>Zet {after.label} vast</button>}
+        <a class={after.already ? 'btn primary' : 'btn'} href={href('zetten')}>Volgende kop</a>
       </div>
       {err && <p class="banner warn" role="alert">{err}</p>}</section>);
   }
-  // Bij een kop van een proef om en om: welke kant deze kop en de vorige geproefde kop waren, bij de vraag "vergeleken met de vorige".
-  const facts = factsOf(state);
-  const here = seriesStepOf(facts, brewId);
-  const before = ctx.previous ? seriesStepOf(facts, ctx.previous.brewId) : null;
-  const trialHint = here ? `Proef om en om, kop ${here.step} van ${here.of}: ${here.label}.${before && before.id === here.id ? ` De vorige kop: ${before.label}.` : ''}` : null;
-  const noVerdict = saved && !decided && (seriesResultFor(state, brewId)?.verdict.preferred === null);
-  // Een proefkop zonder sterren of vergelijking telt niet (helemaal) mee: zeg het meteen, en laat het hier alsnog invullen.
-  const lacks = saved && !decided ? missingForVerdict(facts, brewId) : null;
-  const lackText = lacks?.stars && lacks.compare ? 'je sterren en de vergelijking met de vorige kop' : lacks?.stars ? 'je sterren' : lacks?.compare ? 'de vergelijking met de vorige kop' : null;
-  if (saved) {
-    return (<section class="proeven rit done"><div class="saved-mark" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54" /><path class="check" d="M44 61 l11 11 l22 -24" pathLength="1" /></svg></div><h1>Opgeslagen</h1><p class="muted">{decided ? 'De uitslag van de proef telt mee voor je volgende advies.' : noVerdict ? 'De proef is klaar, maar er is te weinig ingevuld om te beslissen. De volgende kop is weer gewoon.' : 'Dit telt mee voor je volgende advies.'}</p>
-      {lackText && (<div class="card lacks" role="status"><p>Voor de uitslag van de proef {lacks!.stars && lacks!.compare ? 'missen' : lacks!.stars ? 'missen' : 'mist'} nog {lackText}.</p>
-        <button class="btn" type="button" onClick={() => { setSaved(false); setI(0); }}>Nu invullen</button></div>)}
+  if (after) {
+    return (<section class="proeven rit done"><div class="saved-mark" aria-hidden="true"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="54" /><path class="check" d="M44 61 l11 11 l22 -24" pathLength="1" /></svg></div><h1>Opgeslagen</h1><p class="muted">{after.text}</p>
+      {after.lacks && (<div class="card lacks" role="status"><p>{after.lacks}</p>
+        <button class="btn" type="button" onClick={() => { plan.reopen(); setI(0); }}>Nu invullen</button></div>)}
       <div class="actions"><a class="btn primary" href={href('zetten')}>Volgende kop</a><a class="btn" href={href('logboek')}>Logboek</a></div></section>);
   }
   return (
@@ -210,7 +170,7 @@ export function Proeven({ brewId }: { brewId: string }): JSX.Element {
       <div class="head"><h1>Proeven</h1></div>
       <p class="meta peyebrow">{techniqueName(ctx.cup.technique)} · {Math.round(ctx.cup.doseG)} g · klik {ctx.cup.grindClick ?? '?'}{endClock(ctx.cup) !== null ? ` · klaar in ${endClock(ctx.cup)}` : ''}</p>
       <div class="progress" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={i + 1} aria-label="Voortgang"><i style={`width:${((i + 1) / steps.length) * 100}%`} /></div>
-      {step === 'trial' && trialHint && <p class="meta trialhint">{trialHint}</p>}
+      {step === 'trial' && plan.trialHint && <p class="meta trialhint">{plan.trialHint}</p>}
       <div class="pstep" key={step}><Step id={step} ctx={ctx} d={d} set={set} /></div>
       {last && <Recap d={d} />}
       {problems.map(p => <p class="banner warn" key={p} role="alert">{p}</p>)}

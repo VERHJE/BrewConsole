@@ -7,7 +7,7 @@ import { createStore } from '../src/core/store.ts';
 import { DEFAULT_FORM, brewPlanEvent, planBrew } from '../src/core/brew.ts';
 import { editForm, scanText, validateForm, beanUpsert } from '../src/core/beans.ts';
 import { finishTimer, startTimer } from '../src/core/timer.ts';
-import { actualsProblems, contextFor, draftFromCup, emptyDraft, stepsFor, tastingEvents } from '../src/core/tasting.ts';
+import { actualsProblems, contextFor, draftFromCup, emptyDraft, isBlank, stepsFor, tastingEvents, wasAsked } from '../src/core/tasting.ts';
 
 let now = Date.UTC(2026, 10, 5, 12);
 let n = 0;
@@ -62,6 +62,24 @@ test('opslaan: tasting komt in learn(), cataAsked is waar, ook bij een lege keuz
   assert.equal(t.late, false);
   assert.equal(t.noteHits.length, 1);
   assert.ok(tasteProfile(factsOf(store.snapshot().state)));
+});
+
+test('de smaakvraag: alleen gesteld als hij echt in beeld was; en leeg is pas leeg als er niets in staat', async () => {
+  const { store, brewId } = await cupWithBean(true);
+  const facts = () => factsOf(store.snapshot().state).cups.get(brewId)!;
+  const ctx = contextFor(store.snapshot().state, store.snapshot().events, brewId)!;
+  assert.equal(wasAsked(facts()), false, 'nog niet geproefd');
+  const d = emptyDraft();
+  assert.equal(isBlank(d), true);
+  for (const p of [{ liking: 4 }, { strength: 0 }, { cata: ['fruity'] }, { note: 'x' }, { filter: null }, { actuals: { doseG: 18.5 } }] as Array<Partial<typeof d>>) assert.equal(isBlank({ ...d, ...p }), false, JSON.stringify(p));
+  assert.equal(isBlank({ ...d, note: '  ' }), true);
+  d.strength = 0;
+  await store.append(tastingEvents(env, ctx, d, false).events);
+  assert.equal(facts().tasting!.cataAsked, false);
+  assert.equal(wasAsked(facts()), false, 'vroeg bewaard: de smaken zijn nooit gevraagd');
+  now += 60_000;
+  await store.append(tastingEvents(env, ctx, d, true).events);
+  assert.equal(wasAsked(facts()), true, 'gevraagd, en er was niets te noemen');
 });
 
 test('later dan twee uur telt als laat; werkelijke waarden worden een brew.actuals', async () => {

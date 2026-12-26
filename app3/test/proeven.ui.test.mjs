@@ -39,6 +39,11 @@ test('proeven: stappen in de juiste volgorde, blinde keuze vóór de zaknotities
   await page.fill('input[name=doseG]', '999');
   await page.waitForSelector('[role=alert]:has-text("Koffie")');
   assert.equal(await page.locator('button:has-text("Opslaan")').isDisabled(), true);
+  // Een komma mag: het veld gooide hem weg, en dan werd 18,5 het getal 185 (26 dec 2026).
+  await page.fill('input[name=doseG]', '');
+  await page.locator('input[name=doseG]').pressSequentially('18,5');
+  assert.equal(await page.inputValue('input[name=doseG]'), '18,5');
+  assert.equal(await page.locator('[role=alert]').count(), 0);
   await page.fill('input[name=doseG]', '');
   await page.click('button:has-text("Opslaan")');
   await page.waitForSelector('h1:has-text("Opgeslagen")');
