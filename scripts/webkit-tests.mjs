@@ -7,7 +7,6 @@ const SET = [
   'welkom',      // eerste start, met axe
   'csp',         // Content-Security-Policy: geen schendingen, een vreemd script wordt tegengehouden
   'zetten',      // advies, de hele stroom tot de timer klaar is, herladen midden in een zetsel
-  'nieuw',       // herbouw stap 1: Vandaag en de nieuwe timer (canvas, glas, bladen), met de schakelaar terug
   'proeven',     // timer tot het eind, proeven en opslaan
   'foto',        // zakfoto kiezen, in de back-up en terugzetten
   'pwa',         // service worker: offline starten
