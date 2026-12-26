@@ -128,7 +128,7 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   // 5. Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen (review 6 dec 2026, stap 2).
   let finalClick = click;
   let finalEnd = endBand;
-  const bias = request.technique === null ? grindBiasFor(facts, request.beanId) : 0;
+  const bias = grindBiasFor(facts, request.beanId, technique);
   if (bias !== 0 && click !== null) {
     const at = recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, click: click + bias });
     recipe = at.recipe; finalClick = click + bias; finalEnd = at.learnedEnd;
@@ -139,7 +139,12 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   // De oude tekst van de techniekkeuze over een proef maakt plaats voor die van de proef zelf.
   const noTrialText = (r: Reason): boolean => !/^technique\.trial/.test(r.code);
   let trial: TrialProposal | null = null;
-  const series = request.noTrial || request.technique !== null ? null : activeSeries(facts, request.beanId);
+  // Een zelfgekozen techniek zet proeven niet uit (meetronde 26 dec 2026: wie altijd zelf Hoffmann kiest, kreeg nooit een voorstel).
+  // Ze ligt dan wel vast: een lopende proef gaat door als hij met die techniek begon, en een techniekproef volgt nooit uit een eigen keuze.
+  const running = request.noTrial ? null : activeSeries(facts, request.beanId);
+  const fits = running !== null && (request.technique === null || (running.lever !== 'technique' && running.base.technique === request.technique));
+  const series = fits ? running : null;
+  if (running?.next && !fits) warnings.push('Er loopt een proef om en om met deze zak. Met de techniek die je nu koos stopt die proef.');
   if (series && series.next && series.base.method === request.method) {
     const arm = series.next.arm;
     const labels = armLabels(series.lever, series.key, series.base);
@@ -156,7 +161,7 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     const kept = reasons.filter(noTrialText);
     reasons.length = 0;
     reasons.push(reason('technique', 'trial.series_next', `Proef om en om, kop ${info.step} van ${info.of}: ${info.armLabel}. Dosis, water door het bed en maling blijven gelijk aan kop 1, zodat alleen ${series.lever === 'technique' ? 'de techniek' : series.lever === 'water' ? 'het water' : 'de klik'} verschilt.`), ...kept);
-  } else if (!request.noTrial && request.technique === null) {
+  } else if (!request.noTrial) {
     const p = proposeSeries(facts, {
       beanId: request.beanId, goal: request.goal, ...(request.water ? { water: request.water } : {}), technique, click: finalClick,
       techniqueCandidate: choice.trial ? { variant: choice.trial.variant, basis: choice.trial.basis === 'similar' ? 'similar' : 'rule' } : null

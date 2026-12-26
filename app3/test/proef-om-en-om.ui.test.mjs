@@ -101,6 +101,31 @@ test('lopende proef: kop 4 met demiwater, de uitslag na het proeven, en het wate
   await page.close();
 });
 
+test('zelfgekozen Hoffmann (meetronde 26 dec): ook dan het watervoorstel, en de proef loopt door met Hoffmann', async () => {
+  const { json } = await seedSeries(0);
+  const page = await app.browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await importLog(page, app.base, json);
+  await page.goto(app.base + '#/zetten');
+  await page.waitForSelector('select[name=goal]');
+  await page.selectOption('select[name=goal]', 'bright');
+  await page.click('summary:has-text("Meer opties")');
+  await page.selectOption('select[name=technique]', 'hoffmann_ultimate');
+  await page.waitForSelector('.recipe h2:has-text("Hoffmann")');
+  assert.match(await page.locator('.trialcard').innerText(), /Voorstel: proef om en om[\s\S]*Kop 2 en 4: 1 deel kraan, 1 deel demiwater/);
+  assert.match(await page.locator('.goalnote').innerText(), /Wel stelt de app met dit doel proeven voor/);
+  await page.click('.trialcard button:has-text("Begin de proef")');
+  await page.waitForSelector('.timer .ttrial');
+  assert.match(await page.locator('.teyebrow').innerText(), /hoffmann/i);
+  await finishBrew(page);
+  await page.goto(app.base + '#/zetten');
+  await page.waitForSelector('.trialcard.running');
+  assert.match(await page.locator('.trialcard').innerText(), /kop 2 van 4[\s\S]*Deze kop: 1 deel kraan, 1 deel demiwater/);
+  assert.ok(await page.locator('.recipe h2:has-text("Hoffmann")').count());
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test('"Deze keer zonder proef" geeft het gewone recept', async () => {
   const { json } = await seedSeries(1);
   const page = await app.browser.newPage({ viewport: { width: 390, height: 844 } });

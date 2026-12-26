@@ -178,7 +178,8 @@ test('maling: zonder waterproef en zonder techniekkandidaat geeft je afdronk de 
     assert.equal(x.recipe.grindClick, x.trial!.series!.arm === 'variant' ? click0 + 1 : click0);
     ev = brew(ev, x, t);
   }
-  assert.equal(grindBiasFor(learnFacts(ev), 'z'), 1);
+  assert.equal(grindBiasFor(learnFacts(ev), 'z', 'kasuya_46'), 1);
+  assert.equal(grindBiasFor(learnFacts(ev), 'z', 'hoffmann_ultimate'), 0, 'alleen voor de techniek van de proef');
   const later = ask(ev);
   assert.ok(later.reasons.some(r => r.code === 'grind_time.trial_won'), later.reasons.map(r => r.code).join());
 });
@@ -205,6 +206,40 @@ test('alkaliniteit onbekend: het voorstel zegt hoe water alsnog kan; zonder voor
   assert.equal(b.reasons.find(r => r.code === 'trial.water_unknown')?.text, WATER_HINT);
   // Zonder smaaklus (ander doel) geen hint.
   assert.ok(!ask(ev2, { water: noAlk, goal: 'balanced' }).reasons.some(r => r.code === 'trial.water_unknown'));
+});
+
+test('zelfgekozen techniek (meetronde 26 dec): ook dan proeven, met die techniek vast en nooit een techniekproef', () => {
+  const own = { water: TAP_101, technique: 'hoffmann_ultimate' as const };
+  let ev: EngineEvent[] = [bean('z', ['bloemig'])];
+  ev = brew(ev, ask(ev, own), DUNE);
+  ev = brew(ev, ask(ev, own), DUNE);
+  const p = ask(ev, own);
+  assert.equal(p.trial?.kind, 'water');
+  assert.equal(p.trial!.series!.status, 'proposal');
+  assert.deepEqual([p.trial!.control.technique, p.trial!.variant.technique], ['hoffmann_ultimate', 'hoffmann_ultimate']);
+  // De hele reeks loopt door met de eigen keuze: A, B, A, B.
+  const arms: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const x = ask(ev, own);
+    arms.push(x.trial!.series!.arm);
+    assert.equal(x.recipe.technique, 'hoffmann_ultimate');
+    ev = brew(ev, x, { acidity: 'lively', liking: (x.trial!.series!.arm === 'variant' ? 4.5 : 3.5) as Liking, vsLast: i === 0 ? null : x.trial!.series!.arm === 'variant' ? 'better' : 'worse' });
+    if (i === 0) {
+      // Halverwege een andere techniek kiezen: de proef bepaalt die kop niet, en de app zegt dat hij stopt.
+      const other = ask(ev, { water: TAP_101, technique: 'kasuya_46' });
+      assert.equal(other.trial, null);
+      assert.equal(other.recipe.technique, 'kasuya_46');
+      assert.ok(other.warnings.some(w => /stopt die proef/.test(w)), other.warnings.join());
+      assert.ok(!ask(ev, own).warnings.some(w => /stopt die proef/.test(w)));
+    }
+  }
+  assert.deepEqual(arms, ['control', 'variant', 'control', 'variant']);
+  assert.equal(seriesOutcomes(learnFacts(ev)).at(-1)?.preferred, 'variant');
+  // Zonder water als hefboom en zonder richting voor de maling: geen techniekproef tegen je eigen keuze in.
+  let ev2: EngineEvent[] = [bean('z', ['bloemig'])];
+  for (let i = 0; i < 3; i++) ev2 = brew(ev2, ask(ev2, { technique: 'kasuya_46' }), DUNE);
+  assert.equal(ask(ev2, { technique: 'kasuya_46' }).trial, null);
+  assert.equal(ask(ev2).trial?.kind, 'technique', 'laat je de app kiezen, dan wel');
 });
 
 test('smaaksignalen: alleen de laatste vier geproefde koppen van de zak', () => {

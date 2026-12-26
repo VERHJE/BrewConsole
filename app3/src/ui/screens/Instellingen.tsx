@@ -24,11 +24,15 @@ export function Water(): JSX.Element {
   const saved = settingsOf(state).water;
   const [w, setW] = useState<WaterSetting>(saved);
   const [msg, setMsg] = useState('');
-  const problems = validateWater(w);
+  // De eenheid kies je zelf (meetronde 26 dec 2026): CaCO3 stond al ingevuld, en dan komt waterstofcarbonaat er ongemerkt verkeerd in.
+  const [unitChosen, setUnitChosen] = useState(saved.alkalinity?.value != null);
+  const unitMissing = w.alkalinity?.value != null && !unitChosen;
+  const problems = { ...validateWater(w), ...(unitMissing ? { unit: 'Kies de eenheid: zonder eenheid is de waarde niet te gebruiken.' } : {}) };
   const dirty = JSON.stringify(w) !== JSON.stringify(saved);
-  const eff = effectiveWater(w);
+  const known: WaterSetting = unitMissing ? { ...w, alkalinity: null } : w;
+  const eff = effectiveWater(known);
   // Het kraanwater zelf (vóór verdunnen), voor de tabel met mengsels (review 6 dec 2026).
-  const tap = waterInfoOf(w);
+  const tap = waterInfoOf(known);
   const hv = verdictOf(eff.hardnessMgL, SCA_HARDNESS);
   const av = verdictOf(eff.alkalinityCaCO3, SCA_ALKALINITY);
   const preset = WATER_PRESETS.find(p => p.value.hardnessMgL === w.hardnessMgL && p.value.alkalinity?.value === w.alkalinity?.value && p.value.alkalinity?.unit === w.alkalinity?.unit);
@@ -49,11 +53,11 @@ export function Water(): JSX.Element {
 
       <Panel icon={<IconDrop />} title="Snel invullen" sub="Kies je waterbedrijf, of vul hieronder zelf in.">
         <div class="chips" role="group" aria-label="Snel invullen">
-          {WATER_PRESETS.map(p => <button key={p.key} type="button" class="chip" aria-pressed={preset?.key === p.key} onClick={() => setW(p.value)}>{p.label}</button>)}
+          {WATER_PRESETS.map(p => <button key={p.key} type="button" class="chip" aria-pressed={preset?.key === p.key} onClick={() => { setW(p.value); setUnitChosen(true); }}>{p.label}</button>)}
         </div>
         {preset?.source && <p class="meta">{preset.area ? `${preset.area}. ` : ''}{preset.source}</p>}
         {/* Review 28 nov 2026, U6: Wissen stond tussen de waterbedrijven alsof het er een was. */}
-        <div class="actions"><button type="button" class="btn" onClick={() => setW({ hardnessMgL: null, alkalinity: null, dilution: { tapParts: 1, demiParts: 0 } })}>Velden leegmaken</button></div>
+        <div class="actions"><button type="button" class="btn" onClick={() => { setW({ hardnessMgL: null, alkalinity: null, dilution: { tapParts: 1, demiParts: 0 } }); setUnitChosen(false); }}>Velden leegmaken</button></div>
       </Panel>
 
       <Panel icon={<IconSliders />} title="Jouw kraanwater">
@@ -64,12 +68,14 @@ export function Water(): JSX.Element {
           <div class="row">
             <input name="alkalinity" inputMode="decimal" aria-labelledby="alk-l" placeholder="bijv. 50" value={w.alkalinity?.value == null ? '' : String(w.alkalinity.value)}
               onInput={e => setW({ ...w, alkalinity: { value: num((e.currentTarget as HTMLInputElement).value), unit: w.alkalinity?.unit ?? 'CaCO3' } })} aria-invalid={problems.alkalinity ? 'true' : undefined} />
-            <select name="alkunit" aria-label="Eenheid alkaliniteit" value={w.alkalinity?.unit ?? 'CaCO3'} onChange={e => setW({ ...w, alkalinity: { value: w.alkalinity?.value ?? null, unit: (e.currentTarget as HTMLSelectElement).value as 'CaCO3' | 'HCO3' } })}>
-              <option value="CaCO3">mg/L CaCO3</option><option value="HCO3">mg/L HCO3</option>
+            <select name="alkunit" aria-label="Eenheid alkaliniteit" value={unitChosen ? w.alkalinity?.unit ?? '' : ''} aria-invalid={unitMissing ? 'true' : undefined} onChange={e => { setUnitChosen(true); setW({ ...w, alkalinity: { value: w.alkalinity?.value ?? null, unit: (e.currentTarget as HTMLSelectElement).value as 'CaCO3' | 'HCO3' } }); }}>
+              <option value="" disabled>Kies de eenheid…</option><option value="HCO3">waterstofcarbonaat (HCO3)</option><option value="CaCO3">als CaCO3</option>
             </select>
           </div>
+          {unitMissing && <div class="err" role="alert">{problems.unit}</div>}
+          {!unitMissing && w.alkalinity?.value != null && w.alkalinity.unit === 'CaCO3' && preset?.key !== 'sca' && <p class="meta alkunithint">Staat er bij je waterbedrijf “waterstofcarbonaat”? Kies dan die eenheid; anders rekent de app met een te hoge waarde.</p>}
           {problems.alkalinity && <div class="err" role="alert">{problems.alkalinity}</div>}
-          {w.alkalinity?.value == null && <p class="meta alkhint">Leeg: dan kan de app geen waterproef voorstellen. Op de kwaliteitspagina van je waterbedrijf heet het meestal “waterstofcarbonaat”; kies dan mg/L HCO3.</p>}</div>
+          {w.alkalinity?.value == null && <p class="meta alkhint">Leeg: dan kan de app geen waterproef voorstellen. Op de kwaliteitspagina van je waterbedrijf heet het meestal “waterstofcarbonaat”; kies dan die eenheid.</p>}</div>
         <label class="field"><span>Verdunning kraan : gedemineraliseerd (optioneel)</span>
           <select name="dilution" value={dilutionKey(w.dilution)} onChange={e => setW({ ...w, dilution: DILUTIONS.find(d => d.key === (e.currentTarget as HTMLSelectElement).value)!.value })}>
             {DILUTIONS.map(d => <option key={d.key} value={d.key}>{d.label}</option>)}
@@ -86,7 +92,7 @@ export function Water(): JSX.Element {
         <p class="meta">Waterstofcarbonaat (HCO3) wordt omgerekend met ×0,82. Demiwater telt als 0. Zoek je waarden op de kwaliteitspagina van je waterbedrijf (“totale hardheid” en “waterstofcarbonaat”).</p>
         {tap.alkalinityCaCO3 !== null && tap.hardnessMgL !== null && (<>
           <h3 class="sub-h">Met demiwater</h3>
-          <table class="plain mixtable"><thead><tr><th>Kraan : demi</th><th class="n">Alkaliniteit</th><th class="n">Hardheid</th><th>Binnen de SCA-waarden?</th></tr></thead>
+          <table class="plain mixtable"><thead><tr><th>Kraan : demi</th><th class="n">Alkaliniteit</th><th class="n">Hardheid</th><th>Binnen SCA?</th></tr></thead>
             <tbody>{DILUTIONS.map(d => { const m = mixed(tap, d.value); const ok = verdictOf(m.alkalinityCaCO3, SCA_ALKALINITY) === 'within' && verdictOf(m.hardnessMgL, SCA_HARDNESS) === 'within';
               return <tr key={d.key}><td>{d.key}</td><td class="n">{Math.round(m.alkalinityCaCO3!)}</td><td class="n">{Math.round(m.hardnessMgL!)}</td><td>{ok ? 'ja' : 'nee'}</td></tr>; })}</tbody></table>
         </>)}

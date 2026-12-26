@@ -33,6 +33,31 @@ test('water: snelkeuze, verdunning, oordeel tegen de SCA-richtwaarde, opslaan en
   await page.close();
 });
 
+test('water (meetronde 26 dec): de eenheid van de alkaliniteit kies je zelf; zonder eenheid niet op te slaan', async () => {
+  const page = await app.browser.newPage({ viewport: { width: 320, height: 844 } });
+  await page.goto(app.base + '#/meer/water');
+  await page.waitForSelector('input[name=alkalinity]');
+  await page.click('button:has-text("Velden leegmaken")');
+  assert.equal(await page.inputValue('select[name=alkunit]'), '');
+  await page.fill('input[name=hardness]', '129');
+  await page.fill('input[name=alkalinity]', '123');
+  await page.waitForSelector('.err:has-text("Kies de eenheid")');
+  assert.ok(await page.locator('button:text-is("Opslaan")').isDisabled());
+  assert.equal(await page.locator('.mixtable').count(), 0, 'niet rekenen met een onbekende eenheid');
+  await page.selectOption('select[name=alkunit]', 'CaCO3');
+  await page.waitForSelector('.alkunithint');
+  await page.selectOption('select[name=alkunit]', 'HCO3');
+  assert.equal(await page.locator('.alkunithint').count(), 0);
+  assert.match(await page.locator('.mixtable').innerText(), /1:0\s+101\s+129\s+nee/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  await page.click('button:text-is("Opslaan")');
+  await page.waitForSelector('.banner:has-text("Opgeslagen")');
+  await page.reload();
+  await page.waitForSelector('select[name=alkunit]');
+  assert.equal(await page.inputValue('select[name=alkunit]'), 'HCO3');
+  await page.close();
+});
+
 test('molen: nulpunt gecontroleerd wordt onthouden; geen schakelaar meer voor het oude blinde paar', async () => {
   const page = await app.browser.newPage();
   await page.goto(app.base + '#/meer/molen');

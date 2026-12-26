@@ -8,6 +8,7 @@ import {
 import { newId, type Env } from './ids.ts';
 import { finishLines, pourGuide, prepLines } from './gieten.ts';
 import { clock, parseClock } from './brew.ts';
+import { endVsBand } from './voorspelling.ts';
 
 export type TimerStatus = 'ready' | 'running' | 'paused' | 'complete' | 'abandoned';
 
@@ -86,9 +87,6 @@ export const completeLate = (env: Env, brewId: string, tSec: number): BrewTimerE
 
 // ───────────── te laat getikt (review 6 dec 2026, stap 3) ─────────────
 
-/** Zoveel s na de bovenkant van de verwachte eindtijd vraagt de timer of je te laat tikte. Gekozen, geen meting. */
-export const LATE_TAP_MARGIN_SEC = 15;
-
 /** Het antwoord op "Was hij nu pas klaar?": ja, eerder (met een geschatte eindtijd) of weet ik niet. */
 export const confirmEnd = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'end_confirmed', tSec, null)];
 export const estimateEnd = (env: Env, brewId: string, tSec: number): BrewTimerEvent[] => [ev(env, brewId, 'end_estimated', tSec, null)];
@@ -104,13 +102,14 @@ export function finishTooLate(env: Env, brewId: string, tSec: number, estimateSe
 
 /**
  * Moet de timer vragen of je te laat tikte? Alleen bij een afgeronde kop met een getikte eindtijd, een echte verwachte band
- * (onder- en bovenkant verschillen), ruim daarna getikt, en nog niet beantwoord.
+ * (onder- en bovenkant verschillen), daarna getikt, en nog niet beantwoord.
  */
 export function askLateTap(cup: Pick<CupFacts, 'status' | 'endTiming' | 'endSec' | 'lastDrainSec' | 'bedDrySec' | 'planned'>): boolean {
   const b = cup.planned.expectedEndSec;
   if (cup.status !== 'complete' || cup.endTiming !== null || !b || b.hi <= b.lo || cup.endSec === null) return false;
   if (cup.lastDrainSec === null && cup.bedDrySec === null) return false;
-  return cup.endSec > b.hi + LATE_TAP_MARGIN_SEC;
+  // Direct buiten de verwachting, met dezelfde afronding als de regel "… s later" (tot 26 dec 2026 pas vanaf 15 s erna).
+  return endVsBand(b, Math.round(cup.endSec)).offSec > 0;
 }
 
 /** Een geschatte eindtijd uit het invulveld (m:ss): tussen 0:30 en de getikte tijd. Anders een foutmelding. */

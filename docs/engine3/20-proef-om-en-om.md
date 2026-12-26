@@ -25,6 +25,13 @@ Een proef is een reeks van 4 koppen van dezelfde zak, om en om: kop 1 en 3 de co
 - **Na een proef** komt eerst één gewone kop, voordat er een nieuw voorstel komt.
 - Een nieuwe proef krijgt het eerste nummer `n` dat nog niet gebruikt is. Zo worden koppen van een vervallen proef niet meegeteld.
 
+## Zelfgekozen techniek (26 dec 2026)
+
+Tot 26 dec 2026 gaf de engine geen proeven als de techniek zelf gekozen was. Wie altijd zelf kiest, kreeg dus nooit een voorstel. Nu:
+- water en maling worden ook dan voorgesteld, met de gekozen techniek vast; een techniekproef nooit;
+- een lopende proef gaat door als de gekozen techniek die van kop 1 is. Kies je een andere, dan zegt het advies dat de proef stopt;
+- een gewonnen klik geldt alleen voor de techniek waarmee de proef gedaan is.
+
 ## De uitslag
 
 De uitslag komt uit wat je bij het proeven toch al invult (`seriesVerdict`):

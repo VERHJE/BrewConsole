@@ -2106,3 +2106,20 @@ Besluit Jelle: "ja, ruim de oude code alvast op".
   - `technique.test.ts` toetst de proefkandidaat zonder de oude recepten.
 - **Ook gemeten:** koude start op een nagebootste trage telefoon 2,0–2,3 s en 164 kB (6 dec: 2,0–2,2 s en 155 kB). Geen reden om schermen later te laden.
 - Alle 472 tests groen (engine 200, app 272). Losstaand: `zakdetail.ui.test.mjs` faalde één keer lokaal (de naam werd ingevuld voor de editor klaar was); los drie keer op drie geslaagd, geen verband met deze wijziging.
+
+## Meetronde 26 dec: proeven bij een zelfgekozen techniek, eenheid van de alkaliniteit, late tik (26 dec 2026)
+
+Besluit Jelle: "Bouw alle drie". Gemeten op de export van 26 dec (alleen in de werkmap van de sessie, hier alleen totalen).
+
+- **Gemeten, koppen vanaf 29 nov (13, allemaal Hoffmann) tegen ervoor:**
+  - einde binnen de verwachte band 10 van 12 (ervoor 7 van 14; de band is op 8 van 10 gekozen). R8 doet dus wat het moest doen (R16);
+  - zuurgraad vlak 0 van 5 (9 van 22), fruit gemist 3 van 5 (8 van 23), doel helemaal geraakt 1 van 5 (3 van 17), sterren 3,90 (3,77). Te weinig koppen voor een conclusie;
+  - geen enkele proef gestart, geen vraag na een late tik beantwoord.
+- **1. Proeven bij een zelfgekozen techniek:**
+  - Oorzaak: `plan` sloeg proeven over zodra `request.technique` was ingevuld. Bij stap 1 en 2 is alleen getest met "Laat Brew Console kiezen".
+  - Nu stelt de engine ook dan water of maling voor, met die techniek vast, en nooit een techniekproef. Zie doc 20.
+  - Nagespeeld op de export: bij 10 van de 12 zetmomenten vanaf 12 dec komt nu het watervoorstel.
+- **2. Eenheid van de alkaliniteit:** CaCO3 stond al ingevuld, waardoor een waarde in waterstofcarbonaat ongemerkt verkeerd werd opgeslagen. Nu kies je de eenheid zelf; zonder eenheid kun je niet opslaan. Bij CaCO3 staat een hint. Opgeslagen waarden veranderen niet vanzelf.
+- **3. Late tik:** de vraag komt nu direct buiten de verwachte band, niet pas na 15 s. Bij een 80 %-band is dat ongeveer 1 op de 10 koppen.
+- **Meegenomen:** de tabel met mengsels op Meer → Water liep op elke telefoon buiten beeld (488 px breed).
+- Alle 475 tests groen (engine 201, app 274).
