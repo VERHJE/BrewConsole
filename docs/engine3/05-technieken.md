@@ -61,6 +61,8 @@ De recepten kenden per giet alleen tijd, gewicht, patroon en swirl/roeren. Wat d
 
 Bijeffect: waar een bron geen patroon noemt, toont de app er niets over in plaats van een aanname als feit.
 
+**Hoeveelheden in de aanwijzingen (26 dec 2026).** De teksten hadden de grammen van de bron, terwijl het recept meeschaalt: bij Hoffmann stond er "tot 300 g" waar het recept 214 g vroeg. Er staan nu plaatshouders in (`{tot}`, `{giet}`, `{850 g}`, `{s bij 7,5}`; uitleg bij `ReferencePour` in `techniques.ts`), die `app3/src/core/gieten.ts` invult uit het recept. Een test keurt vaste grammen af.
+
 ## Chemex-recepten (9 nov 2026)
 
 Zes recepten uit `onderzoek_chemex.md`, als data in `engine3/src/data/chemex-techniques.ts` (`methods: ['chemex']`): Verve (15/225, 1 kop), Pull & Pour (24/385, één kalme giet), Barefoot (50/750, twee gietbeurten), Stumptown (42/700, drie), Blue Bottle (50/700, pulsen, giet aan het zakken gekoppeld) en Onyx (55/900, vier pulsen, 6–7 min). Per recept staan bron, klasse, voor- en nastappen en een tip per giet erin; wat de bron niet noemt, is een plaatshouder in `open` (komt als melding bij het recept).

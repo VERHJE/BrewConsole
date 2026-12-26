@@ -35,7 +35,15 @@ export interface ReferencePour {
    * neutrale invulling die het recept nodig heeft). Weggelaten = de bron noemt het patroon (of is niet opnieuw gecontroleerd).
    */
   readonly styleGiven?: false;
-  /** Wat de bron zegt over HOE je deze giet doet (tempo, hoogte, waar), in gewone taal. */
+  /**
+   * Wat de bron zegt over HOE je deze giet doet (tempo, hoogte, waar), in gewone taal. Hoeveelheden staan er nooit als vast getal in,
+   * want het recept schaalt mee (review 26 dec 2026: de timer zei "tot 300 g" waar het recept 214 g vroeg). In `tip` en `after`:
+   *   {tot}        het totaal op de weegschaal na deze giet, uit het recept ("214 g");
+   *   {giet}       wat er in deze giet bij komt, uit het recept ("171 g");
+   *   {850 g}      een tussenstand uit de bron, meegeschaald met het water;
+   *   {s bij 7,5}  hoe lang deze giet duurt bij zoveel gram per seconde ("9 seconden").
+   * De app vult ze in (app3/src/core/gieten.ts).
+   */
   readonly tip?: string;
   /** Wat de bron zegt over wat er na deze giet gebeurt, naast `agitationAfter` (hoe, hoe lang, wanneer). */
   readonly after?: string;
@@ -59,6 +67,8 @@ export interface TechniqueDef {
     readonly tempC: number | null;
     /** Tekst uit de bron als er geen getal is ('hoe heter hoe beter'). */
     readonly tempNote: string | null;
+    /** De uitleg bij de temperatuur zoals de app die toont, als `tempNote` een werknotitie is. */
+    readonly tempWhy?: string;
     readonly grind: string | null;
     /** Beginstand van de molen voor dit recept bij de referentiedosis, als de bron een maling noemt die in klikken om te rekenen is (klasse C: converters). */
     readonly startClick?: { readonly click: number; readonly source: string };
@@ -138,7 +148,7 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
           tip: 'Bloom: twee keer de dosis, zodat alle koffie nat wordt.',
           after: 'Swirl de V60 tot alles gelijkmatig nat is (swirlen werkt beter dan een lepel). Laat bloemen tot 0:45.' },
         { atSec: 45, toG: 300, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'In ongeveer 30 seconden tot 300 g.' },
+          tip: 'In ongeveer 30 seconden tot {tot}.' },
         { atSec: 75, toG: 500, style: 'spiral', styleGiven: false, agitationAfter: 'stir', waitForDrain: false, drainCue: null,
           tip: 'Iets langzamer dan de vorige giet, niet te fel. Ongeveer 30 seconden.',
           after: 'Roer één keer met de klok mee en één keer tegen de klok in. Laat het even doorlopen en geef dan een zachte swirl.' }
@@ -168,10 +178,10 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
           tip: 'Gelijkmatig en wat snel, beginnend in het kuiltje. Maak alles nat, vooral de donkere, droge plekken.',
           after: 'Houd de V60 zacht vast en doe direct de Rao-spin. Bloem en spin zijn klaar binnen 15 tot 20 seconden.' },
         { atSec: 30, toG: 200, style: 'spiral', agitationAfter: 'rao_spin', waitForDrain: false, drainCue: null,
-          tip: 'Rustig, in spiralen over het oppervlak, eerst op de donkere plekken. Stop rond 200 g of als het water de bovenkant van de V60 nadert.',
+          tip: 'Rustig, in spiralen over het oppervlak, eerst op de donkere plekken. Stop rond {tot} of als het water de bovenkant van de V60 nadert.',
           after: 'Doe een Rao-spin als het water ongeveer tweederde van de hoogte van de V60 staat.' },
         { atSec: 60, toG: 352, style: 'spiral', styleGiven: false, agitationAfter: 'rao_spin', waitForDrain: true, drainCue: 'Gagné: giet weer als het water het bed nadert (geen tijd in de bron)',
-          tip: 'Giet pas weer als het water het bed nadert, tot 352 g. Laat het bed niet droog vallen: dat koelt de koffie af.',
+          tip: 'Giet pas weer als het water het bed nadert, tot {tot}. Laat het bed niet droog vallen: dat koelt de koffie af.',
           after: 'Doe een laatste Rao-spin als het water weer laag genoeg is.' }
       ],
       prep: ['Spoel het filter goed met kokend water en gooi dat weg.', 'Schud de V60 zacht om het bed vlak te maken.', 'Maak met een vinger een klein, ondiep kuiltje in het midden.'],
@@ -196,12 +206,12 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
       grind: 'filtermaling; kleinere hoeveelheden fijner',
       pours: [
         { atSec: 0, toG: 60, style: 'spiral', styleGiven: false, agitationAfter: 'stir', waitForDrain: false, drainCue: null,
-          tip: 'Ongeveer 60 g.',
+          tip: 'Ongeveer {giet}.',
           after: 'Roer rond met een theelepel, zodat alle koffie nat is.' },
         { atSec: 30, toG: 200, style: 'circles', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'Tot ongeveer 200 g. Zorg dat alle koffie nat blijft bij elke giet.' },
+          tip: 'Tot ongeveer {tot}. Zorg dat alle koffie nat blijft bij elke giet.' },
         { atSec: 60, toG: 500, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: 'doorlopend in rondjes tot 500 g; gieten duurt 2–2,5 min',
-          tip: 'Blijf doorgieten in een cirkelbeweging tot 500 g. Het gieten duurt 2 tot 2,5 minuut.' }
+          tip: 'Blijf doorgieten in een cirkelbeweging tot {tot}. Het gieten duurt 2 tot 2,5 minuut.' }
       ],
       prep: ['Spoel het filter met heet water en gooi dat weg.', 'Schud het bed vlak.'],
       finish: ['Laat ongeveer 1 minuut uitlopen.', 'Roer de koffie voor het serveren.'],
@@ -222,6 +232,7 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
     reference: {
       doseG: 20, waterG: 300,
       tempC: 92, tempNote: '92 °C komt uit Honest Coffee Guide, over het recept van April uit 2018 (tweedehands, klasse C). De site van April heeft geen algemene gids meer, alleen recepten per koffie (28 nov 2026).',
+      tempWhy: 'uit Honest Coffee Guide, over het recept van April uit 2018; April zelf noemt geen algemene temperatuur meer',
       grind: null,
       pours: [
         { atSec: 0, toG: 50, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null },
@@ -248,16 +259,17 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
     reference: {
       doseG: 15, waterG: 225,
       tempC: 93, tempNote: '93–96 °C bij lichte branding (secundaire bronnen)',
+      tempWhy: 'uit het recept van Gota; voor lichte branding noemen andere gidsen 93 tot 96 °C',
       grind: 'medium-fijn; afstellen op 120–150 s totale doorloop',
       pours: [
         { atSec: 0, toG: 45, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'In een spiraal, ongeveer 7,5 g per seconde (6 seconden).',
+          tip: 'In een spiraal, ongeveer 7,5 g per seconde (ongeveer {s bij 7,5}).',
           after: 'Niet roeren of swirlen. Laat bloemen.' },
         { atSec: 30, toG: 90, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'Tweede bloem: weer in een spiraal, ongeveer 7,5 g per seconde (6 seconden).',
+          tip: 'Tweede bloem: weer in een spiraal, ongeveer 7,5 g per seconde (ongeveer {s bij 7,5}).',
           after: 'Ook nu niet roeren of swirlen, anders slibben trage filters dicht.' },
         { atSec: 60, toG: 225, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null,
-          tip: 'Met energie, ongeveer 10 g per seconde (13 seconden). Houd de straal dicht bij het midden.',
+          tip: 'Met energie, ongeveer 10 g per seconde (ongeveer {s bij 10}). Houd de straal dicht bij het midden.',
           after: 'Loopt het te snel door? Een kleine swirl geeft 10 tot 15 seconden extra; pas anders eerst de maalgraad aan.' }
       ],
       finish: ['Klaar als het niet meer druppelt, rond 2:30.'],
@@ -281,7 +293,7 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
       grind: null,
       pours: [
         { atSec: 0, toG: 60, style: 'spiral', styleGiven: false, agitationAfter: 'rao_spin', waitForDrain: false, drainCue: null,
-          tip: 'Giet 60 g.',
+          tip: 'Giet {giet}.',
           after: 'Draai de bloom direct stevig rond (de Rao-spin).' },
         { atSec: 40, toG: 200, style: 'spiral', agitationAfter: 'gentle_swirl', waitForDrain: false, drainCue: null,
           tip: 'Vanaf vrij laag, in een gelijkmatige, bijna verticale straal. Houd de ketel op dezelfde hoogte en beweeg hem rond, zodat het hele bed gelijk nat wordt.',

@@ -21,12 +21,16 @@ export const SERIES_MODEL_VERSION = 'e3-series-0.1';
 /** Koppen per proef: A, B, A, B. */
 export const SERIES_LENGTH = 4;
 /**
- * Beslisregel (gekozen met de meetopstelling, zie docs/engine3/20-proef-om-en-om.md): elke stem "beter/slechter dan de vorige kop
- * (de andere kant)" telt 1; een halve ster gemiddeld verschil telt als LIKING_PER_VOTE stemmen; vanaf DECIDE wint een kant.
+ * Beslisregel (gekozen met de meetopstelling, zie docs/engine3/20-proef-om-en-om.md): een oordeel "beter/slechter dan de vorige kop
+ * (de andere kant)" is een stem van 1; een halve ster gemiddeld verschil telt als LIKING_PER_VOTE stemmen; vanaf DECIDE wint een kant.
  * Gemeten (60 herhalingen): drempel 1 was in elke wereld gelijk of net beter dan 1,5 of 2; het gewicht van de sterren maakte
  * weinig uit (0,5 of 1 gelijk).
+ *
+ * Review 26 dec 2026: de stemmen worden per kant gemiddeld. In A, B, A, B wordt B twee keer met de kop ervoor vergeleken en A één
+ * keer. Wie een nieuwe kop vaker "beter" dan "slechter" noemt, gaf B zo een voorsprong zonder dat er een verschil was. Is er maar
+ * van één kant een vergelijking, dan is die neiging niet weg te strepen en telt hij voor ONE_SIDED.
  */
-export const SERIES_DECISION = { LIKING_PER_VOTE: 1, DECIDE: 1 };
+export const SERIES_DECISION = { LIKING_PER_VOTE: 1, DECIDE: 1, ONE_SIDED: 0.5 };
 /** Smaaklus: minstens zoveel misser(s) in de laatste geproefde koppen van de zak. */
 export const TASTE_LOOP = { WINDOW: 4, MIN_MISSES: 2, MIN_TASTED: 2 } as const;
 
@@ -138,7 +142,7 @@ export function armLabels(lever: TrialLever, key: string, base: Pick<SeriesBase,
 export interface SeriesVerdict {
   /** null: te weinig geproefd om iets te zeggen. */
   readonly preferred: PairArm | 'none' | null;
-  /** Som van de stemmen (+ = de variant beter). */
+  /** De stemmen, per kant gemiddeld en dan opgeteld (−2 tot 2, + = de variant beter). */
   readonly votes: number;
   readonly nVotes: number;
   /** Gemiddelde sterren variant − controle, of null. */
@@ -146,31 +150,37 @@ export interface SeriesVerdict {
   readonly text: string;
 }
 
+/** Is deze kop geproefd, en zo ja: was dat op dit moment al bekend? */
+const tastedBy = (c: CupFacts, atMs: number): boolean => c.tasting !== null && (c.tastedAt ?? c.at) <= atMs;
+
 /** De vorige geproefde kop van dezelfde zak (zoals "vergeleken met de vorige" in Proeven). */
-function previousTasted(facts: FactState, c: CupFacts): CupFacts | null {
+function previousTasted(facts: FactState, c: CupFacts, atMs: number): CupFacts | null {
   const i = facts.cupOrder.indexOf(c.brewId);
   for (let k = i - 1; k >= 0; k--) {
     const p = facts.cups.get(facts.cupOrder[k]!)!;
-    if (p.beanId === c.beanId && p.tasting) return p;
+    if (p.beanId === c.beanId && tastedBy(p, atMs)) return p;
   }
   return null;
 }
 
-export function seriesVerdict(facts: FactState, s: Pick<ActiveSeries, 'id' | 'cups' | 'lever' | 'key' | 'base'>): SeriesVerdict {
-  let votes = 0, nVotes = 0;
+/** `atMs`: de uitslag zoals die op dat moment was, met alleen wat er toen geproefd was. */
+export function seriesVerdict(facts: FactState, s: Pick<ActiveSeries, 'id' | 'cups' | 'lever' | 'key' | 'base'>, atMs = Infinity): SeriesVerdict {
   const liking: Record<PairArm, number[]> = { control: [], variant: [] };
-  for (const c of s.cups) {
-    const t = c.tasting;
+  // Per kant: hoe elke kop was tegen de kop ervoor (de andere kant), met het nummer van de kop in de reeks.
+  const against: Record<PairArm, { step: number; v: -1 | 0 | 1 }[]> = { control: [], variant: [] };
+  for (const [i, c] of s.cups.entries()) {
+    const t = tastedBy(c, atMs) ? c.tasting : null;
     if (!t || c.trialArm === null) continue;
     if (t.liking !== null) liking[c.trialArm].push(t.liking);
     if (t.vsLast === null) continue;
-    const prev = previousTasted(facts, c);
+    const prev = previousTasted(facts, c, atMs);
     if (!prev || prev.trialId !== s.id || prev.trialArm === null || prev.trialArm === c.trialArm) continue;
-    const v = t.vsLast === 'better' ? 1 : t.vsLast === 'worse' ? -1 : 0;
-    votes += c.trialArm === 'variant' ? v : -v;
-    nVotes++;
+    against[c.trialArm].push({ step: i + 1, v: t.vsLast === 'better' ? 1 : t.vsLast === 'worse' ? -1 : 0 });
   }
-  const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const mean = (xs: number[]): number => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+  const nVotes = against.variant.length + against.control.length;
+  const bothSides = against.variant.length > 0 && against.control.length > 0;
+  const votes = (mean(against.variant.map(x => x.v)) - mean(against.control.map(x => x.v))) * (bothSides ? 1 : SERIES_DECISION.ONE_SIDED);
   const likingDiff = liking.control.length && liking.variant.length ? mean(liking.variant) - mean(liking.control) : null;
   const labels = armLabels(s.lever, s.key, s.base);
   if (nVotes === 0 && likingDiff === null) {
@@ -178,12 +188,26 @@ export function seriesVerdict(facts: FactState, s: Pick<ActiveSeries, 'id' | 'cu
   }
   const score = votes + (likingDiff === null ? 0 : (likingDiff / 0.5) * SERIES_DECISION.LIKING_PER_VOTE);
   const preferred: PairArm | 'none' = score >= SERIES_DECISION.DECIDE ? 'variant' : score <= -SERIES_DECISION.DECIDE ? 'control' : 'none';
-  // Altijd vanuit kop 2 en 4 (de variant) verteld, zodat "beter" en "slechter" niet van kant wisselen.
+  // Wat er is ingevuld, per kant: zo is na te gaan waar de uitslag vandaan komt.
   const parts: string[] = [];
-  if (nVotes) parts.push(`waren per saldo ${votes > 0 ? `${votes} keer beter` : votes < 0 ? `${-votes} keer slechter` : 'even vaak beter als slechter'} dan de kop ervoor (${nVotes} ${nVotes === 1 ? 'vergelijking' : 'vergelijkingen'})`);
-  if (likingDiff !== null) parts.push(`kregen gemiddeld ${Math.abs(Math.round(likingDiff * 100) / 100).toString().replace('.', ',')} ster ${likingDiff >= 0 ? 'meer' : 'minder'}`);
+  const sameWord = bothSides && new Set([...against.variant, ...against.control].map(x => x.v)).size === 1;
+  const told = (['variant', 'control'] as const).filter(a => against[a].length).map((a, k) => {
+    const xs = against[a];
+    return `${k ? 'kop' : 'Kop'} ${xs.map(x => x.step).join(' en ')} (${labels[a]}) ${xs.length > 1 ? 'waren' : 'was'} ${k && sameWord ? 'ook ' : ''}${comparedText(xs.map(x => x.v))}${k ? '' : ' dan de kop ervoor'}`;
+  });
+  if (told.length) parts.push(`${told.join('; ')}.`);
+  if (likingDiff !== null) {
+    const stars = Math.abs(Math.round(likingDiff * 100) / 100);
+    parts.push(`Kop 2 en 4${told.length ? '' : ` (${labels.variant})`} kregen gemiddeld ${stars === 0 ? 'evenveel sterren' : `${stars.toString().replace('.', ',')} ster ${likingDiff > 0 ? 'meer' : 'minder'}`}.`);
+  }
   const head = preferred === 'variant' ? `${cap(labels.variant)} wint` : preferred === 'control' ? `${cap(labels.control)} wint` : 'Geen duidelijk verschil';
-  return { preferred, votes, nVotes, likingDiff, text: `${head}. Kop 2 en 4 (${labels.variant}) ${parts.join(' en ')}.` };
+  return { preferred, votes, nVotes, likingDiff, text: `${head}. ${parts.join(' ')}` };
+}
+/** "allebei beter", "één keer beter en één keer even goed", of bij één kop gewoon "beter". */
+function comparedText(vs: readonly (-1 | 0 | 1)[]): string {
+  const words = ([[1, 'beter'], [0, 'even goed'], [-1, 'slechter']] as const).map(([v, w]) => ({ w, n: vs.filter(x => x === v).length })).filter(x => x.n > 0);
+  if (words.length === 1) return vs.length === 1 ? words[0]!.w : vs.length === 2 ? `allebei ${words[0]!.w}` : `alle ${vs.length} ${words[0]!.w}`;
+  return words.map(x => `${x.n === 1 ? 'één' : x.n} keer ${x.w}`).join(' en ');
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -194,6 +218,7 @@ export interface SeriesOutcome {
   readonly at: number;
   readonly lever: TrialLever | 'strength' | 'other';
   readonly beanId: string | null;
+  readonly method: Method;
   readonly preferred: PairArm | 'none';
   readonly control: PairSide;
   readonly variant: PairSide;
@@ -209,7 +234,7 @@ export function seriesOutcomes(facts: FactState): SeriesOutcome[] {
   const out: SeriesOutcome[] = [];
   for (const [id, tr] of facts.trials) {
     const d = tr.data;
-    out.push({ id, at: tr.at, lever: d.kind === 'technique' || d.kind === 'water' || d.kind === 'grind' ? d.kind : d.kind === 'strength' ? 'strength' : 'other', beanId: d.beanId, preferred: d.preferred, control: d.control, variant: d.variant, recorded: true });
+    out.push({ id, at: tr.at, lever: d.kind === 'technique' || d.kind === 'water' || d.kind === 'grind' ? d.kind : d.kind === 'strength' ? 'strength' : 'other', beanId: d.beanId, method: d.method, preferred: d.preferred, control: d.control, variant: d.variant, recorded: true });
   }
   const seen = new Set<string>();
   for (const id of facts.cupOrder) {
@@ -221,7 +246,7 @@ export function seriesOutcomes(facts: FactState): SeriesOutcome[] {
     const v = seriesVerdict(facts, s);
     if (v.preferred === null) continue;
     const sides = sidesOf(s);
-    out.push({ id: s.id, at: s.cups[s.cups.length - 1]!.at, lever: s.lever, beanId: s.beanId, preferred: v.preferred, control: sides.control, variant: sides.variant, recorded: false });
+    out.push({ id: s.id, at: s.cups[s.cups.length - 1]!.at, lever: s.lever, beanId: s.beanId, method: s.base.method, preferred: v.preferred, control: sides.control, variant: sides.variant, recorded: false });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -236,12 +261,46 @@ export function sidesOf(s: Pick<ActiveSeries, 'lever' | 'key' | 'base'>): { cont
   return { control, variant };
 }
 
-/** Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen (voor deze zak en deze techniek), anders 0. */
-export function grindBiasFor(facts: FactState, beanId: string | null, technique: TechniqueRef): number {
-  if (!beanId) return 0;
-  const last = seriesOutcomes(facts).filter(o => o.lever === 'grind' && o.beanId === beanId && o.control.technique === technique).at(-1);
-  if (!last || last.preferred !== 'variant' || last.control.grindClick === null || last.variant.grindClick === null) return 0;
-  return Math.max(-2, Math.min(2, last.variant.grindClick - last.control.grindClick));
+const lastGrindTrial = (facts: FactState, beanId: string, technique: TechniqueRef, method: Method): SeriesOutcome | undefined =>
+  seriesOutcomes(facts).filter(o => o.lever === 'grind' && o.beanId === beanId && o.method === method && o.control.technique === technique).at(-1);
+
+/** Hoeveel klikken de variant van een maalproef van de controle af lag (hooguit 2). */
+const grindShiftOf = (o: Pick<SeriesOutcome, 'control' | 'variant'>): number =>
+  o.control.grindClick === null || o.variant.grindClick === null ? 0 : Math.max(-2, Math.min(2, o.variant.grindClick - o.control.grindClick));
+
+/** Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen, voor deze zak en deze techniek. */
+export function grindBiasFor(facts: FactState, beanId: string | null, technique: TechniqueRef, method: Method = 'v60'): number {
+  const last = beanId ? lastGrindTrial(facts, beanId, technique, method) : undefined;
+  return last?.preferred === 'variant' ? grindShiftOf(last) : 0;
+}
+
+/**
+ * Wat een maalproef met de klik doet. De molen gaat uit van de klik van de laatste kop, en daar kan iets van een proef in zitten:
+ * kop 2 en 4 van de proef zelf, of een kop die de gewonnen voorkeur al had (`included`). Dat gaat er eerst af; daarna komt de
+ * voorkeur (`clicks`, 0 zonder winst) er één keer bij. Review 26 dec 2026: anders schoof een gewonnen klik bij elke kop door
+ * (17 → 19 → 20), en bleef de molen op de klik van kop 4 staan, ook als de gewone klik won.
+ */
+export interface GrindPreference { readonly clicks: number; readonly lastClick: number; readonly included: number }
+export function grindPreferenceFor(facts: FactState, beanId: string | null, technique: TechniqueRef, method: Method): GrindPreference | null {
+  if (!beanId) return null;
+  const cups = cupsOfBean(facts, beanId).filter(x => x.method === method && x.grindClick !== null);
+  const c = cups.filter(x => x.technique === technique).at(-1);
+  if (!c) return null;
+  const clicks = grindBiasFor(facts, beanId, technique, method);
+  const included = grindShiftIn(facts, c, beanId, technique, method);
+  // Niets van een proef in het spel, of er is intussen met een andere techniek gezet: dan geldt de gewone regel van de molen.
+  if (clicks === 0 && (included === 0 || c !== cups.at(-1))) return null;
+  return { clicks, lastClick: c.grindClick!, included };
+}
+function grindShiftIn(facts: FactState, c: CupFacts, beanId: string, technique: TechniqueRef, method: Method): number {
+  const own = c.trialId === null ? null : parseTrialId(c.trialId);
+  if (own?.lever === 'grind') return c.trialArm === 'variant' ? Number(own.key) : 0;
+  // Een latere kop: de voorkeur zoals die bij het plannen bekend was. Wie kop 4 pas na de volgende kop proeft, zette die nog zonder.
+  const o = lastGrindTrial(facts, beanId, technique, method);
+  if (!o) return 0;
+  if (o.recorded && o.at <= c.at) return o.preferred === 'variant' ? grindShiftOf(o) : 0;
+  const s = seriesFrom(facts, o.id, beanId);
+  return s?.complete && seriesVerdict(facts, s, c.at).preferred === 'variant' ? grindShiftOf(o) : 0;
 }
 
 /** Is er al een waterproef beslist (op welke zak dan ook)? Water geldt voor alle koffie, dus één keer is genoeg. */
@@ -298,6 +357,8 @@ export interface ProposeInput {
   readonly technique: TechniqueRef;
   /** De klik die nu geadviseerd wordt, of null. */
   readonly click: number | null;
+  /** Het bereik waarbinnen de molen adviseert; een maalproef gaat daar niet buiten (de winnaar zou dan toch niet blijven staan). */
+  readonly clickRange?: { readonly lo: number; readonly hi: number };
   /** Een kandidaat uit de techniekregels (technique.ts), of null. */
   readonly techniqueCandidate: { readonly variant: TechniqueId; readonly basis: 'rule' | 'similar' } | null;
 }
@@ -346,7 +407,8 @@ export function proposeSeries(facts: FactState, inp: ProposeInput): SeriesPropos
     // 3. Maling: alleen als je eigen afdronk een richting geeft (bitter of droog → grover; zuur of hol → fijner), en nog niet beslist.
     const decided = seriesOutcomes(facts).some(o => o.lever === 'grind' && o.beanId === beanId);
     const d = sig.bitterOrDrying > 0 && sig.sourOrHollow === 0 ? 1 : sig.sourOrHollow > 0 && sig.bitterOrDrying === 0 ? -1 : 0;
-    if (!decided && d !== 0 && inp.click !== null) {
+    const fitsRange = inp.click !== null && (!inp.clickRange || (inp.click + d >= inp.clickRange.lo && inp.click + d <= inp.clickRange.hi));
+    if (!decided && d !== 0 && inp.click !== null && fitsRange) {
       const key = d > 0 ? '+1' : '-1';
       return { id: unusedId(facts, 'grind', beanId, key), lever: 'grind', key, basis: 'taste', code: 'trial.taste_grind',
         why: `${missText} Je proefde ${d > 0 ? 'bitter of droog' : 'zuur of hol'}; de gangbare vuistregel is dan ${d > 0 ? 'iets grover' : 'iets fijner'} malen. Of het je kop beter maakt, beslist de proef: klik ${inp.click} tegen klik ${inp.click + d}.${hint}` };

@@ -363,7 +363,11 @@ export function grindPlan(facts: FactState, req: GrindRequest): GrindPlan {
     if (best && better) {
       advice = { click: best.click, delta: best.click - cur, code: code === 'too_slow' ? 'too_slow' : 'too_fast', pInBandNow: pNow, pInBandAfter: best.p,
         predictedEnd: { lo: req.lastPourAtSec + best.band.lo, mid: req.lastPourAtSec + best.band.mid, hi: req.lastPourAtSec + best.band.hi } };
-    } else warnings.push('Het einde wijkt af van het doel, maar binnen het bereik van de molen is geen duidelijk betere klik.');
+    } else if ((endMid < req.targetEnd.lo || endMid > req.targetEnd.hi) && Math.abs(endMid - req.targetEnd.mid) > KEEP_NEAR_TARGET_SEC) {
+      warnings.push('Het einde wijkt af van het doel, maar binnen het bereik van de molen is geen duidelijk betere klik.');
+    // Review 26 dec 2026: een doel van één tijdstip (Hoffmann, 3:30) heeft geen band, dus de kans "in de band" is daar altijd 0. De
+    // melding kwam dan bij elke kop, ook als de verwachting precies op het doel lag. Binnen de band of dicht bij het doel is het goed.
+    } else code = 'ok';
   }
   const nTech = obs.filter(o => o.method === req.method && o.technique === req.technique).length;
   const nBean = req.beanId ? obs.filter(o => o.method === req.method && o.beanId === req.beanId).length : 0;

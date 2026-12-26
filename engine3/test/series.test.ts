@@ -6,6 +6,7 @@ import { activeSeries, grindBiasFor, parseTrialId, seriesById, seriesOutcomes, s
 import { mixed, waterTrialMix } from '../src/data/water.ts';
 import { TECH_WORLDS, simulateTechnique, type StrategyName } from '../eval/technique-sim.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
+import { GRINDER_C3S_PRO } from '../src/data/grinder.ts';
 import type { Acidity, Advice, EngineEvent, Finish, GoalHit, Liking, Missed, PairArm, PlanRequest, VsLast, WaterInfo, WaterMix, WheelCategory } from '../src/types.ts';
 import type { EpochMs, Grams, Seconds } from '../src/units.ts';
 
@@ -94,9 +95,9 @@ test('proef om en om: A, B, A, B met dezelfde dosis; de uitslag komt uit "vergel
   const id = facts.cups.get(facts.cupOrder.at(-1)!)!.trialId!;
   const v = seriesVerdict(facts, seriesById(facts, id, 'z')!);
   assert.equal(v.preferred, 'variant');
-  assert.equal(v.votes, 3);
+  assert.equal(v.votes, 2, 'per kant gemiddeld: B twee keer beter (1) en A slechter (1)');
   assert.equal(v.nVotes, 3);
-  assert.equal(v.text, '1 deel kraan, 1 deel demiwater wint. Kop 2 en 4 (1 deel kraan, 1 deel demiwater) waren per saldo 3 keer beter dan de kop ervoor (3 vergelijkingen) en kregen gemiddeld 0,63 ster meer.');
+  assert.equal(v.text, '1 deel kraan, 1 deel demiwater wint. Kop 2 en 4 (1 deel kraan, 1 deel demiwater) waren allebei beter dan de kop ervoor; kop 3 (puur kraanwater) was slechter. Kop 2 en 4 kregen gemiddeld 0,63 ster meer.');
   // Klaar: geen lopende proef meer, ook zonder vastgelegde keuze telt de uitslag (uit de koppen).
   assert.equal(activeSeries(facts, 'z'), null);
   assert.equal(seriesOutcomes(facts).find(o => o.id === id)?.preferred, 'variant');
@@ -257,4 +258,152 @@ test('meetopstelling: een proef om en om is bijna zo goed als een blind paar en 
   assert.ok(alt > kasuya + 0.12, `om en om ${alt} tegen altijd Kasuya ${kasuya}`);
   assert.ok(alt55 > kasuya + 0.08, `om en om, 55 % geproefd ${alt55} tegen ${kasuya}`);
   assert.ok(alt > pair - 0.08, `om en om ${alt} tegen paar ${pair}`);
+});
+
+// ── Review 26 dec 2026 ──
+
+/** Een volle waterproef met deze oordelen bij kop 2, 3 en 4 (en eventueel sterren per kop). */
+function waterSeries(vs: readonly (VsLast | null)[], stars: readonly (Liking | null)[] = [null, null, null, null]) {
+  let ev: EngineEvent[] = [bean()];
+  ev = brew(ev, ask(ev, { water: TAP_101 }), DUNE);
+  ev = brew(ev, ask(ev, { water: TAP_101 }), DUNE);
+  for (let i = 0; i < 4; i++) ev = brew(ev, ask(ev, { water: TAP_101 }), { ...DUNE, liking: stars[i]!, vsLast: i === 0 ? null : vs[i - 1]! });
+  const facts = learnFacts(ev);
+  return seriesVerdict(facts, seriesById(facts, facts.cups.get(facts.cupOrder.at(-1)!)!.trialId!, 'z')!);
+}
+
+test('uitslag per kant: wie een nieuwe kop al snel "beter" noemt, laat kop B niet winnen', () => {
+  // Drie keer "beter" bij gelijke sterren: B was beter dan A, maar A ook dan B. Dat is geen verschil (eerst won B).
+  const s4 = [4, 4, 4, 4] as Liking[];
+  const v = waterSeries(['better', 'better', 'better'], s4);
+  assert.equal(v.preferred, 'none');
+  assert.equal(v.text, 'Geen duidelijk verschil. Kop 2 en 4 (1 deel kraan, 1 deel demiwater) waren allebei beter dan de kop ervoor; kop 3 (puur kraanwater) was ook beter. Kop 2 en 4 kregen gemiddeld evenveel sterren.');
+  assert.equal(waterSeries(['worse', 'worse', 'worse'], s4).preferred, 'none');
+  // Een echt verschil wordt nog steeds gezien, in beide richtingen.
+  assert.equal(waterSeries(['better', 'worse', 'better'], s4).preferred, 'variant');
+  assert.equal(waterSeries(['worse', 'better', 'worse'], s4).preferred, 'control');
+  // Zonder echt verschil, met de verdeling uit Jelles eigen koppen (13 keer beter, 6 gelijk, 2 slechter): geen kant heeft voorsprong.
+  // De oude regel (alle stemmen optellen) gaf hier 54 % voor B en 18 % voor A.
+  const p: Record<VsLast, number> = { better: 13 / 21, same: 6 / 21, worse: 2 / 21 };
+  const all = Object.keys(p) as VsLast[];
+  let b = 0, a = 0;
+  for (const x of all) for (const y of all) for (const z of all) {
+    const w = p[x] * p[y] * p[z], r = waterSeries([x, y, z], s4).preferred;
+    if (r === 'variant') b += w; else if (r === 'control') a += w;
+  }
+  assert.ok(Math.abs(b - a) < 0.05, `B ${b.toFixed(2)} tegen A ${a.toFixed(2)}`);
+});
+
+test('uitslag: vergelijkingen van maar één kant tellen half, en de tekst zegt welke koppen vergeleken zijn', () => {
+  const only2 = waterSeries(['better', null, null]);
+  assert.equal(only2.votes, 0.5);
+  assert.equal(only2.preferred, 'none', 'één keer "beter" is geen winnaar');
+  assert.equal(only2.text, 'Geen duidelijk verschil. Kop 2 (1 deel kraan, 1 deel demiwater) was beter dan de kop ervoor.');
+  // Met sterren die hetzelfde zeggen wel.
+  assert.equal(waterSeries(['better', null, null], [3.5, 4, 3.5, 4] as Liking[]).preferred, 'variant');
+  const mixedText = waterSeries(['better', 'same', 'same']).text;
+  assert.match(mixedText, /waren één keer beter en één keer even goed dan de kop ervoor; kop 3 \(puur kraanwater\) was even goed\.$/);
+});
+
+/** Een wereld zonder verrassingen: elke kop loopt precies zo lang als de engine verwacht. */
+function brewAsPredicted(events: EngineEvent[], a: Advice, taste: Taste | null, o: { plain?: boolean } = {}): EngineEvent[] {
+  const end = Math.round(a.recipe.expectedEndSec!.mid);
+  return brew(events, a, taste, o).map((e, i) => (i >= events.length && e.kind === 'brew.timer' && e.data.type !== 'start' ? { ...e, data: { ...e.data, tSec: end as Seconds } } : e));
+}
+
+test('een gewonnen maalproef telt één keer: de klik blijft één stap naast het advies en schuift niet door', () => {
+  for (const technique of ['kasuya_46', 'hoffmann_ultimate'] as const) for (const [finish, d] of [['bitter', 1], ['hollow', -1]] as const) {
+    const own = { technique };
+    const miss: Taste = { ...DUNE, finish: [finish] };
+    let ev: EngineEvent[] = [bean()];
+    // Eerst een paar koppen, zodat de klik tot rust is.
+    for (let i = 0; i < 8; i++) ev = brewAsPredicted(ev, ask(ev, { ...own, noTrial: true }), miss, { plain: true });
+    const start = ask(ev, own);
+    const click0 = start.recipe.grindClick!;
+    const lo = GRINDER_C3S_PRO.adviceWindow.lo;
+    if (d < 0 && click0 + d < lo) continue;
+    assert.equal(start.trial?.kind, 'grind', `${technique} ${finish}`);
+    for (let i = 0; i < 4; i++) {
+      const x = ask(ev, own);
+      const isB = x.trial!.series!.arm === 'variant';
+      ev = brewAsPredicted(ev, x, { ...(isB ? { acidity: 'lively' as Acidity } : miss), liking: (isB ? 4.5 : 3.5) as Liking, vsLast: i === 0 ? null : isB ? 'better' : 'worse' });
+    }
+    const clicks: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      const x = ask(ev, { ...own, noTrial: true });
+      clicks.push(x.recipe.grindClick!);
+      assert.ok(x.reasons.some(r => r.code === 'grind_time.trial_won'), 'de uitleg noemt de proef');
+      ev = brewAsPredicted(ev, x, { acidity: 'lively', goalHit: 'yes' }, { plain: true });
+    }
+    assert.deepEqual(clicks, clicks.map(() => click0 + d), `${technique} ${finish}: start ${click0}`);
+    const why = ask(ev, { ...own, noTrial: true }).reasons.find(r => r.code === 'grind_time.trial_won')!.text;
+    assert.equal(why, `Klik ${click0 + d}: in je proef om en om met deze zak smaakte één klik ${d > 0 ? 'grover' : 'fijner'} beter dan wat de molen adviseert (klik ${click0}). Die voorkeur blijft staan.`);
+  }
+});
+
+test('een maalproef en zijn winnaar blijven binnen het bereik waarin de molen adviseert', () => {
+  const { lo, hi } = GRINDER_C3S_PRO.adviceWindow;
+  const own = { technique: 'hoffmann_ultimate' as const };
+  const hollow: Taste = { ...DUNE, finish: ['hollow'] };
+  // Koppen die steeds veel te snel doorlopen: de molen gaat fijner tot de ondergrens.
+  let ev: EngineEvent[] = [bean()];
+  for (let i = 0; i < 12; i++) ev = brew(ev, ask(ev, { ...own, noTrial: true }), hollow, { plain: true });
+  const a = ask(ev, own);
+  assert.equal(a.recipe.grindClick, lo);
+  assert.equal(a.trial, null, 'fijner dan de ondergrens stelt de app niet voor');
+  // Grover mag daar wel.
+  let ev2 = ev;
+  for (let i = 0; i < 4; i++) ev2 = brew(ev2, ask(ev2, { ...own, noTrial: true }), { ...DUNE, finish: ['bitter'] }, { plain: true });
+  assert.equal(ask(ev2, own).trial?.kind, 'grind');
+  assert.ok(ask(ev2, own).trial!.variant.grindClick! <= hi);
+});
+
+test('kop 4 van een maalproef pas geproefd na de volgende kop: de voorkeur telt nog steeds één keer', () => {
+  const own = { technique: 'kasuya_46' as const };
+  const bitter: Taste = { ...DUNE, finish: ['bitter'] };
+  // `known`: zeggen kop 1 tot 3 al dat de variant wint? Dan had de kop erna de voorkeur al, anders nog niet.
+  for (const known of [true, false]) {
+    let ev: EngineEvent[] = [bean()];
+    for (let i = 0; i < 8; i++) ev = brewAsPredicted(ev, ask(ev, { ...own, noTrial: true }), bitter, { plain: true });
+    const click0 = ask(ev, own).recipe.grindClick!;
+    for (let i = 0; i < 4; i++) {
+      const isB = i % 2 === 1;
+      const stars = (isB ? (known ? 4.5 : 4) : 4) as Liking;
+      ev = brewAsPredicted(ev, ask(ev, own), i === 3 ? null : { ...(isB ? { acidity: 'lively' as Acidity } : bitter), liking: stars, vsLast: known && i > 0 ? (isB ? 'better' : 'worse') : null });
+    }
+    const facts4 = learnFacts(ev);
+    const cup4 = facts4.cupOrder.at(-1)!;
+    const next = ask(ev, { ...own, noTrial: true });
+    assert.equal(next.recipe.grindClick, known ? click0 + 1 : click0, `kop 5, uitslag ${known ? 'al' : 'nog niet'} bekend`);
+    ev = brewAsPredicted(ev, next, null, { plain: true });
+    // Nu pas kop 4 proeven: grover wint.
+    ev = [...ev, { id: `laat${known}`, at: tick(), device: 't', v: 1, kind: 'tasting', data: { ...(ev.findLast(e => e.kind === 'tasting')!.data as object), brewId: cup4, liking: 4.5, vsLast: 'better', finish: [] } } as unknown as EngineEvent];
+    for (let i = 0; i < 4; i++) {
+      const x = ask(ev, { ...own, noTrial: true });
+      assert.equal(x.recipe.grindClick, click0 + 1, `kop ${6 + i}, uitslag ${known ? 'al' : 'nog niet'} bekend bij kop 5`);
+      ev = brewAsPredicted(ev, x, null, { plain: true });
+    }
+  }
+});
+
+test('na een maalproef zonder winst staat de molen weer op de gewone klik, niet op die van kop 4', () => {
+  const own = { technique: 'kasuya_46' as const };
+  const bitter: Taste = { ...DUNE, finish: ['bitter'] };
+  const cases = [
+    { name: 'gewone klik wint', b: { liking: 3.5 as Liking, vsLast: 'worse' as VsLast }, a: 'better' as VsLast },
+    { name: 'geen verschil', b: { liking: 4 as Liking, vsLast: 'same' as VsLast }, a: 'same' as VsLast },
+    { name: 'niet geproefd', b: null, a: null }
+  ];
+  for (const k of cases) {
+    let ev: EngineEvent[] = [bean()];
+    for (let i = 0; i < 8; i++) ev = brewAsPredicted(ev, ask(ev, { ...own, noTrial: true }), bitter, { plain: true });
+    const click0 = ask(ev, own).recipe.grindClick!;
+    for (let i = 0; i < 4; i++) ev = brewAsPredicted(ev, ask(ev, own), k.b === null ? null : i % 2 ? { ...bitter, ...k.b } : { ...bitter, liking: 4, vsLast: i ? k.a : null });
+    for (let i = 0; i < 4; i++) {
+      const x = ask(ev, { ...own, noTrial: true });
+      assert.equal(x.recipe.grindClick, click0, `${k.name}, kop ${5 + i}`);
+      assert.ok(!x.reasons.some(r => r.code === 'grind_time.trial_won'));
+      ev = brewAsPredicted(ev, x, null, { plain: true });
+    }
+  }
 });

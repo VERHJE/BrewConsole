@@ -7,12 +7,13 @@
 
 import { DOSE_LIMITS } from './data/brewer.ts';
 import { TECHNIQUE_BY_ID } from './data/techniques.ts';
-import { grindPlan, type GrindPlan } from './grind.ts';
+import { GRINDER_C3S_PRO } from './data/grinder.ts';
+import { currentClickFor, grindPlan, type GrindPlan } from './grind.ts';
 import { buildRecipe, END_NOT_LEARNED_NOTE, referenceRatio } from './recipe.ts';
 import { factsOf, learnFacts } from './state.ts';
 import { strengthPlan, type StrengthPlan } from './strength.ts';
 import { chooseTechnique, type TechniqueChoice } from './technique.ts';
-import { activeSeries, armLabels, grindBiasFor, proposeSeries, SERIES_LENGTH, tasteLoopOn, WATER_HINT, waterHintNeeded, type ActiveSeries } from './series.ts';
+import { activeSeries, armLabels, grindPreferenceFor, proposeSeries, SERIES_LENGTH, tasteLoopOn, WATER_HINT, waterHintNeeded, type ActiveSeries } from './series.ts';
 import { TAP_ONLY, parseMixKey } from './data/water.ts';
 import type { Advice, Engine, EngineEvent, EngineState, Goal, Method, PlanRequest, Reason, Recipe, RoastLevel, TechniqueId, TrialProposal, TrialSeries } from './types.ts';
 import type { FactState } from './state.ts';
@@ -106,11 +107,25 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   const provisional = buildRecipe({ technique, method: request.method, doseG: dose, waterG: water, roast, ...(share === null ? {} : { kasuyaFirstPourShare: share }) });
   const lastPourAt = provisional.recipe.pours[provisional.recipe.pours.length - 1]!.atSec;
   const srcBand = provisional.recipe.expectedEndSec;
+  // De molen gaat uit van de klik zonder wat er door een maalproef bij kwam; een gewonnen voorkeur komt er daarna één keer bij (review 26 dec 2026).
+  const pref = grindPreferenceFor(facts, request.beanId, technique, request.method);
+  const prefBase = pref === null ? null
+    : (request.method === 'chemex' ? currentClickFor(facts, technique, request.beanId, null, request.method, dose).click : pref.lastClick) - pref.included;
   const gp = srcBand
-    ? grindPlan(facts, { method: request.method, technique, beanId: request.beanId, waterG: water, doseG: dose, lastPourAtSec: lastPourAt, targetEnd: srcBand })
+    ? grindPlan(facts, { method: request.method, technique, beanId: request.beanId, waterG: water, doseG: dose, lastPourAtSec: lastPourAt, targetEnd: srcBand, ...(prefBase === null ? {} : { currentClick: prefBase }) })
     : null;
   const click = gp ? (gp.advice ? gp.advice.click : gp.currentClick) : null;
-  if (gp) { reasons.push(...grindReasons(gp)); warnings.push(...gp.warnings); }
+  const clickRange = request.method === 'chemex' ? GRINDER_C3S_PRO.chemex.adviceWindow : GRINDER_C3S_PRO.adviceWindow;
+  const wonClick = pref === null || click === null ? null : Math.min(clickRange.hi, Math.max(clickRange.lo, click + pref.clicks));
+  const hasWon = wonClick !== null && wonClick !== click;
+  if (gp) {
+    if (!hasWon) reasons.push(...grindReasons(gp));
+    else {
+      const d = wonClick! - click!;
+      reasons.push(reason('grind_time', 'grind_time.trial_won', `Klik ${wonClick}: in je proef om en om met deze zak smaakte ${Math.abs(d) === 1 ? 'één klik' : `${Math.abs(d)} klikken`} ${d > 0 ? 'grover' : 'fijner'} beter dan wat de molen adviseert (klik ${click}). Die voorkeur blijft staan.`));
+    }
+    warnings.push(...gp.warnings);
+  }
 
   // 4. Recept met alles erin
   const built = buildRecipe({
@@ -123,16 +138,14 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   // Geleerd uit eigen koppen: dan klopt "nog niet uit eigen zetsels geleerd" niet (review 28 nov 2026, R4).
   warnings.push(...(endBand ? built.warnings.filter(w => w !== END_NOT_LEARNED_NOTE) : built.warnings));
   if (endBand) recipe = { ...recipe, expectedEndSec: endBand };
-  if (built.tempSource) reasons.push(reason('recipe', 'recipe.temperature', `Temperatuur ${recipe.tempC} °C: ${built.tempSource}.`));
+  if (built.tempSource) reasons.push(reason('recipe', 'recipe.temperature', `Temperatuur ${recipe.tempC} °C: ${built.tempSource.replace(/\.$/, '')}.`));
 
   // 5. Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen (review 6 dec 2026, stap 2).
   let finalClick = click;
   let finalEnd = endBand;
-  const bias = grindBiasFor(facts, request.beanId, technique);
-  if (bias !== 0 && click !== null) {
-    const at = recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, click: click + bias });
-    recipe = at.recipe; finalClick = click + bias; finalEnd = at.learnedEnd;
-    reasons.push(reason('grind_time', 'grind_time.trial_won', `Je proef om en om met deze zak: klik ${click + bias} (${bias > 0 ? 'grover' : 'fijner'}) smaakte beter dan klik ${click}. Die klik blijft staan.`));
+  if (hasWon) {
+    const at = recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, click: wonClick });
+    recipe = at.recipe; finalClick = wonClick; finalEnd = at.learnedEnd;
   }
 
   // 6. Proef om en om (review 6 dec 2026, stap 1 en 2): een lopende proef bepaalt deze kop; anders misschien een voorstel.
@@ -163,7 +176,7 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     reasons.push(reason('technique', 'trial.series_next', `Proef om en om, kop ${info.step} van ${info.of}: ${info.armLabel}. Dosis, water door het bed en maling blijven gelijk aan kop 1, zodat alleen ${series.lever === 'technique' ? 'de techniek' : series.lever === 'water' ? 'het water' : 'de klik'} verschilt.`), ...kept);
   } else if (!request.noTrial) {
     const p = proposeSeries(facts, {
-      beanId: request.beanId, goal: request.goal, ...(request.water ? { water: request.water } : {}), technique, click: finalClick,
+      beanId: request.beanId, goal: request.goal, ...(request.water ? { water: request.water } : {}), technique, click: finalClick, clickRange,
       techniqueCandidate: choice.trial ? { variant: choice.trial.variant, basis: choice.trial.basis === 'similar' ? 'similar' : 'rule' } : null
     });
     // Geen voorstel, maar de smaaklus staat aan en water kan niet zonder alkaliniteit: zeg hoe het wel kan (6 dec 2026).

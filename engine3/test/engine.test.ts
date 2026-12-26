@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import { createEngine, ENGINE3_VERSION } from '../src/engine.ts';
 import { DOSE_LIMITS } from '../src/data/brewer.ts';
+import { TECHNIQUES } from '../src/data/techniques.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
 import { migrateBackupV3 } from '../src/migrate/v3.ts';
 import { BACKUP_V3 } from './fixtures.ts';
@@ -191,4 +192,15 @@ test('review 6 dec, stap 4 (R14): geen advies dat de app niet kan uitvoeren; bij
   assert.ok(!codes.includes('strength.calibration_pair'));
   assert.equal(a.reasons.find(r => r.code === 'strength.uncertain')!.text, 'Je voorkeur voor de sterkte is nog niet zeker. Die wordt scherper met elke kop waarbij je invult of hij te slap of te sterk was.');
   assert.ok(a.reasons.every(r => !/blind paar/.test(r.text)), 'geen blind paar meer in het advies');
+});
+
+test('de uitleg bij het recept bevat geen werknotities (review 26 dec 2026)', () => {
+  const E3 = createEngine();
+  for (const t of TECHNIQUES) for (const roastLevel of ['light', 'medium', 'medium_dark', 'dark'] as const) for (const base of ['natural', 'washed'] as const) {
+    const ev: EngineEvent[] = [{ id: 'b', at: 1 as EpochMs, device: 't', v: 1, kind: 'bean.upsert', data: { beanId: 'z', sources: {}, legacy: null, fields: { name: 'z', roastLevel, process: { base, fermentation: [], experimental: false, decaf: null, ambiguousTerm: null }, notes: { raw: ['aardbei'], tags: ['Aardbei'], unmapped: [] } } as never } }];
+    for (const technique of [t.id, null]) {
+      const a = E3.plan(E3.learn(ev), { at: 2 as EpochMs, beanId: 'z', method: t.methods?.includes('chemex') ? 'chemex' : 'v60', cupG: 300 as Grams, goal: 'bright', technique });
+      for (const r of a.reasons) assert.doesNotMatch(r.text, /klasse [A-C]\b|tweedehands|secundair|\.\.|Osmotic|betrouwbaar schema/, `${t.id}: ${r.text}`);
+    }
+  }
 });
