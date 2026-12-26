@@ -1,6 +1,6 @@
 # Nieuw ontwerp · Chemex (vastgelegd 26 december 2026)
 
-Jelle heeft de Chemex goedgekeurd in **dezelfde stijl als de V60**: hele set, helder glas, onyx met zand. Kleuren, letters, menu, grafiek, klok, gedrag en bouwplan staan in [v60.md](v60.md) en gelden ook hier. Dit document noemt alleen wat bij de Chemex hoort. **Aan de app is nog niets veranderd.**
+Jelle heeft de Chemex goedgekeurd in **dezelfde stijl als de V60**: hele set, helder glas, onyx met zand. Kleuren, letters, menu, grafiek, klok, gedrag en bouwplan staan in [v60.md](v60.md) en gelden ook hier. Dit document noemt alleen wat bij de Chemex hoort. **Stand: stap 1 is gebouwd** (Vandaag en de timer), zie [v60.md](v60.md#gebouwd-stap-1).
 
 ![De zes schermen voor Chemex zetten](chemex-zetten.jpg)
 
@@ -29,9 +29,8 @@ De zak, sterren en klik op de platen zijn verzonnen; daarom staat bij V60 en Che
 
 ## Niet vastgelegd
 
-- **Andere Chemex-recepten.** De schets kent alleen Howell voor één kop. Dat recept geeft zelf 20 seconden per giet op. Heeft een ander recept geen gietduur in de bron, dan toont de app alleen de stappen.
 - **Grotere kannen.** De koffie staat aan het eind altijd even hoog, ook bij een recept voor meer koppen. Of dat moet verschillen, is nog niet besproken.
-- **Echte iPhone.** De schets is alleen getest in Chromium.
+- **Echte iPhone.** De schets en stap 1 zijn alleen getest in Chromium.
 
 ## Gemeten in de schets
 
@@ -42,6 +41,6 @@ De zak, sterren en klik op de platen zijn verzonnen; daarom staat bij V60 en Che
 
 ## Bestanden
 
-- `lagen/chemex-*.webp`: eigen 3D-renders, geen foto's van anderen. `e` nat filter en lege buik, `f` vol, `m` buik voor 42 % gevuld (voor het oppervlak), `d` droog filter, `v` veters. De ketel is `lagen/v60-k.webp`.
-- `lagen/chemex-maten.json`: waar het water, de koffie, de tuit en de bovenkant van het filter (`top`) zitten, als breuk van het beeld.
-- `bron/`: gedeeld met de V60. Renders maken gaat bijvoorbeeld met `python zet3d.py set+chemex f 40 56 lagen`.
+- `app3/beeld/chemex-*.webp`: eigen 3D-renders, geen foto's van anderen. `e` nat filter en lege buik, `f` vol, `m` buik voor 42 % gevuld (voor het oppervlak), `d` droog filter, `v` veters. De ketel is `app3/beeld/v60-k.webp`.
+- `app3/beeld/chemex-maten.json`: waar het water, de koffie, de tuit en de bovenkant van het filter (`top`) zitten, als breuk van het beeld.
+- `bron/`: gedeeld met de V60. Renders maken gaat bijvoorbeeld met `python zet3d.py set+chemex f 40 56 renders`.

@@ -1,17 +1,16 @@
 import type { JSX } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Goal, TechniqueId, TrialSeries } from '../../../../engine3/src/index.ts';
 import { TECHNIQUES, fitsMethod, mixLabel } from '../../../../engine3/src/index.ts';
 import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
-import { beanRows } from '../../core/beans.ts';
 import { asksRoastDate } from '../../core/branddatum.ts';
 import {
-  CHEMEX_PORTIONS, DEFAULT_FORM, FORM_KEY, nl2, PAPER_IDS, PAPER_LABEL, paperLabel, lastFilter, clampCup, cupRange, openBrew, parseCup, FEEDBACK_LABEL, GOAL_LABEL, METHOD_LABEL,
-  bandText, portionOf, techniqueFits, techniqueOptions, brewPlanEvent, seriesPlanEvent, clock, grinderTurnLine, nl1, planBrew, pourLines, splitWarnings, techniqueName, type BrewForm, type PaperId
+  CHEMEX_PORTIONS, nl2, PAPER_IDS, PAPER_LABEL, paperLabel, clampCup, FEEDBACK_LABEL, GOAL_LABEL, METHOD_LABEL,
+  clock, grinderTurnLine, nl1, planBrew, pourLines, splitWarnings, techniqueName, type BrewForm, type PaperId
 } from '../../core/brew.ts';
-import { settingsOf } from '../../core/settings.ts';
-import { BagArt, useApp, useSnapshot } from '../store-context.tsx';
+import { BagArt, useSnapshot } from '../store-context.tsx';
+import { hasSavedForm, useZetplan } from '../zetplan.ts';
 import { PourTimeline } from '../pour-timeline.tsx';
 import { finishLines, finishSourceNote, pourNotes, prepLines } from '../../core/gieten.ts';
 import { Timer } from './Timer.tsx';
@@ -19,74 +18,12 @@ import { Proeven } from './Proeven.tsx';
 import { Welkom } from '../Welkom.tsx';
 import { markeerWelkomGezien, toonWelkom, welkomGezien } from '../../core/welkom.ts';
 
-function loadForm(): BrewForm {
-  try {
-    const f = { ...DEFAULT_FORM, ...(JSON.parse(localStorage.getItem(FORM_KEY) ?? '{}') as Partial<BrewForm>), feedback: [] };
-    // Een opgeslagen kop van vóór de kopgrenzen (of een kapotte waarde) valt binnen het bereik van de brewer.
-    return { ...f, cupG: clampCup(f.method, f.cupG) };
-  } catch { return DEFAULT_FORM; }
-}
-const hasSavedForm = (): boolean => { try { return localStorage.getItem(FORM_KEY) !== null; } catch { return false; } };
-function saveForm(f: BrewForm): void {
-  try { localStorage.setItem(FORM_KEY, JSON.stringify({ beanId: f.beanId, method: f.method, cupG: f.cupG, goal: f.goal, technique: f.technique, noBean: f.noBean === true, filter: f.filter ?? null })); } catch { /* geen opslag: prima */ }
-}
-
 function Plan(): JSX.Element {
-  const { engine, store, env } = useApp();
-  const { state, revision } = useSnapshot();
-  const rows = beanRows(state);
-  const [form, setForm] = useState<BrewForm>(loadForm);
-  const [err, setErr] = useState('');
-  // De kop zoals getypt: zo blijft "250," of "abc" in het veld staan in plaats van NaN (audit 10 nov, P2-02).
-  const [cupRaw, setCupRaw] = useState<string | null>(null);
+  const { state, rows, beanId, bean, eff, set, outcome, err, cup, options, portion, prevFilter, openCup, start, startSeries, skipTrial } = useZetplan();
+  const { raw: cupRaw, range, invalid: cupInvalid, out: cupOut } = cup;
   // Op een telefoon start het formulier ingeklapt zodra je het eerder gebruikte; op een laptop staat het altijd open.
   const [open, setOpen] = useState(() => !hasSavedForm());
-  // Een zak die niet meer bestaat (archief, andere toestel) valt terug op 'geen zak'.
-  // Zonder eigen keuze (nog niets bewust op 'geen zak' gezet) staat de nieuwste zak vooraf geselecteerd.
-  const beanId = form.beanId && rows.some(r => r.id === form.beanId) ? form.beanId : form.noBean || rows.length === 0 ? null : rows[0]!.id;
-  const eff = useMemo(() => ({ ...form, beanId }), [form, beanId]);
-  useEffect(() => saveForm(eff), [eff]);
-  // "Deze keer zonder proef" (review 6 dec 2026): het gewone recept; zet je dat, dan stopt een lopende proef om en om.
-  const [noTrial, setNoTrial] = useState(false);
-  const outcome = useMemo(() => planBrew(engine, state, env, eff, { noTrial }), [engine, revision, eff, noTrial]);
-  const dilution = settingsOf(state).water.dilution;
-  const set = (p: Partial<BrewForm>): void => {
-    let next = { ...eff, ...p, ...('beanId' in p ? { noBean: p.beanId === null } : {}) };
-    // Wissel naar de Chemex: begin bij één kop (340 g, de maat van het recept), anders geeft 250 g een te dunne laag.
-    if (next.method === 'chemex' && eff.method !== 'chemex' && portionOf(next.cupG) === null && !('cupG' in p)) next = { ...next, cupG: CHEMEX_PORTIONS[0]!.cupG };
-    // Andere brewer: een kop buiten het bereik van die brewer schuift naar de grens.
-    if (next.method !== eff.method && !('cupG' in p)) next = { ...next, cupG: clampCup(next.method, next.cupG) };
-    if ('cupG' in p || next.method !== eff.method) setCupRaw(null);
-    // Een techniek die niet bij de gekozen brewer past, valt terug op "Laat Brew Console kiezen".
-    setForm(techniqueFits(next.method, next.technique) ? next : { ...next, technique: null });
-  };
-  const options = techniqueOptions(eff.method);
-  const range = cupRange(eff.method);
-  const cupInvalid = cupRaw !== null && parseCup(cupRaw) === null;
-  const cupOut = !cupInvalid && (eff.cupG < range.min || eff.cupG > range.max);
-  const openCup = openBrew(state, env.now());
-  const portion = eff.method === 'chemex' ? portionOf(eff.cupG) : null;
-  const prevFilter = useMemo(() => lastFilter(state), [revision]);
 
-  // Startknop: loopt er een proef om en om, dan is dit recept de volgende kant ervan; anders een gewone kop.
-  const start = async (): Promise<void> => {
-    if (!outcome.ok) return;
-    const running = outcome.advice.trial?.series?.status === 'running';
-    const ev = running ? seriesPlanEvent(env, outcome.advice, eff, dilution) : brewPlanEvent(env, outcome.advice, eff, undefined, dilution);
-    try { await store.append([ev]); location.hash = href('timer', ev.data.brewId); }
-    catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
-  };
-
-  /** Een voorgestelde proef om en om beginnen: kop 1 is de controle (het gewone recept), met de proef erbij. */
-  const startSeries = async (): Promise<void> => {
-    if (!outcome.ok) return;
-    try {
-      const ev = seriesPlanEvent(env, outcome.advice, eff, dilution);
-      await store.append([ev]); location.hash = href('timer', ev.data.brewId);
-    } catch (e) { setErr(`Opslaan is mislukt: ${(e as Error).message}`); }
-  };
-
-  const bean = rows.find(r => r.id === beanId);
   const beanName = beanId ? bean?.name ?? 'Zak' : 'Geen zak';
   // W5 (review 17 nov 2026): het filter (als gekozen) staat ook in de samenvatting.
   const summary = [beanName, eff.method === 'chemex' ? 'Chemex' : null, `${eff.cupG} g`, eff.goal ? GOAL_LABEL[eff.goal] : 'geen voorkeur', eff.method === 'v60' && eff.filter ? paperLabel(eff.filter) : null, eff.technique ? techniqueName(eff.technique) : null].filter(Boolean).join(' · ');
@@ -128,8 +65,7 @@ function Plan(): JSX.Element {
             <button class="btn" type="button" aria-label="Kleiner" disabled={eff.cupG <= range.min} onClick={() => set({ cupG: clampCup(eff.method, eff.cupG - 10) })}>−</button>
             <input name="cup" inputMode="decimal" aria-labelledby="cup-l" aria-invalid={cupInvalid || cupOut ? 'true' : undefined} aria-describedby={cupInvalid || cupOut ? 'cup-err' : undefined}
               value={cupRaw ?? String(eff.cupG)}
-              onInput={e => { const raw = (e.currentTarget as HTMLInputElement).value; const n = parseCup(raw); setCupRaw(raw); if (n !== null) setForm(f => ({ ...f, beanId: eff.beanId, cupG: n })); }}
-              onBlur={() => { if (cupRaw !== null && parseCup(cupRaw) !== null) setCupRaw(null); }} />
+              onInput={e => cup.type((e.currentTarget as HTMLInputElement).value)} onBlur={cup.blur} />
             <button class="btn" type="button" aria-label="Groter" disabled={eff.cupG >= range.max} onClick={() => set({ cupG: clampCup(eff.method, eff.cupG + 10) })}>+</button>
           </div>
           {cupInvalid && <div class="err" id="cup-err" role="alert">Vul een getal in, bijvoorbeeld 250.</div>}
@@ -179,7 +115,7 @@ function Plan(): JSX.Element {
 
       </div>
       <div class="zadvice-col">
-      {!outcome.ok ? <p class="banner warn" role="alert">{outcome.message}</p> : <Advice outcome={outcome} turn={grinderTurnLine(state, outcome.advice.recipe.grindClick)} beanId={beanId} beanName={beanId ? beanName : null} onStart={start} onSeries={startSeries} onSkip={() => setNoTrial(true)} />}
+      {!outcome.ok ? <p class="banner warn" role="alert">{outcome.message}</p> : <Advice outcome={outcome} turn={grinderTurnLine(state, outcome.advice.recipe.grindClick)} beanId={beanId} beanName={beanId ? beanName : null} onStart={() => void start()} onSeries={() => void startSeries()} onSkip={skipTrial} />}
       {err && <p class="banner warn" role="alert">{err}</p>}
       </div>
       </div>
@@ -188,7 +124,7 @@ function Plan(): JSX.Element {
 }
 
 /** Keuzehulp voor de Chemex: per recept de portie, verhouding en wat de bron over smaak zegt; met één tik kiezen. */
-function ChemexGuide({ current, onPick }: { current: TechniqueId | null; onPick: (t: TechniqueId | null) => void }): JSX.Element {
+export function ChemexGuide({ current, onPick }: { current: TechniqueId | null; onPick: (t: TechniqueId | null) => void }): JSX.Element {
   const ref = useRef<HTMLDialogElement>(null);
   // Van kleine naar grote portie (water van de bron).
   const list = TECHNIQUES.filter(t => fitsMethod(t, 'chemex') && t.taste).sort((a, b) => a.reference.waterG - b.reference.waterG);
@@ -284,7 +220,7 @@ function Advice({ outcome, turn, beanId, beanName, onStart, onSeries, onSkip }: 
  * Proef om en om (review 6 dec 2026, stap 1 en 2), direct onder het recept. Een voorstel begin je met een eigen knop (kop 1 is het
  * gewone recept); een lopende proef zegt welke kant deze kop is. "Deze keer zonder proef" geeft het gewone recept.
  */
-function TrialCard({ series: s, onSeries, onSkip }: { series: TrialSeries; onSeries: () => void; onSkip: () => void }): JSX.Element {
+export function TrialCard({ series: s, onSeries, onSkip }: { series: TrialSeries; onSeries: () => void; onSkip: () => void }): JSX.Element {
   const pattern = `Kop 1 en 3: ${s.controlLabel}. Kop 2 en 4: ${s.variantLabel}.`;
   if (s.status === 'running') {
     return (

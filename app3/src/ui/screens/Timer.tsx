@@ -1,6 +1,6 @@
 import { PourTimeline } from '../pour-timeline.tsx';
 import type { JSX } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { factsOf, mixLabel, seriesStepOf } from '../../../../engine3/src/index.ts';
 import { href } from '../../core/router.ts';
 import { clock, grinderTurnLine, nl1, pourLines, techniqueName } from '../../core/brew.ts';
@@ -8,9 +8,9 @@ import {
   abandonTimer, askLateTap, drainedTap, drainedUndo, finishTimer, finishTooLate, pauseTimer, resumeTimer, startTimer, pourStates, stepGuide,
   timerEventsFor, timerView, type StepKind
 } from '../../core/timer.ts';
-import { cueFor, endPhaseOf, readCuePrefs, type CueState } from '../../core/cues.ts';
 import { EndEstimate, LateTapCard } from '../eindtijd.tsx';
-import { playCue, unlockAudio } from '../cues.ts';
+import { unlockAudio } from '../cues.ts';
+import { useCues, useTicker, useWakeLock } from '../timer-hooks.ts';
 import { useApp, useSnapshot } from '../store-context.tsx';
 import { useMedia } from '../use-media.ts';
 import { endCheckText, endTimingText, endVsBand } from '../../core/voorspelling.ts';
@@ -49,32 +49,6 @@ function ReadyDial({ waterG, endText }: { waterG: number; endText: string | null
 /** Breed of liggend: dan staan schema en uitleg naast de timer en is het schema altijd open. */
 const WIDE = '(min-width: 900px) and (min-height: 600px), (orientation: landscape) and (max-height: 560px)';
 
-function useTicker(active: boolean): void {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => setTick(t => t + 1), 200);
-    return () => clearInterval(id);
-  }, [active]);
-}
-
-/** Houdt het scherm aan zolang het zetsel loopt (waar de browser dat toestaat). */
-function useWakeLock(active: boolean): void {
-  useEffect(() => {
-    if (!active) return;
-    let lock: { release(): Promise<void> } | null = null;
-    let gone = false;
-    const take = async (): Promise<void> => {
-      try { lock = (await (navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen')) ?? null; } catch { lock = null; }
-      if (gone) void lock?.release();
-    };
-    void take();
-    const onVis = (): void => { if (document.visibilityState === 'visible') void take(); };
-    document.addEventListener('visibilitychange', onVis);
-    return () => { gone = true; document.removeEventListener('visibilitychange', onVis); void lock?.release(); };
-  }, [active]);
-}
-
 export function Timer({ brewId }: { brewId: string }): JSX.Element {
   const { store, env } = useApp();
   const { state, events } = useSnapshot();
@@ -90,25 +64,7 @@ export function Timer({ brewId }: { brewId: string }): JSX.Element {
   const [lateForm, setLateForm] = useState(false);
   const wide = useMedia(WIDE);
 
-  // Signalen (geluid en trillen) bij een giet, een wacht-op-doorlopen, de laatste drie seconden voor een giet en het einde.
-  const prevCue = useRef<CueState | null>(null);
-  const cueGuide = recipe && view ? stepGuide(recipe, view, recipe.expectedEndSec?.mid ?? null) : null;
-  // Na de laatste giet: voor, in of na de verwachte eindtijd (review 6 dec 2026, stap 3: een seintje om te kijken of het bed droog is).
-  const endPhase = recipe && view && view.status === 'running' && cueGuide?.kind === 'drain' && view.current === recipe.pours.length - 1
-    ? endPhaseOf(view.elapsedSec, recipe.expectedEndSec) : null;
-  const cueNow: CueState | null = view && cueGuide ? { status: view.status, phaseKey: view.phases.join(','), kind: cueGuide.kind, remainingSec: cueGuide.remainingSec, endPhase } : null;
-  useEffect(() => {
-    if (!cueNow) return;
-    const cue = cueFor(prevCue.current, cueNow);
-    prevCue.current = cueNow;
-    if (cue) playCue(cue, readCuePrefs(localStorage));
-  });
-  // Een AudioContext start pas na een tik; na herladen midden in een zetsel is de eerste tik op het scherm genoeg.
-  useEffect(() => {
-    const once = (): void => unlockAudio();
-    document.addEventListener('pointerdown', once, { once: true });
-    return () => document.removeEventListener('pointerdown', once);
-  }, []);
+  const endPhase = useCues(recipe, view);
 
   if (!cup || !recipe || !view) return <section><h1>Zetsel niet gevonden</h1><a class="btn" href={href('zetten')}>Terug</a></section>;
   const lines = pourLines(recipe);

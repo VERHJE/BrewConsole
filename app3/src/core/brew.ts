@@ -70,6 +70,17 @@ export function techniqueFits(method: Method, id: TechniqueId | null): boolean {
   return o.own.some(t => t.id === id) || o.other.some(t => t.id === id);
 }
 
+/** Waar de molen nu staat: de klik van de vorige kop, met welke zak, techniek of brewer ook. Null als er nog geen kop met een klik is. */
+export function lastClick(state: EngineState, before?: string): number | null {
+  const facts = factsOf(state);
+  const i = before === undefined ? facts.cupOrder.length : facts.cupOrder.indexOf(before);
+  for (let k = i - 1; k >= 0; k--) {
+    const c = facts.cups.get(facts.cupOrder[k]!)!;
+    if (c.grindClick !== null && c.status !== 'planned') return c.grindClick;
+  }
+  return null;
+}
+
 /**
  * "Zet de molen op klik 14 (vorige kop: 8)": alleen als de klik anders is dan bij de vorige kop, met welke zak, techniek of brewer
  * ook, want zo staat de molen nu. Sinds elke techniek zijn eigen klik heeft (review 26 dec 2026, punt 6) kan dat veel schelen.
@@ -77,14 +88,8 @@ export function techniqueFits(method: Method, id: TechniqueId | null): boolean {
  */
 export function grinderTurnLine(state: EngineState, click: number | null, before?: string): string | null {
   if (click === null) return null;
-  const facts = factsOf(state);
-  const i = before === undefined ? facts.cupOrder.length : facts.cupOrder.indexOf(before);
-  for (let k = i - 1; k >= 0; k--) {
-    const c = facts.cups.get(facts.cupOrder[k]!)!;
-    if (c.grindClick === null || c.status === 'planned') continue;
-    return c.grindClick === click ? null : `Zet de molen op klik ${click} (vorige kop: ${c.grindClick}).`;
-  }
-  return null;
+  const last = lastClick(state, before);
+  return last === null || last === click ? null : `Zet de molen op klik ${click} (vorige kop: ${last}).`;
 }
 
 /** Kopgrenzen per brewer (uit de engine): daarbinnen blijft de verhouding kloppen (audit 10 nov, P1-01). */

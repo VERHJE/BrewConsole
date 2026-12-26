@@ -45,6 +45,10 @@ export function cueFor(prev: CueState | null, now: CueState): Cue | null {
 
 // ───────────── voorkeuren (per toestel) ─────────────
 
+/** De stem die de stappen voorleest (nieuwe timer, docs/ontwerp/v60.md). Staat uit tot je hem aanzet. */
+export const VOICE_KEY = 'brewconsole.stem';
+export function readVoice(s: { getItem(k: string): string | null } | null): boolean { try { return s?.getItem(VOICE_KEY) === '1'; } catch { return false; } }
+
 export interface CuePrefs { readonly sound: boolean; readonly vibrate: boolean }
 export const CUE_SOUND_KEY = 'brewconsole.cueSound';
 export const CUE_VIBRATE_KEY = 'brewconsole.cueVibrate';
@@ -53,7 +57,7 @@ export function readCuePrefs(s: { getItem(k: string): string | null } | null): C
   const on = (k: string): boolean => { try { return s?.getItem(k) !== '0'; } catch { return true; } };
   return { sound: on(CUE_SOUND_KEY), vibrate: on(CUE_VIBRATE_KEY) };
 }
-export function saveCuePref(s: { setItem(k: string, v: string): void } | null, key: typeof CUE_SOUND_KEY | typeof CUE_VIBRATE_KEY, on: boolean): void {
+export function saveCuePref(s: { setItem(k: string, v: string): void } | null, key: typeof CUE_SOUND_KEY | typeof CUE_VIBRATE_KEY | typeof VOICE_KEY, on: boolean): void {
   try { s?.setItem(key, on ? '1' : '0'); } catch { /* geen opslag: de keuze geldt tot herladen */ }
 }
 

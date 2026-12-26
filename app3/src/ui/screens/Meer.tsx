@@ -280,7 +280,7 @@ export function Meer({ route }: { route: Route }): JSX.Element {
 <div class="mcol">
           <h2 class="group-h">Gedrag</h2>
           <ul class="list grouped">
-            <Entry to="voorkeuren" icon={<IconSliders />} title="Voorkeuren" sub="Lettertype en de signalen van de timer" />
+            <Entry to="voorkeuren" icon={<IconSliders />} title="Voorkeuren" sub="Ontwerp, lettertype en de signalen van de timer" />
           </ul>
           <h2 class="group-h">Gegevens en app</h2>
           <ul class="list grouped">

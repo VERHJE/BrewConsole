@@ -46,7 +46,7 @@ export interface PourGuide {
 }
 
 /** De brondata van het recept, alleen als het gietschema er één op één bij past (oude of eigen recepten hebben dat niet). */
-function referenceOf(recipe: Recipe) {
+export function referenceOf(recipe: Recipe) {
   const ref = TECHNIQUE_BY_ID.get(recipe.technique as never)?.reference;
   return ref?.pours && ref.pours.length === recipe.pours.length ? ref : null;
 }
@@ -57,7 +57,8 @@ export function pourGuide(recipe: Recipe, index: number): PourGuide {
   const rp = ref?.pours?.[index];
   const fill = (s: string | undefined): string | null => (s === undefined || !ref ? null : fillAmounts(s, recipe, index, ref.waterG));
   const style = rp?.styleGiven === false ? null : STYLE_TEXT[p.style];
-  const todo = p.agitationAfter !== 'none' ? AGITATION_TODO[p.agitationAfter] : null;
+  // Op de Chemex swirl je de Chemex, niet de V60 (26 dec 2026).
+  const todo = p.agitationAfter === 'none' ? null : p.agitationAfter === 'swirl' && recipe.method === 'chemex' ? 'swirl de Chemex' : AGITATION_TODO[p.agitationAfter];
   const detail = fill(rp?.after);
   return { style, tip: fill(rp?.tip), after: todo || detail ? { todo, detail } : null };
 }

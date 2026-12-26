@@ -7,6 +7,8 @@ import { Zetten } from './screens/Zetten.tsx';
 import { Zakken } from './screens/Zakken.tsx';
 import { Logboek } from './screens/Logboek.tsx';
 import { Meer } from './screens/Meer.tsx';
+import { NieuwScherm, isNieuw } from './nieuw/NieuwScherm.tsx';
+import { useDesign } from './ontwerp.ts';
 
 const TAB_LABEL: Record<Tab, string> = { zetten: 'Zetten', zakken: 'Zakken', logboek: 'Logboek', meer: 'Meer' };
 const TAB_ICON: Record<Tab, () => JSX.Element> = { zetten: IconBrew, zakken: IconBean, logboek: IconLog, meer: IconMore };
@@ -62,6 +64,14 @@ export function App({ persistent }: { persistent: boolean }): JSX.Element {
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [screen0]);
   const update = useUpdate();
   useSnapshot(); // herteken bij elke wijziging van het logboek
+  // De herbouw (docs/ontwerp/v60.md): schermen die al nieuw zijn, tenzij je in Voorkeuren de oude koos.
+  const nieuw = useDesign() === 'nieuw', fresh = nieuw && isNieuw(route);
+  useLayoutEffect(() => {
+    // Eén kleur voor de hele pagina, ook achter de statusbalk; index.html zet dit attribuut al vóór het eerste beeld.
+    if (fresh) document.documentElement.setAttribute('data-ontwerp', 'nieuw'); else document.documentElement.removeAttribute('data-ontwerp');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fresh ? '#0f0e0d' : '#1e3128');
+  }, [fresh]);
+  if (fresh) return <NieuwScherm route={route} persistent={persistent} onUpdate={update ? () => update.waiting?.postMessage('activate') : null} />;
   const screen = route.tab === 'zakken' ? <Zakken route={route} />
     : route.tab === 'logboek' ? <Logboek route={route} />
     : route.tab === 'meer' ? <Meer route={route} />
@@ -73,7 +83,7 @@ export function App({ persistent }: { persistent: boolean }): JSX.Element {
           <span class="brandmark" aria-hidden="true">Brew<br />Console</span>
           {(Object.keys(TAB_LABEL) as Tab[]).map(t => {
             const Icon = TAB_ICON[t];
-            return (<a key={t} href={href(t)} aria-current={route.tab === t ? 'page' : undefined}><Icon />{TAB_LABEL[t]}</a>);
+            return (<a key={t} href={href(t)} aria-current={route.tab === t ? 'page' : undefined}><Icon />{nieuw && t === 'zetten' ? 'Vandaag' : TAB_LABEL[t]}</a>);
           })}
         </nav>
       )}

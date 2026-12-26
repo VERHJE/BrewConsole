@@ -3,6 +3,7 @@
   "compilerOptions": {
     "lib": ["es2023", "dom", "dom.iterable"],
     "jsx": "react-jsx",
+    "resolveJsonModule": true,
     "jsxImportSource": "preact",
     "types": ["node"]
   },

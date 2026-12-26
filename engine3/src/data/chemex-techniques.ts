@@ -21,9 +21,9 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       tempC: 95, tempNote: 'Howell: 201 tot 205 °F (94 tot 96 °C); 95 °C is het midden van die band.',
       grind: 'drip-medium (bron); op jouw molen grover dan de V60',
       pours: [
-        { atSec: 0, toG: 130, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Binnen 20 seconden. Begin in het midden en werk in concentrische cirkels naar buiten.' },
-        { atSec: 60, toG: 260, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Binnen 20 seconden, weer in concentrische cirkels vanuit het midden. Richt op de donkere (droge) plekken; zijn alle plekken nat, giet dan midden in het bed om te roeren.' },
-        { atSec: 120, toG: 390, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Binnen 20 seconden, op dezelfde manier.' }
+        { atSec: 0, toG: 130, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Binnen 20 seconden. Begin in het midden en werk in concentrische cirkels naar buiten.', pourTime: { sec: 20 } },
+        { atSec: 60, toG: 260, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Binnen 20 seconden, weer in concentrische cirkels vanuit het midden. Richt op de donkere (droge) plekken; zijn alle plekken nat, giet dan midden in het bed om te roeren.', pourTime: { sec: 20 } },
+        { atSec: 120, toG: 390, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Binnen 20 seconden, op dezelfde manier.', pourTime: { sec: 20 } }
       ],
       prep: ['Spoel het filter met heet gefilterd water tot het glas warm is; gooi dat water weg.', 'De kant met drie lagen zit tegen de tuit; het papier sluit aan tegen de wand, zonder luchtbellen.', 'Schud het bed vlak en zet de weegschaal op nul.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Het bed loopt na ongeveer 3:30 tot 4:00 door; haal het filter eruit en serveer.'],
@@ -76,8 +76,8 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       tempC: 94, tempNote: 'Pull & Pour noemt 91 tot 96 °C; 94 °C is het midden van die band.',
       grind: 'medium-grof',
       pours: [
-        { atSec: 0, toG: 50, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Ongeveer {giet}, minstens 20 seconden, daarna wachten.', after: 'Laat bloemen tot 0:45.' },
-        { atSec: 45, toG: 385, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Eén langzame, doorlopende giet vanuit het midden naar buiten; ongeveer 2 minuten.' }
+        { atSec: 0, toG: 50, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Ongeveer {giet}, minstens 20 seconden, daarna wachten.', pourTime: { sec: 20 }, after: 'Laat bloemen tot 0:45.' },
+        { atSec: 45, toG: 385, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Eén langzame, doorlopende giet vanuit het midden naar buiten; ongeveer 2 minuten.', pourTime: { sec: 120 } }
       ],
       prep: ['Spoel het filter en verwarm de kan voor; gooi het water weg.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Laat het doorlopen; klaar rond 3:45.'],
@@ -187,7 +187,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
         { atSec: 45, toG: 300, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Raak eerst het midden, cirkel naar buiten en kom terug naar het midden; giet daar vrij zwaar. Het bed komt ongeveer halverwege de kan.' },
         { atSec: 90, toG: 500, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Blijf in het midden gieten; het hoort daar te borrelen. Het bed loopt iets hoger dan de vorige keer.' },
         { atSec: 150, toG: 700, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Blijf in het midden gieten; let op het borrelen. Dit brengt het bed bijna bij de bovenkant van de Chemex.' },
-        { atSec: 210, toG: 900, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Giet in het midden tot {850 g}, dan langzaam naar buiten cirkelen om alles naar beneden te wassen en terug naar het midden voor de laatste {50 g}. Klaar met gieten rond 4:00.' }
+        { atSec: 210, toG: 900, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Giet in het midden tot {850 g}, dan langzaam naar buiten cirkelen om alles naar beneden te wassen en terug naar het midden voor de laatste {50 g}. Klaar met gieten rond 4:00.', pourTime: { sec: 30 } }
       ],
       prep: ['Spoel het filter met heet water en gooi het weg. De drie lagen tegen de tuit.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Het uitlopen duurt tot ongeveer 6 minuten, maximaal 7. Duurt het langer, maal dan nog grover.'],

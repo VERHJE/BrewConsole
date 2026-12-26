@@ -12,6 +12,7 @@ import {
 } from '../../core/settings.ts';
 import { TYPE_KEY, TYPE_LABEL, applyPrefs, readType, savePref, type TypePref } from '../../core/prefs.ts';
 import { IconBell, IconDrop, IconSliders, IconType } from '../icons.tsx';
+import { setDesign, useDesign } from '../ontwerp.ts';
 import { Panel, Switch } from '../settings-kit.tsx';
 import { useApp, useSnapshot } from '../store-context.tsx';
 
@@ -128,6 +129,7 @@ export function Voorkeuren(): JSX.Element {
   const { store, env } = useApp();
   const { state } = useSnapshot();
   const s = settingsOf(state);
+  const design = useDesign();
   const [type, setType] = useState<TypePref>(() => readType(localStorage));
   const [cues, setCues] = useState(() => readCuePrefs(localStorage));
   const changeCue = (key: typeof CUE_SOUND_KEY | typeof CUE_VIBRATE_KEY, on: boolean): void => { saveCuePref(localStorage, key, on); setCues(readCuePrefs(localStorage)); };
@@ -139,10 +141,11 @@ export function Voorkeuren(): JSX.Element {
   return (
     <section class="settings">
       <div class="head"><Back /><h1>Voorkeuren</h1></div>
-      <Panel icon={<IconType />} title="Weergave" sub="Deze keuze geldt voor dit toestel.">
+      <Panel icon={<IconType />} title="Weergave" sub="Deze keuzes gelden voor dit toestel.">
+        <Switch name="design" checked={design === 'nieuw'} onChange={on => setDesign(on ? 'nieuw' : 'oud')} title="Nieuw ontwerp" sub="Vandaag en de timer; de andere schermen volgen. Uit: terug naar Zetten zoals het was. Je recepten en gegevens blijven gelijk." />
         <Radios<TypePref> name="type" legend="Lettertype van koppen en namen" value={type} labels={TYPE_LABEL} onPick={change}
           preview={k => <b class={k === 'sans' ? 'pv sans' : 'pv'}>Aa</b>} />
-        <p class="meta">Cijfers en teksten blijven in beide gevallen schreefloos.</p>
+        <p class="meta">Cijfers en teksten blijven in beide gevallen schreefloos.{design === 'nieuw' ? ' Schermen in het nieuwe ontwerp hebben hun eigen letters.' : ''}</p>
       </Panel>
       <Panel icon={<IconBell />} title="Timer">
         <Switch name="cueSound" checked={cues.sound} onChange={on => changeCue(CUE_SOUND_KEY, on)} title="Geluid" sub="Bij elke giet en aan het einde" />
