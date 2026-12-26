@@ -62,9 +62,12 @@ def schuim(r0):   # bovenkant van de koffie in het filter: schuim in kringen, be
 def maling(t, n, o):
     L = t.links.new; tc = n.new('ShaderNodeTexCoord'); no = R(n, 'ShaderNodeTexVoronoi', Scale=11.); L(tc.outputs['Object'], no.inputs['Vector']); r = ramp(n, (0, (.11, .052, .022)), (.5, (.045, .019, .008)), (1, (.014, .006, .002))); L(no.outputs['Distance'], r.inputs[0]); bu = R(n, 'ShaderNodeBump', Strength=1., Distance=.09, invert=True); L(no.outputs['Distance'], bu.inputs['Height'])
     p = R(n, 'ShaderNodeBsdfPrincipled', Roughness=.62 if laag == 'd' else .38); L(r.outputs[0], p.inputs['Base Color']); L(bu.outputs[0], p.inputs['Normal']); L(p.outputs[0], o.inputs[0])
-def hout(t, n, o):
-    L = t.links.new; tc, mp = n.new('ShaderNodeTexCoord'), R(n, 'ShaderNodeMapping', Scale=(9, 9, .9)); w = R(n, 'ShaderNodeTexNoise', Scale=.9, Detail=8.); r = ramp(n, (.35, (.06, .027, .012)), (.68, (.25, .125, .056))); p = R(n, 'ShaderNodeBsdfPrincipled', Roughness=.42)
-    for a, b in ((tc.outputs['Object'], mp.inputs[0]), (mp.outputs[0], w.inputs['Vector']), (w.outputs[0], r.inputs[0]), (r.outputs[0], p.inputs['Base Color']), (p.outputs[0], o.inputs[0])): L(a, b)
+def hout(licht_=(.80, .50, .25), donker=(.53, .27, .11)):
+    def f(t, n, o):
+        L = t.links.new; tc, mp, m2 = n.new('ShaderNodeTexCoord'), R(n, 'ShaderNodeMapping', Scale=(5, 5, .55)), R(n, 'ShaderNodeMapping', Scale=(26, 26, 1.6)); w, v = R(n, 'ShaderNodeTexNoise', Scale=.8, Detail=5., Distortion=.6), R(n, 'ShaderNodeTexNoise', Scale=1., Detail=4.); mx = R(n, 'ShaderNodeMath', operation='MULTIPLY_ADD'); mx.inputs[1].default_value = .45
+        md = tuple((a + b) / 2 for a, b in zip(licht_, donker)); r = ramp(n, (.46, donker), (.62, md), (.86, licht_)); p = R(n, 'ShaderNodeBsdfPrincipled', Roughness=.38); p.inputs['Coat Weight'].default_value = .18; p.inputs['Coat Roughness'].default_value = .25
+        for a, b in ((tc.outputs['Object'], mp.inputs[0]), (tc.outputs['Object'], m2.inputs[0]), (mp.outputs[0], w.inputs['Vector']), (m2.outputs[0], v.inputs['Vector']), (v.outputs[0], mx.inputs[0]), (w.outputs[0], mx.inputs[2]), (mx.outputs[0], r.inputs[0]), (r.outputs[0], p.inputs['Base Color']), (p.outputs[0], o.inputs[0])): L(a, b)
+    return f
 def verloop(kleur, sterk, straal, zacht, licht=False):
     def f(t, n, o):
         s = R(n, 'ShaderNodeEmission', Strength=sterk) if licht else (lambda q: (q.inputs['Specular IOR Level'].__setattr__('default_value', .22), q)[1])(R(n, 'ShaderNodeBsdfPrincipled', Roughness=.24)); s.inputs[0].default_value = (*kleur, 1); tr, mx, tc, ln, mr = n.new('ShaderNodeBsdfTransparent'), n.new('ShaderNodeMixShader'), n.new('ShaderNodeTexCoord'), R(n, 'ShaderNodeVectorMath', operation='LENGTH'), R(n, 'ShaderNodeMapRange', interpolation_type='SMOOTHERSTEP')
@@ -88,6 +91,14 @@ def draai(naam, prof, m, seg=192, dicht=False, vorm=None):   # omwentelingslicha
         j = (i + 1) % seg
         for k in range(n if dicht else n - 1): l = (k + 1) % n; fs.append((i * n + k, j * n + k, j * n + l, i * n + l))
     return maak(naam, vs, fs, m)
+def sector(naam, prof, m, a0, a1, seg=180):   # gesloten doorsnede, gedraaid van hoek a0 naar a1, met dichte uiteinden
+    n = len(prof); vs = [(r * math.cos(a), r * math.sin(a), z) for a in [a0 + (a1 - a0) * i / seg for i in range(seg + 1)] for r, z in prof]
+    fs = [(i * n + k, (i + 1) * n + k, (i + 1) * n + (k + 1) % n, i * n + (k + 1) % n) for i in range(seg) for k in range(n)] + [tuple(range(n)), tuple(range(seg * n, seg * n + n))]
+    ob = maak(naam, vs, fs, m); b = ob.modifiers.new('b', 'BEVEL'); b.width = .09; b.segments = 3; b.limit_method = 'ANGLE'; b.angle_limit = rad(50); return ob
+def koord(naam, punten_, dik_, m, plat=1.):   # veter langs punten in de ruimte
+    c = bpy.data.curves.new(naam, 'CURVE'); c.dimensions = '3D'; c.bevel_depth = dik_; c.bevel_resolution = 6; c.use_fill_caps = True; p = glad(punten_, 12); q = c.splines.new('POLY'); q.points.add(len(p) - 1)
+    for a, b in zip(q.points, p): a.co = (*b, 1)
+    ob = bpy.data.objects.new(naam, c); sc.collection.objects.link(ob); ob.data.materials.append(m); q.use_smooth = True; return ob
 def boog(cx, cz, r, a0, a1, n=8): return [(cx + r * math.cos(rad(a0 + (a1 - a0) * i / n)), cz + r * math.sin(rad(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 def glad(p, n=10):   # Catmull-Rom door de punten
     q = [p[0]] + list(p) + [p[-1]]; out = []
@@ -138,21 +149,40 @@ if not chemex:
         slang('oor', glad([(ro(t1 - 1.5) - .1, t1 - 1.5, .3, .5), (ro(t1 - 1.2) + .9, t1 - 1.05, .24, .46), (7.1, t1 - 1.75, .24, .46), (7.35, t1 - 3.3, .24, .46), (6.4, t1 - 4.75, .24, .46), (4.7, t1 - 5.55, .24, .46), (ro(t1 - 5.6) - .1, t1 - 5.5, .3, .5)]), m)
     PT, zv, bod = t1 + .95, t1 - 1.35, t0 + .15; rin = rp
 else:
-    W = .16; p = glad([(3.3, 0), (3.75, .25), (4.3, 1.5), (4.36, 3.2), (3.85, 5.5), (2.8, 7.5), (2.15, 8.7), (2.05, 9.4), (2.5, 10.8), (3.4, 13.4), (4.55, 16.9), (4.72, 17.4)]); bi = []
+    # naar foto's van een echte Chemex: wijde trechter met schenktuit, licht houten manchet in twee helften, leren veter met kraal, bolle buik
+    W = .2; p = glad([(4.5, 0), (5.15, .32), (5.95, 1.7), (6.25, 3.5), (6.02, 5.3), (5.05, 7.4), (3.85, 9.2), (3.05, 10.6), (2.5, 12.0), (2.36, 13.2), (2.66, 14.4), (3.6, 16.2), (4.95, 18.7), (6.2, 21.0), (6.42, 21.35)]); bi = []
     for i, (r, z) in enumerate(p): a, b = p[max(0, i - 1)], p[min(len(p) - 1, i + 1)]; dx, dz = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dz) or 1; bi.append((r - W * dz / l, z + W * dx / l))
-    bi = [q for q in bi if q[1] > .3]; kr = lambda z: next((a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(bi, bi[1:]) if a[1] <= z <= b[1]), bi[0][0]) + .012; KZ0, KZ1, t1, bod = .33, 5.6, 17.4, 10.0
-    if laag not in 'kw':
-        draai('chemex', [(0, .05), (3.0, .05)] + p + bi[::-1] + [(3.1, .32), (0, .32)], G); ho = glad([(3.0, 7.3), (2.28, 8.65), (2.17, 9.4), (2.56, 10.8)]); draai('kraag', ho + [(r + .45, z) for r, z in ho[::-1]], mat('hout', hout), dicht=True)
-        LEER = mat('leer', pbr((.24, .13, .065), .55))
-        for dz in (-.1, .1): bpy.ops.mesh.primitive_torus_add(major_radius=2.73, minor_radius=.1, location=(0, 0, 9.25 + dz), major_segments=96); bpy.context.object.data.materials.append(LEER); bpy.ops.object.shade_smooth()
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=.33, location=(0, -3.0, 9.25), segments=48, ring_count=24); bpy.context.object.data.materials.append(bpy.data.materials['hout']); bpy.ops.object.shade_smooth()
-    rin = lambda z: (kr(min(z, 17.2)) - .07) + max(0, z - 17.2) * .33; PT, zv = t1 + 1.0, t1 - 1.5
+    bi = [q for q in bi if q[1] > .3]; kr = lambda z: next((a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(bi, bi[1:]) if a[1] <= z <= b[1]), bi[0][0]) + .012; KZ0, KZ1, t1, bod = .33, 5.0, 21.35, 10.9
+    buitenr = lambda z: next((a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(p, p[1:]) if a[1] <= z <= b[1]), p[-1][0])
+    AT = rad(-90 - 17); XY = lambda r, z, da=0: (r * math.cos(AT + da), r * math.sin(AT + da), z); sm = lambda x: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, x)))
+    def tuitvorm(k, a, r, z):   # het kanaal waar je uit schenkt, van de rand tot onder de manchet
+        d = (a - AT + pi) % (2 * pi) - pi; w = math.exp(-(max(r, 2.3) * d / 1.12) ** 4) if abs(d) < 1 else 0; h = sm((z - 7.2) / 3.2)
+        return r + w * h * (.72 + .28 * sm((z - 19.6) / 1.8)), z - w * .34 * sm((z - 19.8) / 1.5)
+    if laag not in 'kwv':
+        rnd = boog(6.42 - W * .45, 21.35, W * .62, 0, 180, 6); draai('chemex', [(0, .05), (4.2, .05)] + p[:-1] + rnd + bi[::-1][2:] + [(4.2, .32), (0, .32)], G, 360, False, tuitvorm)
+        HOUT = mat('hout', hout()); ho = glad([(4.18, 9.3), (4.3, 9.75), (4.05, 10.8), (3.6, 11.9), (3.44, 12.8), (3.58, 13.8), (4.05, 15.1), (4.44, 16.0), (4.4, 16.35)], 6); gat = 1.18 / 3.5
+        sector('manchet', ho + [(buitenr(z) + .04, z) for z in [16.35 - (16.35 - 9.3) * i / 24 for i in range(25)]], HOUT, AT + gat, AT + 2 * pi - gat, 260)
+        LEER = mat('leer', pbr((.40, .155, .05), .52)); draai('veter', [(3.46, 12.52), (3.6, 12.55), (3.62, 12.78), (3.6, 13.0), (3.46, 13.03)], LEER, 200, True)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.66, location=XY(4.1, 12.85), segments=64, ring_count=32); bpy.context.object.data.materials.append(mat('kraal', hout((.74, .40, .14), (.50, .23, .07)))); bpy.ops.object.shade_smooth()
+    if laag == 'v':   # de veters hangen voor het glas: eigen laag, dan schuiven ze niet mee met de koffie
+        LEER = mat('leer', pbr((.40, .155, .05), .52)); og = lambda z: (4.45 if z > 9.3 else max(buitenr(z), 3.9) + .3)
+        koord('lus', [XY(4.25 + .1 * math.cos(q), 12.85 - .1 + .80 * math.sin(q), .80 * math.cos(q) / 4.2) for q in [rad(-90 + 15 * i) for i in range(25)]], .105, LEER)
+        def eind(naam, xs):
+            pt = [XY(og(z) + e, z, da) for da, z, e in xs]; koord(naam, pt, .125, LEER); x, y, z = pt[-1]
+            bpy.ops.mesh.primitive_torus_add(major_radius=.17, minor_radius=.15, location=(x, y, z + .1), rotation=(.3, .5, 0)); bpy.context.object.data.materials.append(LEER); bpy.ops.object.shade_smooth()
+            bpy.ops.mesh.primitive_cone_add(radius1=.24, radius2=.10, depth=.6, location=(x, y - .03, z - .28)); bpy.context.object.data.materials.append(LEER)
+        for dz in (0, .28): bpy.ops.mesh.primitive_torus_add(major_radius=.24, minor_radius=.16, location=XY(4.5, 11.85 - dz), rotation=(.25 - dz, .2, 0)); bpy.context.object.data.materials.append(LEER); bpy.ops.object.shade_smooth()
+        eind('links', [(-.02, 11.7, .05), (-.15, 11.5, .25), (-.25, 10.7, .3), (-.28, 9.6, .15), (-.25, 8.3, .05), (-.25, 7.0, .02)]); eind('rechts', [(.02, 11.7, .05), (.12, 11.55, .25), (.19, 10.9, .3), (.20, 10.1, .15), (.15, 9.2, .05), (.115, 8.5, .02)])
+    rin = lambda z: max(.06, min(kr(min(z, 21.1)) - .07, 6.02 - (21.1 - min(z, 21.1)) * .583)) + max(0, z - 21.1) * .46; PT, zv = t1 + .95, t1 - 1.75
 PD = .05
-if soort != 'kan' and laag not in 'kw':
+if soort != 'kan' and laag not in 'kwv':
     # papier met golvende rand boven de houder uit, en de gevouwen naad
     golf = lambda a: .13 * math.sin(2 * a + .6) + .10 * math.sin(3 * a + 2.1) + .05 * math.sin(7 * a) + (.18 * math.exp(-((a - 2.2) / .16) ** 2) - .10 * math.exp(-((a - 2.55) / .1) ** 2))
+    if chemex:   # vierkant filter: twee punten opzij, een lage vouw voor en achter
+        punt = lambda a, m_, b_: max(0, 1 - abs((a - m_ + pi) % (2 * pi) - pi) / b_)
+        golf = lambda a: 2.5 * punt(a, pi - .12, .95) + 1.6 * punt(a, .16, .95) + .35 * punt(a, 1.6, .6) + .30 * punt(a, -1.35, .55) + .05 * math.sin(3 * a + 2.1)
     def pv(k, a, r, z):
-        s = max(0, (z - t1 + .5) / (PT - t1 + .5)); r += s * s * (.10 * math.sin(3 * a + 1) + .07 * math.sin(5 * a + .4)) + .012 * math.sin(24 * a + 19 * (z - bod) / (t1 - bod)); return r, z + (golf(a) * s if z > t1 - .5 else 0)
+        s = max(0, (z - t1 + .5) / (PT - t1 + .5)); r += (.30 * golf(a) * s * s if chemex else 0) + s * s * (.10 * math.sin(3 * a + 1) + .07 * math.sin(5 * a + .4)) + .012 * math.sin(24 * a + 19 * (z - bod) / (t1 - bod)); return r, z + (golf(a) * s if z > t1 - .5 else 0)
     zz = [bod + (PT - bod) * i / 60 for i in range(61)]; P = mat('papier', papier(zv, bod, 'droog' if droog else vol)); draai('filter', [(rin(z), z) for z in zz] + [(rin(z) - PD, z) for z in zz[::-1]], P, 360, True, pv)
     ri = lambda z: rin(z) - PD - .015
     if vol:
@@ -162,9 +192,9 @@ if soort != 'kan' and laag not in 'kw':
             q = random.random(); rr = r0 * ((.30 + .10 * random.gauss(0, 1)) if q < .45 else (.62 + .13 * random.gauss(0, 1)) if q < .75 else random.uniform(.8, .95)); a = random.gauss(-1.9, .75) if q < .45 else random.uniform(0, 2 * pi); s = min(.24, max(.04, random.lognormvariate(-2.6, .55)))
             bpy.ops.mesh.primitive_uv_sphere_add(radius=s, location=(rr * math.cos(a), rr * math.sin(a), zv - s * .12), segments=20, ring_count=12); ob = bpy.context.object; ob.data.materials.append(BEL); bpy.ops.object.shade_smooth()
     else:
-        zb1 = bod + (4.2 if droog else 3.9); hol = .10 if droog else .75; vz = [bod + .1 + (zb1 - bod - .1) * i / 12 for i in range(13)]; draai('bed', [(0, bod + .1)] + [(ri(z), z) for z in vz] + [(ri(zb1) * (1 - i / 24), zb1 - hol * (1 - (1 - i / 24) ** 2) ** 1.5) for i in range(1, 25)], BED, 200)
+        zb1 = bod + ((4.2 if droog else 3.9) if not chemex else (6.3 if droog else 6.0)); hol = .10 if droog else .75; vz = [bod + .1 + (zb1 - bod - .1) * i / 12 for i in range(13)]; draai('bed', [(0, bod + .1)] + [(ri(z), z) for z in vz] + [(ri(zb1) * (1 - i / 24), zb1 - hol * (1 - (1 - i / 24) ** 2) ** 1.5) for i in range(1, 25)], BED, 200)
 elif soort == 'kan': PT = 9.9
-TIP = (2.55, PT + 3.7)
+TIP = (2.55, PT + 3.7) if not chemex else (1.75, PT + 4.5)
 if laag == 'k':
     x, z = TIP; pad = glad([(x, z, .46, .46), (x + .35, z + .46, .47, .47), (x + 1.15, z + .80, .48, .48), (x + 2.4, z + .60, .50, .50), (x + 3.7, z - .5, .53, .53), (x + 4.8, z - 1.75, .57, .57), (x + 6.0, z - 2.55, .63, .63), (x + 7.4, z - 2.6, .70, .70), (x + 8.8, z - 2.1, .80, .80)], 12); slang('hals', pad, STAAL, 48, .84, False)
     k = draai('ketel', [(0, 0), (5.2, 0)] + boog(5.2, .4, .4, -90, 0) + [(5.5, 1.3)] + glad([(5.5, 1.3), (5.0, 5.0), (4.2, 9.2), (3.9, 9.9)]) + [(3.7, 10.1), (3.5, 10.4), (.8, 10.7), (0, 10.7)], STAAL); kn = draai('knop', [(0, 10.6), (.5, 10.7), (.9, 11.3), (.8, 11.8), (0, 11.95)], ZWART)
@@ -176,14 +206,14 @@ if laag == 'w':
     slang('straal', pt, WATER, 32)
 def licht(naam, plek, doel, b, h, w, kl=(1, .93, .84)):
     d = bpy.data.lights.new(naam, 'AREA'); d.shape = 'RECTANGLE'; d.size, d.size_y, d.energy, d.color = b, h, w, kl; o = bpy.data.objects.new(naam, d); sc.collection.objects.link(o); o.location = plek; o.rotation_euler = (Vector(doel) - Vector(plek)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; return o
-if laag not in 'kw':
+if laag not in 'kwv':
     bpy.ops.mesh.primitive_plane_add(size=60); bpy.context.object.data.materials.append(mat('vloer', verloop((.004, .004, .004), 0, 11.5, .62)))
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 19, 3), rotation=(rad(68), 0, 0)); q = bpy.context.object; q.data.materials.append(mat('gloed', verloop((1, .86, .66), .8, 9.5, 1, True))); q.visible_camera = q.visible_diffuse = q.visible_glossy = q.visible_shadow = False
 Z = 13 if soort != 'kan' else 6
 licht('achter links', (-17, 17, 24), (0, 0, Z), 9, 12, 6200, (1, .87, .70)); licht('rechts', (22, 9, 15), (0, 0, Z - 3), 2.4, 24, 2500, (1, .90, .76)); licht('links', (-22, 3, 12), (0, 0, Z - 5), 3, 24, 2600, (1, .87, .70)); licht('voor', (-15, -24, 24), (0, 0, Z), 9, 9, 4200, (1, .92, .82)); licht('zon', (7, 25, 25), (0, 0, Z), 1.6, 1.6, 2600, (1, .90, .74)); licht('boven', (6, -3, 38), (0, 0, Z), 8, 8, 2300, (1, .92, .80))
 if laag in 'kw': licht('k boven', (12, -6, 46), (12, 0, 20), 26, 5, 5200, (1, .95, .88)); licht('k voor', (-8, -34, 22), (12, 0, 18), 5, 22, 4200, (1, .94, .86)); licht('k rechts', (40, -8, 24), (14, 0, 18), 3, 24, 3000, (1, .93, .84)); licht('k onder', (6, -26, 2), (12, 0, 18), 20, 2, 900, (1, .9, .8))
 # ---------- camera
-hoek, D, mid, BR, HO = {('set', 'chemex'): (20, 110, (1.0, 9.6), 17.5, 24), ('dicht', 'chemex'): (34, 62, (.55, 15.0), 16, 15.5)}.get((beeld, soort), (20, 110, (1.55, 9.9), 18.5, 24) if not dicht else (34, 62, (.95, 14.6), 17, 15.5))
+hoek, D, mid, BR, HO = {('set', 'chemex'): (20, 110, (0, 11.6), 17.5, 28.5), ('dicht', 'chemex'): (34, 62, (.55, 15.0), 16, 15.5)}.get((beeld, soort), (20, 110, (1.55, 9.9), 18.5, 24) if not dicht else (34, 62, (.95, 14.6), 17, 15.5))
 if soort == 'kan': HO, mid = 14.5, (1.8, 5.2)
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; f = rad(hoek); co.location = (mid[0], -D * math.cos(f), mid[1] + D * math.sin(f)); co.rotation_euler = (pi / 2 - f, 0, 0); K = 3 if laag == 'k' else 1
 cam.sensor_fit = 'HORIZONTAL'; cam.sensor_width = 36; cam.lens = 36 * D / (BR * K)
@@ -198,10 +228,11 @@ def kring(rf, z0, z1, n=20):   # per niveau: midden y, halve breedte, halve hoog
     for i in range(n + 1): z = z0 + (z1 - z0) * i / n; q = rf(z); a, b, v, w = px(-q, 0, z), px(q, 0, z), px(0, -q, z), px(0, q, z); o.append([round((v[1] + w[1]) / 2, 4), round((b[0] - a[0]) / 2, 4), round((v[1] - w[1]) / 2, 4)])
     return o
 g = {'verh': round(BR / HO, 4), 'mx': px(0, 0, 5)[0], 'kan': kring(kr, KZ0 + .02, KZ1), 'cm': round(1 / BR, 4)}
-if soort != 'kan': g['fil'] = kring((lambda z: rin(z) - .07), bod + 3.7, zv); g['buit'] = kring(rin, bod + 3.7, zv); g['tuit'] = px(TIP[0], 0, TIP[1]); g['rand'] = [px((rin(PT)) * math.cos(a), rin(PT) * math.sin(a), PT + golf(a % (2 * pi))) for a in [pi + pi * i / 40 for i in range(41)]] if laag not in 'kw' else 0; g['uitloop'] = px(0, 0, (ZB - .1) if not chemex else 8.6)[1]
-g['band'] = kring(lambda z: (bz(z) + .24) if not chemex else 3.42, 7.15 if not chemex else 7.35, 7.151 if not chemex else 7.351, 1)[0] if laag not in 'kw' else 0
-if soort != 'kan': g['voet'] = px(0, -4.9 if not chemex else -2.9, ZB if not chemex else 10.6)[1]; g['val'] = [px(TIP[0] - .12 - 2.35 * u, 0, TIP[1] + .10 + .35 * u - 7.6 * u * u) for u in [i / 20 * 1.32 for i in range(21)]]
-json.dump(g, open(f'{uit}/{beeld}-{soort}{"-" + laag if laag in "kw" else ""}.json', 'w'))
+if soort != 'kan': g['fil'] = kring((lambda z: rin(z) - .07), bod + (3.7 if not chemex else 6.0), zv); g['buit'] = kring(rin, bod + (3.7 if not chemex else 6.0), zv); g['tuit'] = px(TIP[0], 0, TIP[1]); g['rand'] = [px(q[0] * math.cos(a), q[0] * math.sin(a), q[1]) for a in [pi + pi * i / 40 for i in range(41)] for q in [pv(0, a, rin(PT), PT)]] if laag not in 'kwv' else 0; g['uitloop'] = px(0, 0, (ZB - .1) if not chemex else 10.6)[1]
+if chemex and laag not in 'kwv': g['top'] = min(px(q[0] * math.cos(a), q[0] * math.sin(a), q[1])[1] for a in [pi * i / 60 for i in range(120)] for q in [pv(0, a, rin(PT), PT)])
+g['band'] = kring(lambda z: (bz(z) + .24) if not chemex else 4.2, 7.15 if not chemex else 9.3, 7.151 if not chemex else 9.301, 1)[0] if laag not in 'kwv' else 0
+if soort != 'kan': g['voet'] = px(0, -4.9 if not chemex else -4.2, ZB if not chemex else 9.8)[1]; g['val'] = [px(TIP[0] - .12 - 2.35 * u, 0, TIP[1] + .10 + .35 * u - 7.6 * u * u) for u in [i / 20 * 1.32 for i in range(21)]]
+json.dump(g, open(f'{uit}/{beeld}-{soort}{"-" + laag if laag in "kwv" else ""}.json', 'w'))
 if laag == 'maat': sys.exit()
 KT = KZ1
 if laag == 'm': KZ1 = KZ0 + (KZ1 - KZ0) * .42

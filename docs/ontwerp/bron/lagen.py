@@ -5,12 +5,12 @@ def web(naam):
     global som; p=f'{bron}/{naam}.png'
     if not os.path.exists(p): return None
     subprocess.run(['convert',p,'-define','webp:alpha-quality=85','-define','webp:method=6','-quality',kw,f'webp/{naam}.webp'],check=True); d=open(f'webp/{naam}.webp','rb').read(); som+=len(d); return 'data:image/webp;base64,'+base64.b64encode(d).decode()
-for beeld in ('set','dicht'):
-    for s in ('helder','wit','chemex','kan'):
+for beeld in ('set',):
+    for s in ('helder','chemex'):
         k=f'{beeld}-{s}'; j=f'{bron}/{k}.json'
         if not os.path.exists(j) or not os.path.exists(f'{bron}/{k}-e.png') or not os.path.exists(f'{bron}/{k}-f.png'): continue
         g=json.load(open(j)); g['naam']=k
-        for l in 'efmd':
+        for l in 'efmdv':
             w=web(f'{k}-{l}')
             if w: g[l]=w
         if s=='helder' and (w:=web(f'{k}-k')):
