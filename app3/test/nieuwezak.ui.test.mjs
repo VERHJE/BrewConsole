@@ -40,6 +40,7 @@ test('nieuwe zak openen: verse voorraad, oude kop houdt zijn leeftijd, en weer w
   await page.waitForSelector('.err:has-text("toekomst")');
   assert.deepEqual(await axe(page), []);
   await page.fill('input[name=roastDate]', '2026-10-03');
+  await page.waitForSelector('.err', { state: 'detached' });
   await page.fill('input[name=bagSizeG]', '340');
   await page.click('button:has-text("Nieuwe zak openen")');
   await page.waitForSelector('.bags');

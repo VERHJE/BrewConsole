@@ -29,7 +29,10 @@ export function Refill({ beanId }: { beanId: string }): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   if (!start) return <section><h1>Zak niet gevonden</h1><a class="btn" href={href('zakken')}>Terug</a></section>;
-  const set = (k: keyof RefillInput) => (e: Event): void => setInput({ ...input, [k]: (e.currentTarget as HTMLInputElement | HTMLSelectElement).value });
+  const set = (k: keyof RefillInput) => (e: Event): void => {
+    setInput({ ...input, [k]: (e.currentTarget as HTMLInputElement | HTMLSelectElement).value });
+    setProblems({}); // wat je net verbeterde hoort niet fout te blijven staan
+  };
 
   const save = async (e: Event): Promise<void> => {
     e.preventDefault();
