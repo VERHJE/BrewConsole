@@ -70,7 +70,24 @@ Op `main` (`a69ac11`; appcode `65aa4a3`). Er is niets aan de app veranderd. Gebr
 
 ## Voorgestelde volgorde
 
-1. Fouten 1, 2, 3 en 5, met de verouderde teksten (19).
+1. Fouten 1, 2, 3 en 5, met de verouderde teksten (19). **Gebouwd, zie Uitvoering.**
 2. Hoffmann 1 kop (12) en de klik per techniek (6).
 3. Proeven betrouwbaarder: 4, 7, 8, 9, 10.
 4. De rest.
+
+## Uitvoering
+
+### Stap 1 (gebouwd op 26 dec 2026)
+
+| # | Wat er nu gebeurt | Gecontroleerd |
+|---|---|---|
+| 1 | De grammen en seconden in de gietaanwijzingen komen uit het recept, bij alle 16 recepten | Test over alle recepten en vier hoeveelheden; op het scherm bij Hoffmann en Wendelboe |
+| 2 | Een gewonnen maalproef telt één keer: 17 → 18 en dan 18 | Nagespeeld over 8 tot 12 koppen, grover en fijner |
+| 2b | Nieuw gevonden bij het bouwen: na elke maalproef bleef de molen op de klik van kop 4 staan, ook als de gewone klik won. Nu gaat hij terug | Nagespeeld bij gewone klik wint, geen verschil en niet geproefd |
+| 3 | De uitslag middelt per kant. Zonder echt verschil winnen A en B even vaak (23 %; eerst 17 en 43 %) | Berekend met Jelles eigen verdeling; meetopstelling opnieuw gedraaid |
+| 5 | De melding over het einde komt alleen bij een echt verschil met het doel | Test met een verwacht einde rond 3:23 en één dat ver afwijkt |
+| 19 | Verouderde teksten en werknotities weg of herschreven | Test over de uitleg bij alle recepten en brandingen |
+
+Alle nieuwe tests zijn ook tegen de oude engine gedraaid, en faalden daar.
+
+**De prijs van 3:** een echt verschil van een halve ster wordt minder vaak gevonden (81 % in plaats van 92 %, simulatie). Daar staat tegenover dat een uitslag voor B nu niet meer komt doordat B vaker beoordeeld wordt.

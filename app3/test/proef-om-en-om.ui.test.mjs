@@ -80,7 +80,7 @@ test('lopende proef: kop 4 met demiwater, de uitslag na het proeven, en het wate
   await page.click('[aria-label="Ten opzichte van de vorige"] button:has-text("Beter")');
   await page.click('.pactions button:text-is("Opslaan")');
   await page.waitForSelector('h1:text-is("Uitslag van de proef")');
-  assert.equal(await page.locator('.proeven .muted').first().innerText(), '1 deel kraan, 1 deel demiwater wint. Kop 2 en 4 (1 deel kraan, 1 deel demiwater) waren per saldo 3 keer beter dan de kop ervoor (3 vergelijkingen) en kregen gemiddeld 0,5 ster meer.');
+  assert.equal(await page.locator('.proeven .muted').first().innerText(), '1 deel kraan, 1 deel demiwater wint. Kop 2 en 4 (1 deel kraan, 1 deel demiwater) waren allebei beter dan de kop ervoor; kop 3 (puur kraanwater) was slechter. Kop 2 en 4 kregen gemiddeld 0,5 ster meer.');
   const marked = page.locator('.choices button[aria-pressed="true"]');
   assert.equal(await marked.innerText(), '1 deel kraan, 1 deel demiwater was beter (uitslag)');
   assert.deepEqual(await axe(page), []);

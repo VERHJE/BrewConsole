@@ -60,7 +60,10 @@ for (const scheme of SCHEMES) {
 
     await page.clock.fastForward(50_000);
     await page.waitForFunction(() => /Giet 2 van 3/.test(document.querySelector('.pprog')?.getAttribute('aria-label') ?? ''));
-    assert.match(await text(page, '.steptip'), /ongeveer 30 seconden tot 300 g/i);
+    // Hetzelfde getal als het recept op dit scherm, niet de 300 g van de bron (review 26 dec 2026).
+    const target = /\d+ g/.exec(await text(page, '.steptarget'))[0];
+    assert.notEqual(target, '300 g');
+    assert.equal(await text(page, '.steptip'), `In ongeveer 30 seconden tot ${target}.`);
     assert.equal(await page.locator('.stepafter').count(), 0, 'na giet 2 niets te doen');
 
     await page.clock.fastForward(30_000);

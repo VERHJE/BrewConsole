@@ -15,6 +15,27 @@ export const AGITATION_TODO: Readonly<Record<Agitation, string>> = {
   none: '', swirl: 'swirl de V60', gentle_swirl: 'geef een zachte swirl', stir: 'roer', rao_spin: 'doe de Rao-spin'
 };
 
+/**
+ * Vult de hoeveelheden in een aanwijzing in uit het recept zelf (de plaatshouders staan uitgelegd bij ReferencePour in techniques.ts).
+ * Review 26 dec 2026: de tekst had de grammen van de bron, terwijl het recept meeschaalt met de kop.
+ */
+function fillAmounts(text: string, recipe: Recipe, index: number, refWaterG: number): string {
+  const p = recipe.pours[index]!;
+  const prev = index === 0 ? 0 : recipe.pours[index - 1]!.toG;
+  // Zelfde afronding als het schema en de timer: eerst het totaal, dan het verschil.
+  const add = Math.round(p.toG) - Math.round(prev);
+  return text.replace(/\{([^}]+)\}/g, (_, key: string) => {
+    if (key === 'tot') return `${Math.round(p.toG)} g`;
+    if (key === 'giet') return `${add} g`;
+    const rate = /^s bij (\d+(?:,\d+)?)$/.exec(key);
+    // Naar beneden afgerond, zoals de bron (Gota: 135 g bij 10 g per seconde is 13 seconden).
+    if (rate) return `${Math.max(1, Math.floor(add / Number(rate[1]!.replace(',', '.'))))} seconden`;
+    const g = /^(\d+) g$/.exec(key);
+    if (g) return `${Math.round((Number(g[1]) * recipe.waterG) / refWaterG)} g`;
+    throw new Error(`onbekende plaatshouder {${key}}`);
+  });
+}
+
 export interface PourGuide {
   /** 'in spiraal' enzovoort, of null als de bron geen patroon noemt. */
   readonly style: string | null;
@@ -32,11 +53,13 @@ function referenceOf(recipe: Recipe) {
 
 export function pourGuide(recipe: Recipe, index: number): PourGuide {
   const p = recipe.pours[index]!;
-  const rp = referenceOf(recipe)?.pours?.[index];
+  const ref = referenceOf(recipe);
+  const rp = ref?.pours?.[index];
+  const fill = (s: string | undefined): string | null => (s === undefined || !ref ? null : fillAmounts(s, recipe, index, ref.waterG));
   const style = rp?.styleGiven === false ? null : STYLE_TEXT[p.style];
   const todo = p.agitationAfter !== 'none' ? AGITATION_TODO[p.agitationAfter] : null;
-  const detail = rp?.after ?? null;
-  return { style, tip: rp?.tip ?? null, after: todo || detail ? { todo, detail } : null };
+  const detail = fill(rp?.after);
+  return { style, tip: fill(rp?.tip), after: todo || detail ? { todo, detail } : null };
 }
 
 /** Wat de bron zegt vóór de start (filter spoelen, kuiltje maken, ...). */

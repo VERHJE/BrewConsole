@@ -134,3 +134,13 @@ test('bronnen: een webadres is https; waar de bron een niveau noemt in plaats va
   }
   assert.ok(TECHNIQUE_BY_ID.get('wendelboe')!.open.some(o => /aanname/.test(o)));
 });
+
+test('aanwijzingen noemen geen vaste hoeveelheden: het recept schaalt mee (review 26 dec 2026)', () => {
+  for (const t of TECHNIQUES) {
+    const texts = [...(t.reference.pours ?? []).flatMap(p => [p.tip, p.after]), ...(t.reference.prep ?? []), ...(t.reference.finish ?? [])].filter((x): x is string => x !== undefined);
+    for (const s of texts) {
+      const bare = s.replace(/\{[^}]+\}/g, '');
+      assert.doesNotMatch(bare, /\d\s?(?:g|gram|ml)\b(?! per seconde)/, `${t.id}: "${s}"`);
+    }
+  }
+});

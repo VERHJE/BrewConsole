@@ -36,12 +36,14 @@ Tot 26 dec 2026 gaf de engine geen proeven als de techniek zelf gekozen was. Wie
 
 De uitslag komt uit wat je bij het proeven toch al invult (`seriesVerdict`):
 
-1. **Stemmen.** "Vergeleken met de vorige kop" telt als een stem, als de vorige geproefde kop van de zak bij dezelfde proef hoort en de andere kant was. Beter is +1, slechter −1 en gelijk 0, steeds gezien vanuit de variant.
+1. **Stemmen, per kant gemiddeld** (sinds 26 dec 2026). "Vergeleken met de vorige kop" telt als een stem, als de vorige geproefde kop van de zak bij dezelfde proef hoort en de andere kant was. Beter is +1, slechter −1 en gelijk 0. De score is het gemiddelde van de variantkoppen min het gemiddelde van de controlekoppen (−2 tot 2).
+   - Reden: in A, B, A, B wordt B twee keer met de kop ervoor vergeleken en A één keer. Wie een nieuwe kop vaker "beter" dan "slechter" noemt, gaf B bij het gewoon optellen een voorsprong zonder dat er een verschil was.
+   - Is er maar van één kant een vergelijking, dan is die neiging niet weg te strepen en telt hij voor de helft (`ONE_SIDED`).
 2. **Sterren.** Het gemiddelde verschil in sterren tussen variant en controle. Een halve ster telt als `LIKING_PER_VOTE` = 1 stem.
 3. **Beslissing.** De variant wint vanaf een score van +1 (`DECIDE`) en de controle vanaf −1. Daartussen is er geen duidelijk verschil. Zonder stemmen en zonder sterren aan beide kanten: "te weinig geproefd".
 
 In de app:
-- Na het proeven van kop 4 komt het scherm "Uitslag van de proef", bijvoorbeeld: "1 deel kraan, 1 deel demiwater wint. Kop 2 en 4 (…) waren per saldo 3 keer beter dan de kop ervoor (3 vergelijkingen) en kregen gemiddeld 0,5 ster meer."
+- Na het proeven van kop 4 komt het scherm "Uitslag van de proef", bijvoorbeeld: "1 deel kraan, 1 deel demiwater wint. Kop 2 en 4 (…) waren allebei beter dan de kop ervoor; kop 3 (puur kraanwater) was slechter. Kop 2 en 4 kregen gemiddeld 0,5 ster meer."
 - De berekende keuze staat al aan, maar je kunt een andere kiezen. Die keuze wordt een `pair.trial` met `kind` gelijk aan de hefboom.
 - Is kop 4 niet geproefd, dan telt de uitslag uit de koppen toch (`seriesOutcomes`, `recorded: false`). Vergeten te proeven kwam vaak voor (28 nov).
 
@@ -53,7 +55,16 @@ In de app:
 |---|---|---|
 | techniek | de techniek wordt de standaard voor deze zak en telt mee voor vergelijkbare zakken (`technique.ts`, zoals een gewonnen paar) | blijft de techniek van nu; deze variant komt bij deze zak niet terug |
 | water | Proeven biedt "Zet {mengsel} vast" aan; dat zet Meer → Water | water van nu; er komt geen waterproef meer (water geldt voor alle koffie, dus één beslissing is genoeg) |
-| maling | de molen adviseert voor deze zak voortaan die klik ernaast (`grind_time.trial_won`, hooguit ±2) | geen maalproef meer voor deze zak |
+| maling | de molen adviseert voor deze zak voortaan die klik ernaast (`grind_time.trial_won`, hooguit ±2) | de gewone klik blijft; geen maalproef meer voor deze zak |
+
+**De klik na een maalproef** (`grindPreferenceFor`, sinds 26 dec 2026). De molen gaat uit van de klik van de laatste kop. Zit daar iets van een proef in (kop 2 en 4, of een latere kop die de voorkeur al had), dan gaat dat er eerst af. Een gewonnen voorkeur komt er daarna één keer bij. Nagespeeld met Kasuya en een gewone klik van 17:
+
+| Uitslag | Klik van de vijf koppen erna, eerst | Nu |
+|---|---|---|
+| grover wint | 19, 20, 21, 22, 19 | 18, 18, 18, 18, 18 |
+| gewone klik wint, geen verschil of niet geproefd | 18, 18, 18, 18, 18 | 17, 17, 17, 17, 17 |
+
+Een maalproef gaat niet buiten het bereik waarin de molen adviseert (V60 klik 8 tot 25), en de voorkeur ook niet.
 
 ## De smaaklus
 
@@ -112,20 +123,21 @@ Rekenvoorbeeld met de waarden die Jelle opgaf (waterstofcarbonaat 123 mg/L, hard
 - Een oordeel over "de vorige kop" uit het geheugen is 1,4 keer zo ruizig als twee koppen blind naast elkaar.
 - De sterren volgen de ervaren kwaliteit: 0,5 ster per eenheid effect, rond 3,75.
 
-Op de beste techniek, in procenten van de koppen:
+Op de beste techniek, in procenten van de koppen (opnieuw gemeten op 26 dec 2026, met de stemmen per kant):
 
 | Wereld | Altijd Kasuya | Blind paar (regels + proeven) | Om en om | Om en om, 55 % geproefd | Proef elke techniek |
 |---|---|---|---|---|---|
-| regels kloppen deels (50 %) | 23 | 47 | 43 | 40 | 26 |
-| regels kloppen vaak (80 %) | 28 | 60 | 56 | 51 | 27 |
-| regels kloppen niet (0 %) | 13 | 18 | 17 | 15 | 25 |
+| regels kloppen deels (50 %) | 23 | 47 | 43 | 39 | 26 |
+| regels kloppen vaak (80 %) | 28 | 60 | 55 | 51 | 27 |
+| regels kloppen niet (0 %) | 13 | 18 | 16 | 15 | 25 |
 | klein verschil tussen technieken | 23 | 42 | 40 | 38 | 22 |
-| veel ruis in de proef | 23 | 44 | 41 | 38 | 22 |
+| veel ruis in de proef | 23 | 44 | 40 | 38 | 22 |
 | groot verschil tussen technieken | 23 | 50 | 45 | 41 | 28 |
 
-- **Om en om** kost tegen een blind paar 2 tot 5 punten. Tegen geen proef wint het 4 tot 28 punten.
-- **Gevoeligheid:** met het geheugen 2 keer zo ruizig (in plaats van 1,4) is het 42 % in de 50 %-wereld (38 % bij 55 % geproefd).
-- **Beslisregel:** gekozen in dezelfde opstelling. Drempel 1 was in elke wereld gelijk aan of net beter dan 1,5 of 2. Het gewicht van de sterren (0,5 of 1 stem per halve ster) maakte weinig uit.
+- **Om en om** kost tegen een blind paar 2 tot 5 punten. Tegen geen proef wint het 3 tot 27 punten.
+- **Gevoeligheid:** met het geheugen 2 keer zo ruizig (in plaats van 1,4) is het 41 % in de 50 %-wereld (38 % bij 55 % geproefd).
+- **Beslisregel:** gekozen in dezelfde opstelling. Drempel 1 was in elke wereld gelijk aan of net beter dan 1,5 of 2, ook met de stemmen per kant. Drempel 0,75 scheelde hooguit 1 punt. Het gewicht van de sterren (0,5 of 1 stem per halve ster) en van vergelijkingen van één kant (0, 0,5 of 1) maakte weinig uit.
+- **Stemmen per kant of opgeteld:** in deze opstelling scheelt het 0 tot 1 punt. Die kent namelijk geen neiging om de nieuwste kop beter te noemen, en die is de reden voor de wijziging. Met de verdeling uit Jelles eigen antwoorden (13 keer beter, 6 gelijk, 2 slechter) en zónder echt verschil: opgeteld wint B in 43 % en A in 17 %, per kant allebei in 23 %.
 - **Poort in `series.test.ts`:** om en om ligt minstens 12 punten boven altijd Kasuya, met 55 % geproefd minstens 8 punten, en hooguit 8 punten onder het blinde paar.
 - **Grenzen:** de opstelling toetst alleen de techniekproef. Water en maling hebben geen gesimuleerde wereld. Voor die twee is er geen gegeven waarop je zo'n wereld eerlijk kunt bouwen. Daarom zijn ze een proef, geen regel.
 

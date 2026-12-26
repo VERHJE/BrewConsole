@@ -34,7 +34,8 @@ Engine 2 leert het effect van een klik pas na 6 zetsels met minstens twee stande
 - **Stapgrootte:** 1 klik zolang er voor deze techniek nog geen doorlooptijd is gelogd, daarna 2, 3 en hooguit 4 klikken. De natuurkundige verwachting is een beginpunt, geen bewijs.
 - **Laat de klik met rust** zolang de kans op 'in de band' minstens 80 % is én het verwachte einde binnen 20 s van het doel ligt.
 - **Anders** de klik (±4) waarvan het verwachte einde het dichtst bij het doel ligt, mits dat het einde minstens 8 s dichter brengt of de kans met minstens 10 punten verhoogt.
-- **Huidige klik:** de geplande, anders de laatste van deze zak, van deze techniek, de laatste van alle, en zonder gegevens 16.
+- **De melding "Het einde wijkt af van het doel …"** komt alleen als er geen betere klik is én het verwachte einde buiten de band en meer dan 20 s van het doel ligt (sinds 26 dec 2026). Een doel van één tijdstip (Hoffmann, 3:30) heeft geen band. De kans "in de band" is daar altijd 0, en de melding kwam dus ook bij een verwacht einde van precies 3:30.
+- **Huidige klik:** de geplande, anders de laatste van deze zak, van deze techniek, de laatste van alle, en zonder gegevens 16. Wat er door een maalproef bij kwam, gaat er eerst af (doc 20).
 
 ## De molen (Timemore Chestnut C3S Pro)
 

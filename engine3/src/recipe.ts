@@ -87,15 +87,15 @@ function temperature(def: TechniqueDef, roast: RoastLevel | null | undefined): {
   const dark = roast === 'dark' || roast === 'medium_dark';
   // Aannames voor donkere branding (klasse C), besluit Jelle 5 nov 2026.
   if (def.id === 'hoffmann_ultimate') {
-    if (roast === 'dark') return { tempC: 88, source: 'donker: 88 °C (secundaire bron, klasse C; aanname)' };
+    if (roast === 'dark') return { tempC: 88, source: 'aanname voor donkere branding, uit gidsen van anderen' };
     return { tempC: r.tempC, source: 'Hario USA: zo heet mogelijk, net van de kook' };
   }
   if (def.id === 'wendelboe') {
-    if (roast === 'dark') return { tempC: 83, source: 'donker: Philocoffea-regel 83 °C (aanname)' };
-    if (dark) return { tempC: 88, source: 'medium-donker: Philocoffea-regel 88 °C (aanname)' };
-    return { tempC: r.tempC, source: '96 °C is een aanname (klasse C); de bron noemt geen getal' };
+    if (roast === 'dark') return { tempC: 83, source: 'aanname voor donkere branding, naar de regel van Philocoffea' };
+    if (dark) return { tempC: 88, source: 'aanname voor medium-donkere branding, naar de regel van Philocoffea' };
+    return { tempC: r.tempC, source: 'aanname; de gids van Wendelboe noemt geen getal, sites die hem overnemen geven 96 °C' };
   }
-  return { tempC: r.tempC, source: r.tempC === null ? null : (r.tempNote ?? 'bron') };
+  return { tempC: r.tempC, source: r.tempC === null ? null : (r.tempWhy ?? r.tempNote ?? 'uit de bron') };
 }
 
 function endBand(def: TechniqueDef): Band<Seconds> | null {

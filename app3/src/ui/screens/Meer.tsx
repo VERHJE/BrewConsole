@@ -173,7 +173,7 @@ function Molen(): JSX.Element {
       {chart && <GrindChart data={chart} />}
       <Calibration />
       <ZeroCheck />
-      {!g.learned && <p class="banner">Tik bij elke giet op “Doorgelopen” en zet een paar koppen met 3 klikken verschil; dan leert de molen jouw waarde.</p>}
+      {!g.learned && <p class="banner">Tik op “Alles doorgelopen” zodra het water door de koffie is, en zet een paar koppen met 3 klikken verschil; dan leert de molen jouw waarde.</p>}
     </section>
   );
 }
@@ -278,7 +278,7 @@ export function Meer({ route }: { route: Route }): JSX.Element {
 <div class="mcol">
           <h2 class="group-h">Gedrag</h2>
           <ul class="list grouped">
-            <Entry to="voorkeuren" icon={<IconSliders />} title="Voorkeuren" sub="Hoe proeven, vragen en de timer werken" />
+            <Entry to="voorkeuren" icon={<IconSliders />} title="Voorkeuren" sub="Lettertype en de signalen van de timer" />
           </ul>
           <h2 class="group-h">Gegevens en app</h2>
           <ul class="list grouped">

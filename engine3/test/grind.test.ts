@@ -235,3 +235,22 @@ test('spreiding tussen zakken: ±0,25, dus een nieuwe zak krijgt een duidelijk b
   assert.ok(fresh.sdLn > known.sdLn + 0.05, `${fresh.sdLn} tegen ${known.sdLn}`);
   assert.ok(fresh.sdLn > Math.hypot(GRIND_PRIORS.noiseSd, 0.2), 'de spreiding van ±0,25 zit in de band van een nieuwe zak');
 });
+
+test('een doel van één tijdstip (Hoffmann 3:30): geen melding als het einde daar vlakbij verwacht wordt (review 26 dec 2026)', () => {
+  const NOTE = /Het einde wijkt af van het doel/;
+  const HOF = { technique: 'hoffmann_ultimate' as TechniqueId, waterG: 357, doseG: 19.5, lastPourAtSec: 75, targetEnd: { lo: 210, mid: 210, hi: 210 } };
+  const cups = (tail: number, click: number): EngineEvent[] => Array.from({ length: 10 }, (_, i) => cup(`h${i}`, 'b', AT0 + i * 10_000, { technique: 'hoffmann_ultimate', water: 357, dose: 19.5, click, bedDry: 75 + tail })).flat();
+  // Klik 8 is de fijnste stand die de molen adviseert. Rond 3:23 is dat goed genoeg: geen melding en geen "te snel".
+  const near = plan(cups(128, 8), { ...HOF, currentClick: 8 });
+  assert.ok(Math.abs(near.predictedEnd.mid - 203) < 6, `${near.predictedEnd.mid}`);
+  assert.equal(near.advice, null);
+  assert.deepEqual([near.code, near.warnings.filter(w => NOTE.test(w))], ['ok', []]);
+  // Precies op het doel ook niet.
+  const exact = { lo: near.predictedEnd.mid, mid: near.predictedEnd.mid, hi: near.predictedEnd.mid };
+  assert.deepEqual(plan(cups(128, 8), { ...HOF, targetEnd: exact, currentClick: 8 }).warnings.filter(w => NOTE.test(w)), []);
+  // Loopt hij op de fijnste stand echt veel te snel door, dan blijft de melding staan.
+  const far = plan(cups(85, 8), { ...HOF, currentClick: 8 });
+  assert.equal(far.advice, null);
+  assert.equal(far.code, 'too_fast');
+  assert.equal(far.warnings.filter(w => NOTE.test(w)).length, 1);
+});

@@ -76,7 +76,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       tempC: 94, tempNote: 'Pull & Pour noemt 91 tot 96 °C; 94 °C is het midden van die band.',
       grind: 'medium-grof',
       pours: [
-        { atSec: 0, toG: 50, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Ongeveer 50 g, minstens 20 seconden, daarna wachten.', after: 'Laat bloemen tot 0:45.' },
+        { atSec: 0, toG: 50, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Ongeveer {giet}, minstens 20 seconden, daarna wachten.', after: 'Laat bloemen tot 0:45.' },
         { atSec: 45, toG: 385, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Eén langzame, doorlopende giet vanuit het midden naar buiten; ongeveer 2 minuten.' }
       ],
       prep: ['Spoel het filter en verwarm de kan voor; gooi het water weg.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
@@ -129,8 +129,8 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       grind: 'medium-grof',
       pours: [
         { atSec: 0, toG: 150, style: 'spiral', styleGiven: false, agitationAfter: 'stir', waitForDrain: false, drainCue: null, tip: 'Bloem van ongeveer 3,5 × de dosis.', after: 'Roer zodat alle koffie nat is. Laat bloemen 45 seconden.' },
-        { atSec: 45, toG: 450, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Eerst fel wiebelend over de donkere plekken, dan zacht in een spiraal, tot 450 g of dicht bij de rand. Giet over de donkere plekken en vermijd de lichte.' },
-        { atSec: 105, toG: 700, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Giet tot 700 g, of tot het slurry-niveau ongeveer gelijk is aan de bovenkant van de Chemex.' }
+        { atSec: 45, toG: 450, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Eerst fel wiebelend over de donkere plekken, dan zacht in een spiraal, tot {tot} of dicht bij de rand. Giet over de donkere plekken en vermijd de lichte.' },
+        { atSec: 105, toG: 700, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Giet tot {tot}, of tot het slurry-niveau ongeveer gelijk is aan de bovenkant van de Chemex.' }
       ],
       prep: ['Spoel het filter en verwarm de kan voor; gooi het water weg.', 'De dikke kant (drie lagen) van het filter zit tegen de tuit; de enkele laag zit er vanaf.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Op ongeveer 4:00 moet je dicht bij het doelvolume zijn (let op de glazen bel aan de zijkant van de kan). Til het filter voorzichtig op en laat het even boven de kan uitdruppelen; haal het dan weg en swirl de kan.'],
@@ -155,10 +155,10 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       tempC: 97, tempNote: 'Blue Bottle: 205 tot 210 °F (96 tot 99 °C); 97 °C is het midden van die band.',
       grind: 'medium-grof, iets fijner dan French press (zeezout)',
       pours: [
-        { atSec: 0, toG: 100, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Bloem van ongeveer 100 g. Vanuit het midden naar buiten en terug tot alle koffie nat is; een rondje duurt ongeveer een seconde.' },
+        { atSec: 0, toG: 100, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Bloem van ongeveer {giet}. Vanuit het midden naar buiten en terug tot alle koffie nat is; een rondje duurt ongeveer een seconde.' },
         { atSec: 45, toG: 300, style: 'spiral', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Hetzelfde patroon, naar de rand van de koffie en weer terug. Niet direct op het filter gieten. Het water moet bijna helemaal doorlopen zijn voor de volgende giet.' },
         { atSec: 110, toG: 500, style: 'spiral', agitationAfter: 'none', waitForDrain: true, drainCue: 'Blue Bottle: het water moet bijna helemaal door de koffie zijn voor je weer giet', tip: 'Hetzelfde patroon. Daarna weer laten doorlopen.' },
-        { atSec: 190, toG: 700, style: 'spiral', agitationAfter: 'none', waitForDrain: true, drainCue: 'idem', tip: 'Hetzelfde patroon tot 700 g.' }
+        { atSec: 190, toG: 700, style: 'spiral', agitationAfter: 'none', waitForDrain: true, drainCue: 'idem', tip: 'Hetzelfde patroon tot {tot}.' }
       ],
       prep: ['Verwarm de ketel (ongeveer vol) tot 96 tot 99 °C: genoeg om de Chemex voor te verwarmen en te brouwen.', 'De drie lagen van het filter tegen de tuit. Spoel het filter grondig en gooi het water weg (verwarmt de kan, zorgt voor een goede afsluiting, haalt smaak van het papier).', 'Schud het bed vlak en zet de weegschaal op nul.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Klaar na ongeveer 4 minuten; langer is niet ongewoon, vooral bij lichtgebrande koffie van grote hoogte. Als het water uitgedruppeld is: filter weg.'],
@@ -187,7 +187,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
         { atSec: 45, toG: 300, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Raak eerst het midden, cirkel naar buiten en kom terug naar het midden; giet daar vrij zwaar. Het bed komt ongeveer halverwege de kan.' },
         { atSec: 90, toG: 500, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Blijf in het midden gieten; het hoort daar te borrelen. Het bed loopt iets hoger dan de vorige keer.' },
         { atSec: 150, toG: 700, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Blijf in het midden gieten; let op het borrelen. Dit brengt het bed bijna bij de bovenkant van de Chemex.' },
-        { atSec: 210, toG: 900, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Giet in het midden tot 850 g, dan langzaam naar buiten cirkelen om alles naar beneden te wassen en terug naar het midden voor de laatste 50 g. Klaar met gieten rond 4:00.' }
+        { atSec: 210, toG: 900, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Giet in het midden tot {850 g}, dan langzaam naar buiten cirkelen om alles naar beneden te wassen en terug naar het midden voor de laatste {50 g}. Klaar met gieten rond 4:00.' }
       ],
       prep: ['Spoel het filter met heet water en gooi het weg. De drie lagen tegen de tuit.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Het uitlopen duurt tot ongeveer 6 minuten, maximaal 7. Duurt het langer, maal dan nog grover.'],
@@ -213,11 +213,11 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       grind: 'zeer grof: 30 klikken op een Comandante C40, ongeveer 900 µm',
       startClick: { click: 22, source: 'Hedrick: 30 klikken Comandante C40 (ca. 900 µm); converters (Beean, Brewfolio 21; Coffeemaster 23) geven voor de Timemore C3S Pro 21 tot 23 klikken; 22 is het midden (klasse C)' },
       pours: [
-        { atSec: 0, toG: 100, style: 'spiral', agitationAfter: 'swirl', waitForDrain: false, drainCue: null, tip: 'Bloem van 100 g, vanuit het midden naar buiten.', after: 'Swirl tot de klonten weg zijn en het gas eruit is; niet overdrijven, anders schieten er fijne deeltjes uit het bed en slibt het filter dicht.' },
-        { atSec: 30, toG: 200, style: 'spiral', styleGiven: false, agitationAfter: 'swirl', waitForDrain: false, drainCue: null, tip: 'Een tweede bloem van 100 g (de koffie is ongeveer een week oud: er zit gas achter de korst).', after: 'Weer swirlen tot de klonten weg zijn.' },
-        { atSec: 60, toG: 400, style: 'circles', agitationAfter: 'gentle_swirl', waitForDrain: false, drainCue: null, tip: 'Een agressieve giet van 200 g, cirkels ongeveer in het midden. Niet te fel, anders slibt het.', after: 'Direct een lichte, zachte swirl, zodat het bed weer kan zakken en kanalen minder kans krijgen.' },
-        { atSec: 120, toG: 550, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Giet 150 g. Het water koelt in het glas snel af; houd de agitatie laag.' },
-        { atSec: 180, toG: 650, style: 'spiral', styleGiven: false, agitationAfter: 'gentle_swirl', waitForDrain: false, drainCue: null, tip: 'De laatste 100 g zachter, zodat er minder fijne deeltjes en bittere stoffen in de kop komen.', after: 'Eén kleine swirl om af te ronden.' }
+        { atSec: 0, toG: 100, style: 'spiral', agitationAfter: 'swirl', waitForDrain: false, drainCue: null, tip: 'Bloem van {giet}, vanuit het midden naar buiten.', after: 'Swirl tot de klonten weg zijn en het gas eruit is; niet overdrijven, anders schieten er fijne deeltjes uit het bed en slibt het filter dicht.' },
+        { atSec: 30, toG: 200, style: 'spiral', styleGiven: false, agitationAfter: 'swirl', waitForDrain: false, drainCue: null, tip: 'Een tweede bloem van {giet} (de koffie is ongeveer een week oud: er zit gas achter de korst).', after: 'Weer swirlen tot de klonten weg zijn.' },
+        { atSec: 60, toG: 400, style: 'circles', agitationAfter: 'gentle_swirl', waitForDrain: false, drainCue: null, tip: 'Een agressieve giet van {giet}, cirkels ongeveer in het midden. Niet te fel, anders slibt het.', after: 'Direct een lichte, zachte swirl, zodat het bed weer kan zakken en kanalen minder kans krijgen.' },
+        { atSec: 120, toG: 550, style: 'spiral', styleGiven: false, agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Giet {giet}. Het water koelt in het glas snel af; houd de agitatie laag.' },
+        { atSec: 180, toG: 650, style: 'spiral', styleGiven: false, agitationAfter: 'gentle_swirl', waitForDrain: false, drainCue: null, tip: 'De laatste {giet} zachter, zodat er minder fijne deeltjes en bittere stoffen in de kop komen.', after: 'Eén kleine swirl om af te ronden.' }
       ],
       prep: ['Spoel het filter grondig (er zit veel papier, de smaak is merkbaar) en gooi het water weg; Hedrick raadt het gebleekte filter aan.', 'Leg een stokje (glas, eetstokje of dun) in de Chemex voor de luchtopening en zet de weegschaal op nul.', 'Doe de koffie in het filter en draai met een stokje een kuiltje in het bed, zodat het bed met weinig beweging nat wordt.', 'Optioneel (Hedrick): knip het filter bij naar twee en twee lagen, of dek de geul af met een stukje siliconen.', 'Let op de luchtopening bij de tuit: het papier mag de geul niet dichtplakken (dan valt het doorlopen stil). Gebeurt dat, zet dan een stokje in de kan.'],
       finish: ['Het uitlopen duurt hier ongeveer 5 minuten; 4:30 is het snelste dat je verwacht, het kan oplopen tot 7 of 8 minuten en dat is goed. Pas bij 15 tot 20 minuten is er iets mis.'],
@@ -242,7 +242,7 @@ export const CHEMEX_TECHNIQUES: readonly TechniqueDef[] = [
       tempC: 98, tempNote: 'Ox Coffee: ongeveer 209 °F (98 °C), net onder de kook.',
       grind: 'grof, zoals koosjer zout',
       pours: [
-        { atSec: 0, toG: 65, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Bloem van 65 g, in het midden beginnen; richt de eerste paar gram in het kuiltje.' },
+        { atSec: 0, toG: 65, style: 'center', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'Bloem van {giet}, in het midden beginnen; richt de eerste paar gram in het kuiltje.' },
         { atSec: 35, toG: 215, style: 'circles', agitationAfter: 'none', waitForDrain: false, drainCue: null, tip: 'In kleine cirkels. Houd de stroom rustig en gelijkmatig: niet te snel en niet aan de ene kant zwaar en aan de andere dun.' },
         { atSec: 75, toG: 360, style: 'circles', styleGiven: false, agitationAfter: 'swirl', waitForDrain: false, drainCue: null, tip: 'Giet alles voor 2:00 erin.', after: 'Een zachte swirl bovenin, zodat de koffie van de zijkant van het filter terugkomt en het bed vlak is.' }
       ],

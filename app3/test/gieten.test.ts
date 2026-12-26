@@ -113,3 +113,30 @@ test('finishSourceNote: alleen bij een geleerde eindtijd én een tijd in de aanw
   assert.equal(finishSourceNote(['Haal de V60 eraf op 3:30.'], 'own', { lo: 190, hi: 240 }), null, 'de bron valt binnen de verwachting');
   assert.equal(finishSourceNote(['Laat alles doorlopen (meestal tussen 2:30 en 3:30).'], 'own', { lo: 100, hi: 140 }), 'De bron noemt 2:30 en 3:30; bij jou verwacht de app 1:40–2:20. De molen stuurt de maling bij naar de tijd van de bron.');
 });
+
+test('hoeveelheden in de aanwijzingen komen uit het recept, bij elke grootte en elke techniek (review 26 dec 2026)', () => {
+  // De melding van Jelle: de timer zei bij giet 2 "tot 300 g" waar het recept 214 g vroeg.
+  assert.equal(pourGuide(recipe('hoffmann_ultimate', 19.5, 357), 1).tip, 'In ongeveer 30 seconden tot 214 g.');
+  // Bij de hoeveelheid van de bron staat er precies wat de bron zegt.
+  assert.equal(pourGuide(recipe('hoffmann_ultimate', 30, 500), 1).tip, 'In ongeveer 30 seconden tot 300 g.');
+  assert.match(pourGuide(recipe('gagne', 22, 352), 2).tip!, /tot 352 g\./);
+  assert.equal(pourGuide(recipe('hedrick_one_and_done', 15, 225), 0).tip, 'In een spiraal, ongeveer 7,5 g per seconde (ongeveer 6 seconden).');
+  assert.match(pourGuide(recipe('hedrick_one_and_done', 15, 225), 2).tip!, /ongeveer 13 seconden/);
+  assert.match(pourGuide(recipe('chemex_onyx', 55, 900), 4).tip!, /tot 850 g, .*laatste 50 g\./);
+  for (const t of TECHNIQUES) for (const waterG of [t.reference.waterG, 240, 357, 613]) {
+    const r = recipe(t.id, waterG / 16, waterG);
+    r.pours.forEach((p, i) => {
+      const g = pourGuide(r, i);
+      for (const s of [g.tip, g.after?.detail]) {
+        if (!s) continue;
+        assert.doesNotMatch(s, /[{}]|NaN|undefined/, `${t.id} giet ${i + 1}: ${s}`);
+        // Elk genoemd gewicht is het totaal of de hoeveelheid van deze giet, of (Onyx) een tussenstand daaronder.
+        for (const m of s.matchAll(/(\d+) g\b(?! per seconde)/g)) {
+          const n = Number(m[1]);
+          if (t.id === 'chemex_onyx') assert.ok(n <= p.toG, s);
+          else assert.ok(n === p.toG || n === p.addG, `${t.id} giet ${i + 1} (tot ${p.toG}, +${p.addG}): ${s}`);
+        }
+      }
+    });
+  }
+});
