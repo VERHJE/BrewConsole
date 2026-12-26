@@ -21,6 +21,7 @@ Een proef is een reeks van 4 koppen van dezelfde zak, om en om: kop 1 en 3 de co
 - **Bij een techniekproef krijgt elke techniek zijn eigen klik** (sinds 26 dec 2026). A blijft op de klik van kop 1. B begint op de klik die bij die techniek hoort (doc 13) en mag na zijn eerste kop bijstellen. Eerst kreeg B de klik van A: Wendelboe giet voor het laatst op 1:00 en Kasuya op 2:40, dus op dezelfde klik loopt een van de twee ver naast zijn eigen doel en proef je dat mee. De proef vergelijkt nu dus twee technieken zoals je ze echt zou zetten, niet alleen het gietschema.
 - **Welke kop het is:** elke geplande kop krijgt `trialId` en `trialArm` (controle of variant) in `brew.plan`. De engine leest de lopende proef uit het logboek (`activeSeries`): de laatst gezette kop van de zak hoort bij een proef zonder uitslag.
 - **Starten:** het voorstel staat in Zetten direct onder het recept (U10), met de knop "Begin de proef: kop 1, …". "Start zetsel" blijft een gewone kop.
+- **Een andere maat of een ander doel tijdens de proef** (sinds 26 dec 2026): het recept van kop 1 blijft staan, en het advies zegt dat, met de weg eruit ("Deze keer zonder proef"). Vanaf 15 g verschil in de kop. Het doel deed bij Kasuya eerst wel iets: het veranderde de eerste giet (van 76 naar 38 g bij "Rond en vol"), zodat er meer verschilde dan de hefboom. Nu geldt het doel van kop 1.
 - **Tijdens de proef:** Zetten toont "Proef om en om · kop N van 4" en "Deze kop: …". De timer toont "Proef N van 4 · …". Bij een waterproef staat het water ook bij "Voor je begint".
 - **Stoppen:** "Deze keer zonder proef" geeft het gewone recept. Een gewone kop van dezelfde zak laat de proef vervallen (zoals R11 van 28 nov).
 - **Na een proef** komt eerst één gewone kop, voordat er een nieuw voorstel komt.
@@ -42,10 +43,24 @@ De uitslag komt uit wat je bij het proeven toch al invult (`seriesVerdict`):
    - Is er maar van één kant een vergelijking, dan is die neiging niet weg te strepen en telt hij voor de helft (`ONE_SIDED`).
 2. **Sterren.** Het gemiddelde verschil in sterren tussen variant en controle. Een halve ster telt als `LIKING_PER_VOTE` = 1 stem.
 3. **Beslissing.** De variant wint vanaf een score van +1 (`DECIDE`) en de controle vanaf −1. Daartussen is er geen duidelijk verschil. Zonder stemmen en zonder sterren aan beide kanten: "te weinig geproefd".
+4. **Zekerheid** (sinds 26 dec 2026, `strength`). Vanaf een score van 3 (`CLEAR`), met een vergelijking van beide kanten, is de uitslag duidelijk. Bijvoorbeeld: alle vergelijkingen wijzen dezelfde kant op en er is een halve ster verschil. Daaronder heet een winnaar een lichte aanwijzing, en de app zegt erbij dat het ook toeval kan zijn. De app gebruikt de winnaar in beide gevallen voor deze zak: het blijft de beste schatting.
+
+Waarom de grens op 3 ligt (simulatie, 40.000 proeven per rij; de ruis per kop is een aanname, want die is niet gemeten):
+
+| Hoe koppen van elkaar verschillen | Geen echt verschil: toch een winnaar (score 1) | Geen echt verschil: toch "duidelijk" (score 3) | Verschil van een hele ster: "duidelijk" | Verschil van een halve ster: "duidelijk" |
+|---|---|---|---|---|
+| Jelles eigen antwoorden, willekeurig getrokken (21 vergelijkingen, 27 waarderingen) | 46 % | 2 % | – | – |
+| ruis 0,2 ster per kop | 61 % | 2 % | 99 % | 57 % |
+| ruis 0,3 ster per kop | 70 % | 11 % | 93 % | 49 % |
+| ruis 0,43 ster per kop (alle spreiding in Jelles sterren is toeval) | 75 % | 19 % | 81 % | 43 % |
+
+Een proef om en om vindt dus vooral grote verschillen. Een verschil van een halve ster heet ongeveer de helft van de keren een lichte aanwijzing of geen verschil.
 
 In de app:
-- Na het proeven van kop 4 komt het scherm "Uitslag van de proef", bijvoorbeeld: "1 deel kraan, 1 deel demiwater wint. Kop 2 en 4 (…) waren allebei beter dan de kop ervoor; kop 3 (puur kraanwater) was slechter. Kop 2 en 4 kregen gemiddeld 0,5 ster meer."
-- De berekende keuze staat al aan, maar je kunt een andere kiezen. Die keuze wordt een `pair.trial` met `kind` gelijk aan de hefboom.
+- Na het proeven van kop 4 komt het scherm "Uitslag van de proef", bijvoorbeeld: "1 deel kraan, 1 deel demiwater wint duidelijk. Kop 2 en 4 (…) waren allebei beter dan de kop ervoor; kop 3 (puur kraanwater) was slechter. Kop 2 en 4 kregen gemiddeld 0,5 ster meer."
+- De berekende keuze staat al aan, maar je kunt een andere kiezen. Die keuze wordt een `pair.trial` met `kind` gelijk aan de hefboom. Kies je zelf een andere winnaar, dan telt je oordeel als duidelijk.
+- **Een proefkop begint met de twee vragen waar de uitslag uit komt** (sinds 26 dec 2026): de sterren en "vergeleken met de vorige kop", samen op de eerste pagina. Opslaan kan vanaf de tweede pagina; eerst viel dat vóór deze vragen. Sla je ze toch over, dan zegt het scherm "Opgeslagen" wat er mist, met de knop "Nu invullen".
+- **Vier koppen gezet, maar te weinig ingevuld:** de proef is dan klaar, niet lopend (`undecidedSeries`). Bij de volgende kop zegt Zetten dat je de sterren in het Logboek alsnog kunt invullen; daarna komt de uitslag uit de koppen.
 - Is kop 4 niet geproefd, dan telt de uitslag uit de koppen toch (`seriesOutcomes`, `recorded: false`). Vergeten te proeven kwam vaak voor (28 nov).
 
 **Afwijking van het plan:** het plan noemde ook "doel geraakt" en gemist fruit voor de uitslag. Die sturen nu de smaaklus, maar niet de uitslag. De meetopstelling kan alleen de regel met stemmen en sterren toetsen, en die is gemeten. Doel en fruit tellen pas mee in de uitslag als een export laat zien dat ze binnen een proef iets anders zeggen dan de sterren.
@@ -55,8 +70,12 @@ In de app:
 | Hefboom | Wint de variant | Wint de controle of gelijk |
 |---|---|---|
 | techniek | de techniek wordt de standaard voor deze zak en telt mee voor vergelijkbare zakken (`technique.ts`, zoals een gewonnen paar) | blijft de techniek van nu; deze variant komt bij deze zak niet terug |
-| water | Proeven biedt "Zet {mengsel} vast" aan; dat zet Meer → Water | water van nu; er komt geen waterproef meer (water geldt voor alle koffie, dus één beslissing is genoeg) |
+| water | Proeven biedt "Zet {mengsel} vast" aan; dat zet Meer → Water | water van nu; zie hieronder wanneer er nog een waterproef komt |
 | maling | de molen adviseert voor deze zak voortaan die klik ernaast (`grind_time.trial_won`, hooguit ±2) | de gewone klik blijft; geen maalproef meer voor deze zak |
+
+**Wanneer water klaar is** (`waterOutcome`, sinds 26 dec 2026). Een duidelijke uitslag geldt voor alle koffie, want het water is voor elke zak hetzelfde. Geen verschil of een lichte aanwijzing geldt alleen voor de zak van die proef; eerst sloot elke uitslag het water voorgoed af. Op een volgende zak mag de waterproef dan terugkomen, maar pas na techniek en maling. Zet je het mengsel vast, dan is de alkaliniteit laag genoeg en komt er geen voorstel meer.
+
+Een lichte aanwijzing over techniek telt bij vergelijkbare zakken even zwaar als een duidelijke uitslag. In de meetopstelling (60 runs, zes werelden) maakte gewicht 1, 0,5 of 0 hooguit 0,7 procentpunt verschil in hoe vaak de beste techniek gezet wordt.
 
 **De klik na een maalproef** (`grindPreferenceFor`, sinds 26 dec 2026). De molen gaat uit van de klik van de laatste kop. Zit daar iets van een proef in (kop 2 en 4, of een latere kop die de voorkeur al had), dan gaat dat er eerst af. Een gewonnen voorkeur komt er daarna één keer bij. Nagespeeld met Kasuya en een gewone klik van 17:
 
@@ -76,7 +95,12 @@ De smaaklus begint als aan alle drie de voorwaarden is voldaan:
 
 Dan stelt de engine de volgende hefboom voor, één tegelijk, op volgorde van bewijs en moeite:
 
-1. **Water.** Alleen als de alkaliniteit van het water bekend is en boven 70 mg/L (als CaCO3) ligt, en er nog geen waterproef beslist is. Het mengsel komt van `waterTrialMix`: van de mengsels met meer demiwater en binnen de richtwaarden kiest die het mengsel dat het dichtst bij 40 komt.
+1. **Water.** Alleen als aan drie voorwaarden is voldaan:
+   - in minstens 2 van de laatste 4 geproefde koppen was de zuurgraad vlak of kwam het fruit niet door, en was hij niet scherp (sinds 26 dec 2026). Alkaliniteit buffert zuur; miste je body of zoet, dan is minder alkaliniteit geen antwoord;
+   - de alkaliniteit van het water is bekend en ligt boven 70 mg/L (als CaCO3);
+   - water is voor deze zak nog niet klaar (zie boven).
+
+   Het mengsel komt van `waterTrialMix`: van de mengsels met meer demiwater en binnen de richtwaarden kiest die het mengsel dat het dichtst bij 40 komt.
 2. **Techniek.** De kandidaat uit de bestaande regels (doc 14).
 3. **Maling, één klik.** Alleen als de eigen afdronk een richting geeft, en er voor deze zak nog geen maalproef beslist is.
    - Bitter of droog, en niet zuur of hol: grover.

@@ -3,9 +3,11 @@
 // Volgorde met reden: eerst wat je zonder voorkennis merkt (sterkte, zuur, afdronk), dan de blinde
 // keuze van smaakgroepen, pas daarna de notities van de zak (anders zou je ze aanvinken omdat ze op de
 // zak staan), dan waardering en oordeel over het doel.
+// Bij een kop van een proef om en om komen de sterren en de vergelijking met de vorige kop eerst: daar komt de uitslag uit, en wie
+// vanaf stap 2 opslaat, sloeg ze anders over (review 26 dec 2026, punt 7).
 
 import {
-  FLAVOR_WHEEL, effectiveEvents, factsOf, ms, g, clicks, tdsPct,
+  FLAVOR_WHEEL, effectiveEvents, factsOf, isTrialId, ms, g, clicks, tdsPct,
   type Acidity, type BrewActualsEvent, type CupFacts, type EngineEvent, type EngineState, type Finish, type GoalHit,
   type Liking, type Missed, type NoteHit, type StrengthOrd, type TastingEvent, type VsLast, type WheelCategory
 } from '../../../engine3/src/index.ts';
@@ -41,7 +43,7 @@ export const emptyDraft = (): TastingDraft => ({
   strength: null, acidity: null, finish: [], cata: [], noteHits: {}, liking: null, goalHit: null, vsLast: null, missed: null, note: '', actuals: {}
 });
 
-export type StepId = 'strength' | 'taste' | 'blind' | 'notes' | 'liking' | 'goal' | 'actuals';
+export type StepId = 'trial' | 'strength' | 'taste' | 'blind' | 'notes' | 'liking' | 'goal' | 'actuals';
 
 export interface TastingContext {
   readonly cup: CupFacts;
@@ -70,11 +72,15 @@ export function contextFor(state: EngineState, events: readonly EngineEvent[], b
   return { cup, bagNotes, previous, completedAt };
 }
 
+/** Hoort deze kop bij een proef om en om? (Een oud blind paar heeft geen kant en telt hier niet.) */
+export const isTrialCup = (c: CupFacts): boolean => isTrialId(c.trialId) && c.trialArm !== null;
+
 export function stepsFor(ctx: TastingContext): StepId[] {
-  const steps: StepId[] = ['strength', 'taste', 'blind'];
+  const trial = isTrialCup(ctx.cup);
+  const steps: StepId[] = [...(trial ? ['trial' as const] : []), 'strength', 'taste', 'blind'];
   if (ctx.bagNotes.length > 0) steps.push('notes');
-  steps.push('liking');
-  if (ctx.cup.goal !== null || ctx.previous !== null) steps.push('goal');
+  if (!trial) steps.push('liking');
+  if (ctx.cup.goal !== null || (ctx.previous !== null && !trial)) steps.push('goal');
   steps.push('actuals');
   return steps;
 }

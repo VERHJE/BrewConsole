@@ -288,7 +288,7 @@ function TrialCard({ series: s, onSeries, onSkip }: { series: TrialSeries; onSer
       <div class="card trialcard running" role="status">
         <p class="trialhead"><strong>Proef om en om · kop {s.step} van {s.of}</strong></p>
         <p>Deze kop: <b>{s.armLabel}</b>.{s.water && s.lever === 'water' ? ` Water: ${mixLabel(s.water)}.` : ''}</p>
-        <p class="meta">{pattern} Dosis, water door het bed en maling blijven gelijk. Vul bij het proeven in hoe hij was ten opzichte van de vorige kop: daar komt de uitslag uit.</p>
+        <p class="meta">{pattern} {s.lever === 'technique' ? 'Dosis en water door het bed blijven gelijk; elke techniek heeft een eigen klik.' : 'Dosis, water door het bed en maling blijven gelijk.'} Vul bij het proeven je sterren in en hoe hij was ten opzichte van de vorige kop: daar komt de uitslag uit.</p>
         <div class="actions"><button class="btn" type="button" onClick={onSkip}>Deze keer zonder proef</button></div>
         <p class="meta small-note">Zet je een kop zonder proef, dan stopt de proef.</p>
       </div>);

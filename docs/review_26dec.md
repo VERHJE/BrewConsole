@@ -72,7 +72,7 @@ Op `main` (`a69ac11`; appcode `65aa4a3`). Er is niets aan de app veranderd. Gebr
 
 1. Fouten 1, 2, 3 en 5, met de verouderde teksten (19). **Gebouwd, zie Uitvoering.**
 2. Hoffmann 1 kop (12) en de klik per techniek (6). **Gebouwd, zie Uitvoering.**
-3. Proeven betrouwbaarder: 4, 7, 8, 9, 10.
+3. Proeven betrouwbaarder: 4, 7, 8, 9, 10. **Gebouwd, zie Uitvoering.**
 4. De rest.
 
 ## Uitvoering
@@ -103,3 +103,17 @@ Alle nieuwe tests zijn ook tegen de oude engine gedraaid, en faalden daar.
 | – | "Verwacht klaar tussen 3:00 en 3:00" is nu "rond 3:00" | Test |
 
 **Wat niet zeker is.** Op Jelles eigen koppen is het voordeel van de nieuwe klikregel nog niet te meten: 6 wissels, gemiddeld 50 tegen 51 s (doc 13). De eerste klik bij Hoffmann (1 kop) is een schatting uit andere technieken.
+
+### Stap 3 (gebouwd op 26 dec 2026)
+
+| # | Wat er nu gebeurt | Gecontroleerd |
+|---|---|---|
+| 4 | De uitslag zegt "wint duidelijk" of "Lichte aanwijzing voor …, dit kan ook toeval zijn" | Simulatie van 40.000 proeven per geval: zonder echt verschil heet 2 tot 11 % duidelijk (19 % bij de meeste ruis); eerst kreeg 46 tot 75 % een winnaar zonder voorbehoud |
+| 7 | Een proefkop begint met de sterren en de vergelijking. Mist er iets, dan zegt de app dat meteen, met "Nu invullen" | Schermtests, en op het scherm |
+| 7 | Vier koppen zonder uitslag gelden niet meer als "er loopt al een proef"; de app zegt hoe je de uitslag alsnog krijgt | Test, inclusief alsnog invullen |
+| 8 | Alleen een duidelijke uitslag sluit water voor alle koffie af; anders alleen voor die zak | Test met een duidelijke, een lichte en geen uitslag, op dezelfde en op een andere zak |
+| 9 | Een waterproef komt alleen bij een vlakke zuurgraad of gemist fruit, niet bij gemiste body of zoet en niet bij een scherpe kop | Test. Op Jelles koppen geeft de smaaklus op 20 van de 22 momenten een signaal; op 15 daarvan past water |
+| 10 | Vraag je tijdens een proef een andere maat, dan zegt het advies dat de maat van kop 1 blijft | Test bij drie recepten en vier maten, en op het scherm |
+| 10b | Nieuw gevonden: een ander doel veranderde bij Kasuya halverwege de proef de eerste giet (76 naar 38 g). Nu blijft die van kop 1 | Test bij drie recepten |
+
+**Wat niet zeker is.** De ruis per kop is een aanname, dus de percentages bij 4 zijn een indicatie. Een verschil van een halve ster heet ongeveer de helft van de keren niet "duidelijk".

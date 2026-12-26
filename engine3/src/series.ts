@@ -17,7 +17,7 @@ import { mixKey, mixLabel, mixed, parseMixKey, sameMix, waterTrialMix } from './
 import type { CupFacts, FactState } from './state.ts';
 import type { Goal, Method, PairArm, PairSide, TechniqueId, TechniqueRef, TrialLever, WaterInfo, WaterMix } from './types.ts';
 
-export const SERIES_MODEL_VERSION = 'e3-series-0.1';
+export const SERIES_MODEL_VERSION = 'e3-series-0.2';
 /** Koppen per proef: A, B, A, B. */
 export const SERIES_LENGTH = 4;
 /**
@@ -29,8 +29,13 @@ export const SERIES_LENGTH = 4;
  * Review 26 dec 2026: de stemmen worden per kant gemiddeld. In A, B, A, B wordt B twee keer met de kop ervoor vergeleken en A één
  * keer. Wie een nieuwe kop vaker "beter" dan "slechter" noemt, gaf B zo een voorsprong zonder dat er een verschil was. Is er maar
  * van één kant een vergelijking, dan is die neiging niet weg te strepen en telt hij voor ONE_SIDED.
+ *
+ * Vanaf CLEAR heet het een duidelijke uitslag, daaronder een lichte aanwijzing (review 26 dec 2026, punt 4). Bijvoorbeeld: elke
+ * vergelijking wijst dezelfde kant op én er is een halve ster verschil. Zonder echt verschil haalt toeval DECIDE in 46 tot 70 % van de
+ * proeven, en CLEAR in 2 tot 11 % (simulatie met Jelles eigen antwoorden en met ruis van 0,2 en 0,3 ster per kop; de ruis is een aanname).
+ * Een verschil van een hele ster haalt CLEAR dan in 93 % of meer. Zie doc 20.
  */
-export const SERIES_DECISION = { LIKING_PER_VOTE: 1, DECIDE: 1, ONE_SIDED: 0.5 };
+export const SERIES_DECISION = { LIKING_PER_VOTE: 1, DECIDE: 1, CLEAR: 3, ONE_SIDED: 0.5 };
 /** Smaaklus: minstens zoveel misser(s) in de laatste geproefde koppen van de zak. */
 export const TASTE_LOOP = { WINDOW: 4, MIN_MISSES: 2, MIN_TASTED: 2 } as const;
 
@@ -107,9 +112,26 @@ export function activeSeries(facts: FactState, beanId: string | null): ActiveSer
   if (!last || !last.trialId || last.trialArm === null || facts.trials.has(last.trialId)) return null;
   const s = seriesFrom(facts, last.trialId, beanId);
   if (!s) return null;
-  // Een volle reeks met een uitslag uit de koppen is klaar, ook zonder vastgelegde keuze.
-  if (s.complete && seriesVerdict(facts, s).preferred !== null) return null;
-  return s;
+  // Een volle reeks is klaar, ook zonder vastgelegde keuze of zonder uitslag (review 26 dec 2026, punt 7: die laatste bleef "lopen").
+  return s.complete ? null : s;
+}
+
+/** De laatste kop van de zak maakte een proef vol, maar er is te weinig ingevuld voor een uitslag. Dan is die alsnog te krijgen. */
+export function undecidedSeries(facts: FactState, beanId: string | null): ActiveSeries | null {
+  if (!beanId) return null;
+  const last = cupsOfBean(facts, beanId).filter(gezet).at(-1);
+  if (!last || !last.trialId || last.trialArm === null || facts.trials.has(last.trialId)) return null;
+  const s = seriesFrom(facts, last.trialId, beanId);
+  return s?.complete && seriesVerdict(facts, s).preferred === null ? s : null;
+}
+
+/** Wat een kop van een proef om en om mist om mee te tellen: de sterren, de vergelijking met de andere kant, of allebei. */
+export function missingForVerdict(facts: FactState, brewId: string): { readonly stars: boolean; readonly compare: boolean } | null {
+  const c = facts.cups.get(brewId);
+  if (!c || !c.trialId || c.trialArm === null || !isTrialId(c.trialId)) return null;
+  const prev = previousTasted(facts, c, Infinity);
+  const other = prev !== null && prev.trialId === c.trialId && prev.trialArm !== null && prev.trialArm !== c.trialArm;
+  return { stars: (c.tasting?.liking ?? null) === null, compare: other && (c.tasting?.vsLast ?? null) === null };
 }
 
 /** Bij een kop: hoort hij bij een proef om en om, en welke kop van de reeks is het? */
@@ -139,9 +161,13 @@ export function armLabels(lever: TrialLever, key: string, base: Pick<SeriesBase,
 
 // ───────────────────────────── de uitslag ─────────────────────────────
 
+export type VerdictStrength = 'clear' | 'hint';
+
 export interface SeriesVerdict {
   /** null: te weinig geproefd om iets te zeggen. */
   readonly preferred: PairArm | 'none' | null;
+  /** Hoe zeker een winnaar is: duidelijk, of een lichte aanwijzing die ook toeval kan zijn. null zonder winnaar. */
+  readonly strength: VerdictStrength | null;
   /** De stemmen, per kant gemiddeld en dan opgeteld (−2 tot 2, + = de variant beter). */
   readonly votes: number;
   readonly nVotes: number;
@@ -184,10 +210,12 @@ export function seriesVerdict(facts: FactState, s: Pick<ActiveSeries, 'id' | 'cu
   const likingDiff = liking.control.length && liking.variant.length ? mean(liking.variant) - mean(liking.control) : null;
   const labels = armLabels(s.lever, s.key, s.base);
   if (nVotes === 0 && likingDiff === null) {
-    return { preferred: null, votes, nVotes, likingDiff, text: 'Te weinig geproefd om iets te zeggen: proef minstens één kop van elke kant.' };
+    return { preferred: null, strength: null, votes, nVotes, likingDiff, text: 'Te weinig geproefd om iets te zeggen: proef minstens één kop van elke kant.' };
   }
   const score = votes + (likingDiff === null ? 0 : (likingDiff / 0.5) * SERIES_DECISION.LIKING_PER_VOTE);
   const preferred: PairArm | 'none' = score >= SERIES_DECISION.DECIDE ? 'variant' : score <= -SERIES_DECISION.DECIDE ? 'control' : 'none';
+  // Duidelijk alleen met een vergelijking van beide kanten: anders kan de neiging om de nieuwste kop beter te noemen meespelen.
+  const strength: VerdictStrength | null = preferred === 'none' ? null : bothSides && Math.abs(score) >= SERIES_DECISION.CLEAR ? 'clear' : 'hint';
   // Wat er is ingevuld, per kant: zo is na te gaan waar de uitslag vandaan komt.
   const parts: string[] = [];
   const sameWord = bothSides && new Set([...against.variant, ...against.control].map(x => x.v)).size === 1;
@@ -200,8 +228,10 @@ export function seriesVerdict(facts: FactState, s: Pick<ActiveSeries, 'id' | 'cu
     const stars = Math.abs(Math.round(likingDiff * 100) / 100);
     parts.push(`Kop 2 en 4${told.length ? '' : ` (${labels.variant})`} kregen gemiddeld ${stars === 0 ? 'evenveel sterren' : `${stars.toString().replace('.', ',')} ster ${likingDiff > 0 ? 'meer' : 'minder'}`}.`);
   }
-  const head = preferred === 'variant' ? `${cap(labels.variant)} wint` : preferred === 'control' ? `${cap(labels.control)} wint` : 'Geen duidelijk verschil';
-  return { preferred, votes, nVotes, likingDiff, text: `${head}. ${parts.join(' ')}` };
+  const best = preferred === 'variant' ? labels.variant : labels.control;
+  const head = preferred === 'none' ? 'Geen duidelijk verschil' : strength === 'clear' ? `${cap(best)} wint duidelijk` : `Lichte aanwijzing voor ${best}`;
+  const tail = strength === 'hint' ? ' Dit kan ook toeval zijn.' : '';
+  return { preferred, strength, votes, nVotes, likingDiff, text: `${head}. ${parts.join(' ')}${tail}` };
 }
 /** "allebei beter", "één keer beter en één keer even goed", of bij één kop gewoon "beter". */
 function comparedText(vs: readonly (-1 | 0 | 1)[]): string {
@@ -224,6 +254,11 @@ export interface SeriesOutcome {
   readonly variant: PairSide;
   /** Vastgelegd (pair.trial) of afgeleid uit een volle reeks zonder vastgelegde keuze. */
   readonly recorded: boolean;
+  /**
+   * Hoe zeker de winnaar is, uit de koppen. Koos je zelf een andere winnaar dan de berekende, dan telt je eigen oordeel als duidelijk;
+   * een oud blind paar (twee koppen naast elkaar) ook. null zonder winnaar.
+   */
+  readonly strength: VerdictStrength | null;
 }
 
 /**
@@ -234,7 +269,10 @@ export function seriesOutcomes(facts: FactState): SeriesOutcome[] {
   const out: SeriesOutcome[] = [];
   for (const [id, tr] of facts.trials) {
     const d = tr.data;
-    out.push({ id, at: tr.at, lever: d.kind === 'technique' || d.kind === 'water' || d.kind === 'grind' ? d.kind : d.kind === 'strength' ? 'strength' : 'other', beanId: d.beanId, method: d.method, preferred: d.preferred, control: d.control, variant: d.variant, recorded: true });
+    const s = d.preferred === 'none' || !d.beanId ? null : seriesFrom(facts, id, d.beanId);
+    const v = s ? seriesVerdict(facts, s) : null;
+    const strength: VerdictStrength | null = d.preferred === 'none' ? null : v && v.preferred === d.preferred ? v.strength : 'clear';
+    out.push({ id, strength, at: tr.at, lever: d.kind === 'technique' || d.kind === 'water' || d.kind === 'grind' ? d.kind : d.kind === 'strength' ? 'strength' : 'other', beanId: d.beanId, method: d.method, preferred: d.preferred, control: d.control, variant: d.variant, recorded: true });
   }
   const seen = new Set<string>();
   for (const id of facts.cupOrder) {
@@ -246,7 +284,7 @@ export function seriesOutcomes(facts: FactState): SeriesOutcome[] {
     const v = seriesVerdict(facts, s);
     if (v.preferred === null) continue;
     const sides = sidesOf(s);
-    out.push({ id: s.id, at: s.cups[s.cups.length - 1]!.at, lever: s.lever, beanId: s.beanId, method: s.base.method, preferred: v.preferred, control: sides.control, variant: sides.variant, recorded: false });
+    out.push({ id: s.id, strength: v.strength, at: s.cups[s.cups.length - 1]!.at, lever: s.lever, beanId: s.beanId, method: s.base.method, preferred: v.preferred, control: sides.control, variant: sides.variant, recorded: false });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -282,7 +320,7 @@ export function grindBiasFor(facts: FactState, beanId: string | null, technique:
  * voorkeur (`clicks`, 0 zonder winst) er één keer bij. Review 26 dec 2026: anders schoof een gewonnen klik bij elke kop door
  * (17 → 19 → 20), en bleef de molen op de klik van kop 4 staan, ook als de gewone klik won.
  */
-export interface GrindPreference { readonly clicks: number; readonly lastClick: number; readonly included: number }
+export interface GrindPreference { readonly clicks: number; readonly lastClick: number; readonly included: number; readonly strength: VerdictStrength | null }
 export function grindPreferenceFor(facts: FactState, beanId: string | null, technique: TechniqueRef, method: Method): GrindPreference | null {
   // Dezelfde kop waar de molen van uitgaat (currentClickFor): de laatste met deze techniek van deze zak, anders van een andere zak.
   const cups = facts.cupOrder.map(id => facts.cups.get(id)!).filter(x => x.method === method && x.technique === technique && x.grindClick !== null);
@@ -291,7 +329,7 @@ export function grindPreferenceFor(facts: FactState, beanId: string | null, tech
   const clicks = grindBiasFor(facts, beanId, technique, method);
   const included = c.beanId ? grindShiftIn(facts, c, c.beanId, technique, method) : 0;
   if (clicks === 0 && included === 0) return null;
-  return { clicks, lastClick: c.grindClick!, included };
+  return { clicks, lastClick: c.grindClick!, included, strength: clicks === 0 || !beanId ? null : lastGrindTrial(facts, beanId, technique, method)?.strength ?? null };
 }
 function grindShiftIn(facts: FactState, c: CupFacts, beanId: string, technique: TechniqueRef, method: Method): number {
   const own = c.trialId === null ? null : parseTrialId(c.trialId);
@@ -304,35 +342,54 @@ function grindShiftIn(facts: FactState, c: CupFacts, beanId: string, technique: 
   return s?.complete && seriesVerdict(facts, s, c.at).preferred === 'variant' ? grindShiftOf(o) : 0;
 }
 
-/** Is er al een waterproef beslist (op welke zak dan ook)? Water geldt voor alle koffie, dus één keer is genoeg. */
-export function waterOutcome(facts: FactState): SeriesOutcome | null {
-  return seriesOutcomes(facts).filter(o => o.lever === 'water').at(-1) ?? null;
+/**
+ * Is de waterproef voor deze zak klaar? Een duidelijke uitslag geldt voor alle koffie: water is voor elke zak hetzelfde. Geen verschil of
+ * een lichte aanwijzing geldt alleen voor de zak van die proef (review 26 dec 2026, punt 8: eerst sloot die het water voorgoed af).
+ */
+export function waterOutcome(facts: FactState, beanId: string | null): SeriesOutcome | null {
+  return seriesOutcomes(facts).filter(o => o.lever === 'water' && (o.strength === 'clear' || o.beanId === beanId)).at(-1) ?? null;
 }
+const waterTriedBefore = (facts: FactState): boolean => seriesOutcomes(facts).some(o => o.lever === 'water');
 
 // ───────────────────────────── de smaaklus ─────────────────────────────
 
-export interface TasteSignals { readonly tasted: number; readonly misses: number; readonly bitterOrDrying: number; readonly sourOrHollow: number }
+export interface TasteSignals {
+  readonly tasted: number;
+  readonly misses: number;
+  /** Zuurgraad vlak of fruit gemist, en niet scherp: dat is waar minder alkaliniteit op kan helpen. */
+  readonly flatOrNoFruit: number;
+  readonly bitterOrDrying: number;
+  readonly sourOrHollow: number;
+}
 
 /** De laatste geproefde koppen van de zak: hoe vaak vlak, fruit gemist of doel niet (helemaal) geraakt, en welke kant de afdronk op wijst. */
 export function tasteSignals(facts: FactState, beanId: string | null): TasteSignals {
-  if (!beanId) return { tasted: 0, misses: 0, bitterOrDrying: 0, sourOrHollow: 0 };
+  if (!beanId) return { tasted: 0, misses: 0, flatOrNoFruit: 0, bitterOrDrying: 0, sourOrHollow: 0 };
   const recent = cupsOfBean(facts, beanId).filter(c => c.tasting).slice(-TASTE_LOOP.WINDOW);
-  let misses = 0, bitterOrDrying = 0, sourOrHollow = 0;
+  let misses = 0, flatOrNoFruit = 0, bitterOrDrying = 0, sourOrHollow = 0;
   for (const c of recent) {
     const t = c.tasting!;
     if (t.acidity === 'flat' || t.missed === 'fruit' || t.goalHit === 'no' || t.goalHit === 'almost') misses++;
+    if (t.acidity !== 'sharp' && (t.acidity === 'flat' || t.missed === 'fruit')) flatOrNoFruit++;
     if (t.finish.includes('bitter') || t.finish.includes('drying')) bitterOrDrying++;
     if (t.acidity === 'sharp' || t.finish.includes('hollow')) sourOrHollow++;
   }
-  return { tasted: recent.length, misses, bitterOrDrying, sourOrHollow };
+  return { tasted: recent.length, misses, flatOrNoFruit, bitterOrDrying, sourOrHollow };
 }
 
 /** Wat het voorstel zegt als de alkaliniteit ontbreekt (en water dus niet als eerste proef kan). */
 export const WATER_HINT = 'Eerst het water proberen? Vul bij Meer → Water de alkaliniteit in; dan kan de app een waterproef voorstellen.';
 
-/** Water is nog niet beslist, maar de alkaliniteit is onbekend: dan kan de smaaklus geen waterproef voorstellen. */
-export function waterHintNeeded(facts: FactState, water: WaterInfo | undefined): boolean {
-  return water !== undefined && water.alkalinityCaCO3 === null && !waterOutcome(facts);
+/**
+ * Is er een smaakreden voor een waterproef, en is water nog niet beslist? Alkaliniteit dempt zuur en fruit; miste je body of zoet, of was
+ * hij juist scherp, dan is minder alkaliniteit geen antwoord (review 26 dec 2026, punt 9).
+ */
+const waterReason = (facts: FactState, beanId: string | null): boolean =>
+  tasteSignals(facts, beanId).flatOrNoFruit >= TASTE_LOOP.MIN_MISSES && !waterOutcome(facts, beanId);
+
+/** Er is een reden voor een waterproef, maar de alkaliniteit is onbekend: dan kan de smaaklus hem niet voorstellen. */
+export function waterHintNeeded(facts: FactState, water: WaterInfo | undefined, beanId: string | null): boolean {
+  return water !== undefined && water.alkalinityCaCO3 === null && waterReason(facts, beanId);
 }
 
 /** Smaaklus aan voor deze zak en dit doel (dezelfde voorwaarde als in proposeSeries)? */
@@ -374,6 +431,7 @@ function unusedId(facts: FactState, lever: TrialLever, beanId: string, key: stri
 /**
  * Een nieuwe proef om en om, of null. Nooit als er al een loopt, en niet direct na een proef: eerst één gewone kop.
  * Met de smaaklus eerst water, dan techniek, dan maling; zonder smaaklus alleen een kandidaat uit de techniekregels.
+ * Is water op een andere zak al geprobeerd zonder duidelijke uitslag, dan komt het hier als laatste in plaats van als eerste.
  */
 export function proposeSeries(facts: FactState, inp: ProposeInput): SeriesProposal | null {
   const beanId = inp.beanId;
@@ -385,20 +443,23 @@ export function proposeSeries(facts: FactState, inp: ProposeInput): SeriesPropos
   const missText = `In ${sig.misses} van je laatste ${sig.tasted} koppen van deze zak was de zuurgraad vlak, kwam het fruit niet door of werd je doel niet helemaal geraakt.`;
   // Water komt eerst, maar alleen met een bekende alkaliniteit. Ontbreekt die, dan zegt het voorstel hoe je water alsnog kunt
   // proberen (6 dec 2026: zonder alkaliniteit sloeg de smaaklus het water zonder uitleg over).
-  const hint = loop && waterHintNeeded(facts, inp.water) ? ` ${WATER_HINT}` : '';
+  const hint = loop && waterHintNeeded(facts, inp.water, beanId) ? ` ${WATER_HINT}` : '';
   if (loop) {
-    // 1. Water: alleen als de alkaliniteit bekend en te hoog is, en er nog geen waterproef beslist is.
-    if (inp.water && !waterOutcome(facts)) {
+    // 1. Water: alleen bij een vlakke of fruitarme kop, als de alkaliniteit bekend en te hoog is, en water nog niet beslist is.
+    const waterTrial = (): SeriesProposal | null => {
+      if (!inp.water || !waterReason(facts, beanId)) return null;
       const mix = waterTrialMix(inp.water, inp.water.dilution);
-      if (mix && !sameMix(mix, inp.water.dilution)) {
-        const now = mixed(inp.water, inp.water.dilution).alkalinityCaCO3!;
-        const then = mixed(inp.water, mix).alkalinityCaCO3!;
-        return {
-          id: unusedId(facts, 'water', beanId, mixKey(mix)), lever: 'water', key: mixKey(mix), basis: 'taste', code: 'trial.taste_water',
-          why: `${missText} Je water heeft een alkaliniteit van ongeveer ${Math.round(now)} mg/L; de SCA mikt op ongeveer 40, en alkaliniteit dempt de zuren. Met ${mixLabel(mix)} wordt het ongeveer ${Math.round(then)}. Of je dat proeft, beslist de proef.`
-        };
-      }
-    }
+      if (!mix || sameMix(mix, inp.water.dilution)) return null;
+      const now = mixed(inp.water, inp.water.dilution).alkalinityCaCO3!;
+      const then = mixed(inp.water, mix).alkalinityCaCO3!;
+      return {
+        id: unusedId(facts, 'water', beanId, mixKey(mix)), lever: 'water', key: mixKey(mix), basis: 'taste', code: 'trial.taste_water',
+        why: `In ${sig.flatOrNoFruit} van je laatste ${sig.tasted} koppen van deze zak was de zuurgraad vlak of kwam het fruit niet door. Je water heeft een alkaliniteit van ongeveer ${Math.round(now)} mg/L; de SCA mikt op ongeveer 40, en alkaliniteit dempt de zuren. Met ${mixLabel(mix)} wordt het ongeveer ${Math.round(then)}. Of je dat proeft, beslist de proef.`
+      };
+    };
+    const waterLast = waterTriedBefore(facts);
+    const first = waterLast ? null : waterTrial();
+    if (first) return first;
     // 2. Techniek uit de regels.
     if (inp.techniqueCandidate) {
       const t = inp.techniqueCandidate.variant;
@@ -414,7 +475,7 @@ export function proposeSeries(facts: FactState, inp: ProposeInput): SeriesPropos
       return { id: unusedId(facts, 'grind', beanId, key), lever: 'grind', key, basis: 'taste', code: 'trial.taste_grind',
         why: `${missText} Je proefde ${d > 0 ? 'bitter of droog' : 'zuur of hol'}; de gangbare vuistregel is dan ${d > 0 ? 'iets grover' : 'iets fijner'} malen. Of het je kop beter maakt, beslist de proef: klik ${inp.click} tegen klik ${inp.click + d}.${hint}` };
     }
-    return null;
+    return waterLast ? waterTrial() : null;
   }
   if (inp.techniqueCandidate) {
     const t = inp.techniqueCandidate.variant;
