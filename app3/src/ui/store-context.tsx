@@ -62,13 +62,10 @@ export function usePhoto(beanId: string | null, bump = 0): string | null {
 }
 
 /** Hoogtelijnen als achtergrond van het etiket (vast per naam). */
-export function Topo({ seed }: { seed: string }): JSX.Element {
+function Topo({ seed }: { seed: string }): JSX.Element {
   const paths = useMemo(() => labelContours(seed), [seed]);
   return <svg class="l-topo" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" focusable="false">{paths.map((d, i) => <path key={i} d={d} class={i % 4 === 3 ? 'major' : undefined} />)}</svg>;
 }
-
-/** Inline-stijl met de etikettint van een naam (dezelfde als op het zaketiket). */
-export function labelStyle(name: string): string { const [t1, t2] = labelTint(name); return `--l1:${t1};--l2:${t2}`; }
 
 /** Brandingsschaal: vijf boontjes, gevuld tot de graad van deze zak. */
 function RoastScale({ level }: { level: RoastLevel }): JSX.Element {
@@ -78,10 +75,10 @@ function RoastScale({ level }: { level: RoastLevel }): JSX.Element {
 
 /**
  * Foto of, zonder foto, een etiket: een donker vlak met hoogtelijnen (vast per naam) en een dunne messing lijn.
- * Klein een monogram in een zegel (op een breed raster met het land eronder), groot (zakdetail) brander, naam,
+ * Klein een monogram in een zegel groot (zakdetail) brander, naam,
  * herkomst en een brandingsschaal in serif. Ivoor tekst; alles is decoratief (aria-hidden), de tekst staat ook op het scherm.
  */
-export function BagArt({ beanId, name, bump = 0, large = false, roaster = null, meta = null, sub = null, roast = null }: { beanId: string; name: string; bump?: number; large?: boolean; roaster?: string | null; meta?: string | null; sub?: string | null; roast?: RoastLevel | null }): JSX.Element {
+export function BagArt({ beanId, name, bump = 0, large = false, roaster = null, meta = null, roast = null }: { beanId: string; name: string; bump?: number; large?: boolean; roaster?: string | null; meta?: string | null; roast?: RoastLevel | null }): JSX.Element {
   const url = usePhoto(beanId, bump);
   if (url) return <img class={large ? 'bagart photo large' : 'bagart photo'} src={url} alt="" />;
   const [t1, t2] = labelTint(name);
@@ -89,7 +86,7 @@ export function BagArt({ beanId, name, bump = 0, large = false, roaster = null, 
   if (!large) return (
     <span class="bagart label" style={style} aria-hidden="true">
       <Topo seed={name} />
-      <span class="l-seal"><span class="mono">{monogram(name)}</span>{sub && <span class="l-sub">{sub}</span>}</span>
+      <span class="l-seal">{monogram(name)}</span>
     </span>
   );
   return (

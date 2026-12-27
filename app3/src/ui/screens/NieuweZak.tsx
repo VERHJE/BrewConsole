@@ -63,8 +63,8 @@ export function Refill({ beanId }: { beanId: string }): JSX.Element {
               <option value="">Mijn volgende kop</option>
               {start.cups.map(c => <option key={c.id} value={c.id}>{cupText(c.at)}</option>)}
             </select></label>)}
-        {err && <p class="banner warn" role="alert">{err}</p>}
-        <div class="actions editor-actions"><button class="btn primary" type="submit" disabled={busy}>Nieuwe zak openen</button></div>
+        {err && <p class="banner" role="alert">{err}</p>}
+        <div class="editor-actions"><button class="btn primary" type="submit" disabled={busy}>Nieuwe zak openen</button></div>
       </form>
     </section>
   );
@@ -82,7 +82,6 @@ export function Bags({ beanId }: { beanId: string }): JSX.Element | null {
   };
   return (
     <>
-      <h2 class="sect-h">Gekochte zakken</h2>
       <ul class="bags">
         {bags.map(b => (
           <li key={b.nr}><strong>Zak {b.nr}{b.open ? ', nu open' : ''}</strong>

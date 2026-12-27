@@ -1,4 +1,4 @@
-// Stand van de synchronisatie voor Meer en Gegevens: verbonden, laatste keer, laatste automatische poging mislukt.
+// Stand van de synchronisatie voor Inzicht en Back-up: verbonden, laatste keer, laatste automatische poging mislukt.
 // Leest opnieuw na elke (automatische) synchronisatie (review 17 nov 2026, W1/W3).
 import { useEffect, useState } from 'preact/hooks';
 import { indexedDbSyncStorage } from '../core/sync.ts';

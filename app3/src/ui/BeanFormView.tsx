@@ -36,7 +36,7 @@ export function BeanFormView({ form, problems, onChange }: Props): JSX.Element {
   const used = (keys: readonly FormKey[]): boolean => keys.some(k => form.values[k] !== '' || !!problems[k]);
   const Err = ({ k }: { k: FormKey }): JSX.Element | null => problems[k] ? <div class="err" role="alert">{problems[k]}</div> : null;
   return (
-    <div>
+    <div class="n-zakvelden">
       {form.warnings.map(w => <p class="banner" key={w} role="status">{w}</p>)}
       {(['name', 'roaster', 'country'] as const).map(k => (
         <label class="field" key={k}><Label k={k} /><input name={k} value={form.values[k]} onInput={set(k)} autocomplete="off" aria-invalid={problems[k] ? 'true' : undefined} /><Err k={k} /></label>

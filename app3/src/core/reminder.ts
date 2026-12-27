@@ -1,4 +1,4 @@
-// Back-upherinnering (review 17 nov 2026, W3). Eén regel voor Meer en Gegevens: herinneren als er gegevens zijn en de laatste
+// Back-upherinnering (review 17 nov 2026, W3). Eén regel voor Inzicht en Back-up: herinneren als er gegevens zijn en de laatste
 // back-up ontbreekt of 14 dagen of ouder is. Niet als de synchronisatie in die 14 dagen gelukt is: dan staat er een
 // (versleutelde) kopie op de server. 14 dagen is een keuze (zoals al op Gegevens), geen meting.
 

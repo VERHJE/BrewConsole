@@ -1,21 +1,13 @@
-/* Eén thema: groen-espresso met goud (keuze Jelle, 10 nov 2026; eerst alleen in de timer en Proeven, nu overal).
-   Het ivoren lichte thema en het bruine donkere thema zijn vervallen. Eén palet betekent ook één keer controleren op contrast.
-   --accent: kleur voor tekst, ring en actieve onderdelen; --primary: vlak van de hoofdknop (goud op groen). */
+/* Eén thema: onyx, zand en glas (docs/ontwerp/v60.md, vastgelegd 26 dec 2026). Eén palet betekent ook één keer controleren op contrast. */
 :root {
-  --bg: #13201a; --surface: #1b2b23; --surface-2: #24372d; --line: #33493d;
-  --text: #f1e8d8; --text-2: #cfc6b5; --text-3: #a59d8c;
-  --accent: #e6c58f; --accent-ink: #1b130a; --accent-soft: #2a3a2f;
-  --primary: #e2bd84; --primary-ink: #1b130a; --star: #e6c58f;
-  --ok: #9fd3a8; --warn: #f0c47a; --bad: #f2a397;
-  --shadow-1: 0 1px 2px rgb(0 0 0 / .35), 0 6px 18px rgb(0 0 0 / .3);
-  --shadow-2: 0 2px 4px rgb(0 0 0 / .4), 0 16px 36px rgb(0 0 0 / .45);
-  --fs-xs: .8125rem; --fs-s: .9375rem; --fs-m: 1rem; --fs-l: 1.25rem; --fs-xl: 1.75rem;
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
-  --radius: 20px; --radius-s: 12px; --tap: 48px; --gutter: 16px;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --head: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --g: oklch(.165 .003 90); --v: oklch(.25 .005 85); --gloed: oklch(.39 .014 78);           /* onyx: grond, vlak, gloed */
+  --i: oklch(.97 .006 95); --i2: oklch(.855 .014 80); --r: color-mix(in oklab, var(--v) 74%, white); /* inkt, zachte inkt, randen */
+  --l: oklch(.79 .07 70); --hi: oklch(.915 .042 76); --lo: oklch(.63 .072 60);               /* zand: gewoon, licht, donker */
+  --a: var(--l); --ad: oklch(.2 .03 80);                                                      /* gekozen: vlak, en inkt daarop */
+  --metaal: linear-gradient(176deg, var(--hi) 18%, var(--l) 54%, color-mix(in oklab, var(--l) 82%, var(--lo)) 96%);
+  --knop: linear-gradient(180deg, color-mix(in oklab, var(--a) 72%, var(--hi)), var(--a) 58%, color-mix(in oklab, var(--a) 86%, var(--lo)));
+  --groot: clamp(96px, 32vw, 144px); /* het getal in de timer */
+  --goot: 22px;                      /* de marge links en rechts van een scherm */
+  --naam: 'Marcellus', Optima, serif; --tekst: 'Hanken Grotesk', system-ui, sans-serif; --dun: 260;
   color-scheme: dark;
 }
-/* Koppen in schreefloos als je dat kiest (Meer → Voorkeuren). */
-:root[data-type="sans"] { --head: var(--font); }

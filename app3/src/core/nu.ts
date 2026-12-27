@@ -1,7 +1,7 @@
-// Wat er nu op het timerscherm staat (nieuw ontwerp, stap 1): één opdracht, één groot getal en wat erna komt.
+// Wat er nu op het timerscherm staat: één opdracht, één groot getal en wat erna komt.
 //
 // Bouwt op timer.ts: de staat komt uit de gebeurtenissen en de klok, hier wordt alleen gekozen wat je ziet. Anders dan stepGuide
-// (de oude timer) is er onderscheid tussen gieten en wachten binnen één stap. Noemt de bron hoe lang een giet duurt, dan telt het
+// (waar de signalen op lopen) is er onderscheid tussen gieten en wachten binnen één stap. Noemt de bron hoe lang een giet duurt, dan telt het
 // scherm die seconden af. Noemt hij niets, dan staat er alleen tot welk gewicht, zonder seconden (docs/ontwerp/v60.md).
 
 import type { BrewTimerEvent, Recipe } from '../../../engine3/src/index.ts';

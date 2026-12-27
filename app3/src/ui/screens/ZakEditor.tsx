@@ -6,17 +6,16 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { encodePhoto } from '../photo-encode.ts';
 import { href } from '../../core/router.ts';
 import {
-  beanArchive, beanRows, beanUpsert, emptyForm, fillEmpty, formFromBean, formFromScan, sameNameBean, scanText, validateForm,
+  beanRows, beanUpsert, emptyForm, fillEmpty, formFromBean, formFromScan, sameNameBean, scanText, validateForm,
   type BeanForm, type FormKey
 } from '../../core/beans.ts';
 import type { Env } from '../../core/ids.ts';
 import type { PhotoStore } from '../../core/photos.ts';
-import { useDesign } from '../ontwerp.ts';
 import { BeanFormView } from '../BeanFormView.tsx';
 import { prefillRefill } from './NieuweZak.tsx';
 import { BagArt, useApp, useSnapshot } from '../store-context.tsx';
 
-/** Eén melding voor het volgende scherm (de zakkenlijst), bijvoorbeeld als de foto niet opgeslagen kon worden. */
+/** Eén melding voor het volgende scherm (de zak of het schap), bijvoorbeeld als de foto niet opgeslagen kon worden. */
 let notice: string | null = null;
 /** Geeft de melding één keer terug en wist hem. */
 export function takeNotice(): string | null { const n = notice; notice = null; return n; }
@@ -99,7 +98,6 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
   const [busy, setBusy] = useState(false);
   const [saveErr, setSaveErr] = useState('');
   const photo = useBagPhoto(env, photos, beanId, form, setForm);
-  const nieuw = useDesign() === 'nieuw'; // daar kom je na het opslaan op de zak zelf, en zet je hem daar ook bij Op
 
   // Vanuit de herinnering aan de branddatum: meteen bij dat veld.
   useEffect(() => { if (focusDate) document.querySelector<HTMLInputElement>('input[name=roastDate]')?.focus(); }, [focusDate]);
@@ -114,7 +112,7 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
       const ev = beanUpsert(env, beanId, r);
       await store.append([ev]);
       notice = await photo.persist(ev.data.beanId);
-      location.hash = nieuw ? href('zakken', ev.data.beanId) : href('zakken');
+      location.hash = href('zakken', ev.data.beanId);
     } catch (e) { setSaveErr(`Opslaan is mislukt: ${(e as Error).message}`); setBusy(false); }
   };
 
@@ -125,6 +123,7 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
   return (
     <section>
       <div class="head"><a class="btn" href={beanId ? href('zakken', beanId) : href('zakken')} aria-label="Terug">Terug</a><h1>{beanId ? 'Zak bewerken' : 'Zak toevoegen'}</h1></div>
+      <div class="n-kolommen"><div class="n-kolom">
       {!beanId && (
         <div class="card">
           <label class="field"><span>Plak de tekst van de zak of de webshoppagina</span>
@@ -149,17 +148,18 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
           {photo.msg && <span class="meta" role="status">{photo.msg}</span>}
         </div>
       </div>
+      </div><div class="n-kolom">
       <BeanFormView form={form} problems={problems} onChange={setForm} />
       {same && (
         <div class="banner asksdate">
-          <span role="status">Er is al een zak met de naam “{form.values.name.trim()}”{archived ? (nieuw ? ' bij Op' : ' in het archief') : ''}.{beanId ? '' : ' Heb je dezelfde koffie opnieuw gekocht? Kies dan Nieuwe zak: je koppen en wat de app leerde blijven bij elkaar. Met Opslaan maak je een aparte zak.'}</span>
+          <span role="status">Er is al een zak met de naam “{form.values.name.trim()}”{archived ? ' bij Op' : ''}.{beanId ? '' : ' Heb je dezelfde koffie opnieuw gekocht? Kies dan Nieuwe zak: je koppen en wat de app leerde blijven bij elkaar. Met Opslaan maak je een aparte zak.'}</span>
           {!beanId && <span class="btns"><a class="btn" href={href('zakken', same.id, 'nieuwe-zak')} onClick={() => prefillRefill(same.id, form.values)}>Nieuwe zak van deze koffie</a></span>}
         </div>)}
-      {saveErr && <p class="banner warn" role="alert">{saveErr}</p>}
-      <div class="actions editor-actions">
+      {saveErr && <p class="banner" role="alert">{saveErr}</p>}
+      <div class="editor-actions">
         <button class="btn primary" type="button" onClick={save} disabled={busy}>Opslaan</button>
-        {beanId && !nieuw && <button class="btn" type="button" onClick={async () => { await store.append([beanArchive(env, beanId)]); location.hash = href('zakken'); }}>Archiveren</button>}
       </div>
+      </div></div>
     </section>
   );
 }

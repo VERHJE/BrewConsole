@@ -1,4 +1,4 @@
-// Het logboek: hoe een kop heet en welke gestopte koppen je nog kunt afronden. Gedeeld door het oude en het nieuwe scherm. Zuiver.
+// Het logboek: hoe een kop heet en welke gestopte koppen je nog kunt afronden. Zuiver.
 
 import { factsOf, type EngineState } from '../../../engine3/src/index.ts';
 import { isStale, techniqueName } from './brew.ts';

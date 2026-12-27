@@ -1,4 +1,4 @@
-// Wat Vandaag vraagt over je laatste kop (nieuw ontwerp, stap 1): hoogstens één vraag, over de nieuwste kop die nog niet geproefd is.
+// Wat Vandaag vraagt over je laatste kop: hoogstens één vraag, over de nieuwste kop die nog niet geproefd is.
 // Zuiver: rijen en klok van buiten.
 
 import { localDay } from './datum.ts';

@@ -1,4 +1,4 @@
-// De lijst met zakken: sorteren, filteren en zoeken, los van hoe het eruitziet. Gedeeld door het oude scherm Zakken en het nieuwe Koffie.
+// De lijst met zakken: sorteren, filteren en zoeken, los van hoe het eruitziet. Voor screens/Koffie.tsx.
 
 import { useMemo, useState } from 'preact/hooks';
 import { beanRows, stockView, type BeanRow, type StockView } from '../core/beans.ts';

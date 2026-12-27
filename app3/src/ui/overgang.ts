@@ -1,9 +1,9 @@
 // Van scherm wisselen met een zachte overgang (View Transitions, waar de browser die kent; niet bij "verminder beweging").
 //
-// Tijdens zo'n overgang ligt er een plaat over alles wat meebeweegt, en een tik daarop bereikt het scherm niet. In het nieuwe ontwerp ging
-// het hele scherm mee en was dat gemeten een halve seconde (26 dec 2026): lang genoeg om een ster of "Terug" te missen. Daarom beweegt daar
-// nu alleen mee wat echt van plaats verandert (het onderste vlak tussen Vandaag en de timer, de foto tussen het schap en de zak); de rest
-// van het nieuwe scherm staat er meteen en is meteen te tikken. Tikken op wat nog beweegt, wordt alsnog doorgegeven.
+// Tijdens zo'n overgang ligt er een plaat over alles wat meebeweegt, en een tik daarop bereikt het scherm niet. Ging het hele scherm mee,
+// dan was dat gemeten een halve seconde (26 dec 2026): lang genoeg om een ster of "Terug" te missen. Daarom beweegt alleen mee wat echt
+// van plaats verandert (het onderste vlak tussen Vandaag en de timer, de foto tussen het schap en de zak); de rest staat er meteen en is
+// meteen te tikken. Tikken op wat nog beweegt, wordt alsnog doorgegeven.
 
 import { parseRoute } from '../core/router.ts';
 
@@ -12,7 +12,7 @@ type Doc = Document & { startViewTransition?: (cb: () => Promise<void>) => Trans
 
 export interface Shared { readonly name: 'land' | 'foto'; readonly find: string }
 
-/** Wat er meebeweegt tussen twee schermen van het nieuwe ontwerp, of null als er niets van plaats verandert. */
+/** Wat er meebeweegt tussen twee schermen, of null als er niets van plaats verandert. */
 export function sharedPart(from: string, to: string): Shared | null {
   const a = parseRoute(from).parts, b = parseRoute(to).parts;
   const today = (p: readonly string[]): boolean => p[0] === 'zetten';
@@ -50,18 +50,17 @@ function passTaps(vt: Transition): () => void {
   };
 }
 
-/** `draw` tekent het nieuwe scherm. In het oude ontwerp vloeit alles over, in het nieuwe alleen het gedeelde deel. */
-export function changeScreen(from: string, to: string, kind: 'oud' | 'nieuw', draw: () => void): void {
+/** Naar een ander scherm: `draw` tekent het, het gedeelde deel beweegt mee. */
+export function changeScreen(from: string, to: string, draw: () => void): void {
   const doc = document as Doc;
-  const part = kind === 'nieuw' ? sharedPart(from, to) : null;
+  const part = sharedPart(from, to);
   const named = new Set<HTMLElement>();
-  const move = typeof doc.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (kind === 'oud' || (part && mark(part, named)));
-  if (!move) { draw(); return; }
-  const vt = doc.startViewTransition!(() => new Promise<void>(resolve => {
+  if (!part || typeof doc.startViewTransition !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches || !mark(part, named)) { draw(); return; }
+  const vt = doc.startViewTransition(() => new Promise<void>(resolve => {
     draw();
     setTimeout(() => {
       for (const el of named) el.style.removeProperty('view-transition-name');
-      if (part) mark(part, named);
+      mark(part, named);
       resolve();
     }, 0);
   }));

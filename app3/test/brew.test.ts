@@ -4,7 +4,7 @@ import { createEngine, plan, ms, g } from '../../engine3/src/index.ts';
 import type { Env } from '../src/core/ids.ts';
 import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
-import { DEFAULT_FORM, brewPlanEvent, clock, grinderTurnLine, planBrew, pourLines } from '../src/core/brew.ts';
+import { DEFAULT_FORM, brewPlanEvent, clock, grinderTurnLine, isStale, planBrew, pourLines } from '../src/core/brew.ts';
 
 const NOW = Date.UTC(2026, 10, 5, 12);
 let n = 0;
@@ -103,4 +103,10 @@ test('molen verzetten: alleen een regel als de klik anders is dan bij de vorige 
   assert.equal(grinderTurnLine(state, click + 3), `Zet de molen op klik ${click + 3} (vorige kop: ${click}).`);
   assert.equal(grinderTurnLine(state, click + 3, id), null, 'voor die kop zelf was er geen vorige');
   assert.equal(grinderTurnLine(state, null), null);
+});
+
+test('isStale: een open kop van meer dan twaalf uur geldt als niet afgerond', () => {
+  const now = Date.UTC(2026, 0, 2, 12);
+  assert.equal(isStale(now - 11 * 3_600_000, now), false);
+  assert.equal(isStale(now - 13 * 3_600_000, now), true);
 });

@@ -1,82 +1,61 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
-import QRCode from 'qrcode';
-import { startApp, SCHEMES } from './helpers.mjs';
-
-const require = createRequire(import.meta.url);
-const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+import fs from 'node:fs';
+import { startApp, open, violations, choosePhoto, photoShown } from './helpers.mjs';
 
 let app;
 before(async () => { app = await startApp(); });
 after(async () => { await app.close(); });
 
-for (const scheme of SCHEMES) {
-  test(`foto per zak (${scheme}): kiezen, lijst, detail, Zet deze zak, verwijderen; axe schoon`, async () => {
-    const png = await QRCode.toBuffer('foto', { margin: 4, scale: 12 });
-    const page = await app.browser.newPage({ colorScheme: scheme });
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await page.goto(app.base + '#/zakken/nieuw');
-    await page.fill('input[name=name]', 'Fotozak');
-    await page.fill('input[name=country]', 'Kenia');
-    await page.setInputFiles('input[name=photo]', { name: 'zak.png', mimeType: 'image/png', buffer: png });
-    await page.waitForSelector('text=Foto klaar');
-    await page.click('button:has-text("Opslaan")');
-    await page.waitForSelector('ul.list .item strong:has-text("Fotozak")');
-    await page.waitForSelector('.thumb img.photo');
-    await page.waitForSelector('.thumb img.photo');
-    await page.reload();
-    await page.waitForSelector('.thumb img.photo');
-    await page.click('.item:has-text("Fotozak")');
-    await page.waitForSelector('.hero-photo img.photo');
-    assert.equal(await page.locator('h1').innerText(), 'Fotozak');
-    await page.evaluate(axeSource);
-    const r = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
-    assert.deepEqual(r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`), []);
-    await page.click('button:has-text("Zet deze zak")');
-    await page.waitForSelector('select[name=bean]');
-    await page.waitForFunction(() => document.querySelector('select[name=bean]').selectedOptions[0]?.textContent.includes('Fotozak'));
-    await page.goto(app.base + '#/zakken');
-    await page.click('.item:has-text("Fotozak")');
-    await page.click('a:has-text("Bewerken")');
-    await page.click('button:has-text("Foto verwijderen")');
-    await page.click('button:has-text("Opslaan")');
-    await page.waitForSelector('.thumb .bagart.label');
-    assert.equal(await page.locator('img.photo').count(), 0);
-    assert.deepEqual(errors, []);
-    await page.close();
-  });
+/** Een nieuwe zak met een foto; eindigt op de zak zelf. */
+async function photoBag(name) {
+  const w = await open(app, '#/zakken/nieuw');
+  await w.page.fill('input[name=name]', name);
+  await choosePhoto(w.page);
+  await w.page.waitForSelector('text=Foto klaar');
+  await w.page.click('button:text-is("Opslaan")');
+  await photoShown(w.page, '.n-zak .n-foto img.photo');
+  return w;
 }
 
-test('foto in de back-up: maken, alles wissen, terugzetten', async () => {
-  const png = await QRCode.toBuffer('backup', { margin: 4, scale: 12 });
-  const page = await app.browser.newPage();
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  await page.goto(app.base + '#/zakken/nieuw');
-  await page.fill('input[name=name]', 'Backupzak');
-  await page.setInputFiles('input[name=photo]', { name: 'zak.png', mimeType: 'image/png', buffer: png });
-  await page.waitForSelector('text=Foto klaar');
-  await page.click('button:has-text("Opslaan")');
-  await page.waitForSelector('.thumb img.photo');
+test('foto per zak: kiezen, op de zak, in het groot, op de plank en op Vandaag, en weer verwijderen; axe schoon', async () => {
+  const { page, close } = await photoBag('Fotozak');
+  assert.equal(await page.locator('h1').innerText(), 'Fotozak');
+  await page.reload();
+  await photoShown(page, '.n-zak .n-foto img.photo');
+  assert.deepEqual(await violations(page), []);
+  await page.click('button[aria-label="Bekijk de zak Fotozak groot"]');
+  await photoShown(page, '.n-blad img.photo.large');
+  await page.keyboard.press('Escape');
+  await page.click('button:text-is("Zet deze koffie")');
+  await photoShown(page, '.n-vandaag .n-foto img.photo');
+  await page.goto(app.base + '#/zakken');
+  await photoShown(page, '.n-koffie img.photo');
+  await page.click('a.n-open');
+  await page.click('a:text-is("Bewerken")');
+  await page.click('button:has-text("Foto verwijderen")');
+  await page.click('button:text-is("Opslaan")');
+  await page.waitForSelector('.n-zak .n-foto .bagart.label');
+  assert.equal(await page.locator('img.photo').count(), 0);
+  await close();
+});
 
+test('foto in de back-up: maken, alles wissen, terugzetten', async () => {
+  const { page, close } = await photoBag('Backupzak');
   await page.goto(app.base + '#/meer/gegevens');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('button:has-text("Back-up maken")')]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('button:text-is("Back-up maken")')]);
   await page.waitForSelector('text=met 1 foto');
-  const fs = await import('node:fs');
-  const file = await download.path();
-  const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const file = await download.path(), parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.equal(parsed.version, 2);
   assert.equal(parsed.photos.length, 1);
   assert.match(parsed.photos[0].type, /^image\/(webp|jpeg)$/);
 
   await page.fill('input[name=confirm]', 'WISSEN');
-  await page.click('button:has-text("Alles wissen")');
+  await page.click('button:text-is("Alles wissen")');
   await page.waitForSelector('text=Alles op dit toestel is gewist');
   await page.goto(app.base + '#/zakken');
-  await page.waitForSelector('text=Nog geen zakken');
+  await page.waitForSelector('.n-leeg');
+  assert.equal(await page.locator('.n-open').count(), 0);
 
   await page.goto(app.base + '#/meer/gegevens');
   await page.setInputFiles('input[type=file]', file);
@@ -84,23 +63,6 @@ test('foto in de back-up: maken, alles wissen, terugzetten', async () => {
   await page.click('button:has-text("toevoegen")');
   await page.waitForSelector('text=1 foto teruggezet');
   await page.goto(app.base + '#/zakken');
-  await page.waitForSelector('.thumb img.photo');
-  assert.deepEqual(errors, []);
-  await page.close();
-});
-
-test('foto eerst: op een laptop wordt een zak met foto een kaart met de foto bovenaan; zonder foto blijft het een rij', async () => {
-  const png = await QRCode.toBuffer('foto', { margin: 4, scale: 12 });
-  const page = await app.browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(app.base + '#/zakken/nieuw');
-  await page.fill('input[name=name]', 'Kaartzak');
-  await page.setInputFiles('input[name=photo]', { name: 'zak.png', mimeType: 'image/png', buffer: png });
-  await page.waitForSelector('text=Foto klaar');
-  await page.click('button:has-text("Opslaan")');
-  await page.waitForSelector('.item.withphoto');
-  const box = await page.locator('.item.withphoto .thumb').boundingBox();
-  const card = await page.locator('.item.withphoto').boundingBox();
-  assert.ok(box.width > 200 && Math.abs(box.width - card.width) < 4, `foto vult de kaart (${box.width} van ${card.width})`);
-  assert.ok(box.y < card.y + 4, 'foto staat bovenaan');
-  await page.close();
+  await photoShown(page, '.n-koffie img.photo');
+  await close();
 });

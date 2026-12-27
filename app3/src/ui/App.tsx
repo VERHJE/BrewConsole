@@ -1,22 +1,26 @@
 import type { JSX } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import { parseRoute, href, type Tab } from '../core/router.ts';
-import { IconBean, IconBrew, IconLog, IconMore } from './icons.tsx';
-import { useSnapshot } from './store-context.tsx';
-import { Zetten } from './screens/Zetten.tsx';
-import { Zakken } from './screens/Zakken.tsx';
-import { Logboek } from './screens/Logboek.tsx';
-import { Meer } from './screens/Meer.tsx';
-import { NieuwScherm } from './nieuw/NieuwScherm.tsx';
-import { designNow, useDesign } from './ontwerp.ts';
+import { beanRows } from '../core/beans.ts';
+import { href, parseRoute, type Route, type Tab } from '../core/router.ts';
 import { changeScreen } from './overgang.ts';
+import { Instelling, isInstelling } from './screens/Instelling.tsx';
+import { Inzicht } from './screens/Inzicht.tsx';
+import { Koffie } from './screens/Koffie.tsx';
+import { Kop, Vergelijk } from './screens/Kop.tsx';
+import { Logboek } from './screens/Logboek.tsx';
+import { NietGevonden } from './screens/NietGevonden.tsx';
+import { Refill } from './screens/NieuweZak.tsx';
+import { Proeven } from './screens/Proeven.tsx';
+import { Timer } from './screens/Timer.tsx';
+import { Vandaag } from './screens/Vandaag.tsx';
+import { Zak } from './screens/Zak.tsx';
+import { Editor } from './screens/ZakEditor.tsx';
+import { useSnapshot } from './store-context.tsx';
+import { TekenInzicht, TekenVandaag, TekenZakken } from './tekens.tsx';
 import { leave } from './terug.ts';
 
-const TABS: ReadonlyArray<readonly [Tab, string]> = [['zetten', 'Zetten'], ['zakken', 'Zakken'], ['logboek', 'Logboek'], ['meer', 'Meer']];
-const TAB_ICON: Record<Tab, () => JSX.Element> = { zetten: IconBrew, zakken: IconBean, logboek: IconLog, meer: IconMore };
-
-/** Eén scherm is het hele adres. In het oude ontwerp vloeit het over bij een ander deel van de app, niet bij elke stap daarbinnen. */
-const screenOf = (h: string): string => h.replace(/^#\/?/, '').split('/').slice(0, 2).join('/');
+/** Het menu. Inzicht staat op het adres van het vroegere Meer, zodat oude links en bladwijzers blijven kloppen. */
+const MENU: ReadonlyArray<readonly [Tab, string, () => JSX.Element]> = [['zetten', 'Vandaag', TekenVandaag], ['zakken', 'Koffie', TekenZakken], ['meer', 'Inzicht', TekenInzicht]];
 
 const hashRef = { current: location.hash };
 /** Zo ver staat het nieuwe scherm gerold: bovenaan, of waar je was in de lijst waar je naar teruggaat. */
@@ -29,11 +33,10 @@ function useHash(): string {
       const from = hashRef.current, to = location.hash;
       hashRef.current = to;
       startY = leave(from, to, window.scrollY);
-      const kind = designNow(), draw = (): void => setHash(to);
-      if (kind === 'oud' && screenOf(from) === screenOf(to)) draw(); else changeScreen(from, to, kind, draw);
+      changeScreen(from, to, () => setHash(to));
     };
     addEventListener('hashchange', on);
-    // Dit effect draait pas ná het eerste tekenen. Wisselde het adres daartussen (een tik op een tab vlak na het openen), dan was er nog
+    // Dit effect draait pas ná het eerste tekenen. Wisselde het adres daartussen (een tik op het menu vlak na het openen), dan was er nog
     // niemand die luisterde en bleef het oude scherm staan (26 dec 2026, gevonden door een CI-test die daarop vastliep).
     if (location.hash !== hashRef.current) on();
     return () => removeEventListener('hashchange', on);
@@ -51,44 +54,45 @@ function useUpdate(): ServiceWorkerRegistration | null {
   return reg;
 }
 
+/** Welk scherm er bij een adres hoort, en of je daar midden in iets zit: dan is het menu weg. */
+function screenFor(route: Route): readonly [screen: JSX.Element, alone: boolean] {
+  const [name, id, sub, extra] = route.parts;
+  if (name === 'timer' && id) return [<Timer brewId={id} />, true];
+  if (name === 'proeven' && id) return [<Proeven key={id} brewId={id} />, true];
+  if (name === 'zakken' && id === 'nieuw') return [<Formulier key="nieuw"><Editor beanId={null} /></Formulier>, true];
+  if (name === 'zakken' && id && sub === 'nieuwe-zak') return [<Formulier key={`${id}n`}><Refill beanId={id} /></Formulier>, true]; // ook voor een zak die op is
+  if (name === 'zakken' && id && sub === 'bewerken') return [<Bewerken key={`${id}e`} beanId={id} focusDate={extra === 'branddatum'} />, true];
+  if (name === 'zakken') return [id ? <Zak key={id} beanId={id} /> : <Koffie />, false];
+  if (name === 'logboek' && id === 'vergelijk' && sub && extra) return [<Vergelijk a={sub} b={extra} />, false];
+  if (name === 'logboek') return [id ? <Kop key={id} id={id} /> : <Logboek />, false];
+  if (name === 'meer') return [isInstelling(id) ? <Instelling key={id} name={id!} /> : <Inzicht />, id === 'water']; // water heeft een Opslaan onderaan
+  return [<Vandaag />, false];
+}
+
+const Formulier = ({ children }: { children: JSX.Element }): JSX.Element => <div class="n-blz n-form"><div class="n-in">{children}</div></div>;
+function Bewerken({ beanId, focusDate }: { beanId: string; focusDate: boolean }): JSX.Element {
+  const { state } = useSnapshot();
+  return beanRows(state).some(r => r.id === beanId) ? <Formulier><Editor beanId={beanId} focusDate={focusDate} /></Formulier> : <NietGevonden what="Deze zak" to="zakken" />;
+}
+
+/** Het raam om de schermen: meldingen, het scherm zelf en het zwevende menu (niet tijdens het zetten, proeven en invullen). */
 export function App({ persistent }: { persistent: boolean }): JSX.Element {
-  const hash = useHash();
-  const route = parseRoute(hash);
-  // Een ander scherm begint bovenaan. Zonder dit hield de app de scrollpositie van het vorige scherm vast: wie op Zetten
-  // naar beneden scrolde om te starten, kwam in de timer binnen met "Annuleren" boven de rand van het scherm.
+  const hash = useHash(), route = parseRoute(hash), update = useUpdate();
+  // Een ander scherm begint bovenaan. Zonder dit hield de app de scrollpositie van het vorige scherm vast.
   useLayoutEffect(() => { window.scrollTo(0, startY); }, [hash]);
-  const update = useUpdate();
   useSnapshot(); // herteken bij elke wijziging van het logboek
-  // De herbouw (docs/ontwerp/v60.md), tenzij je in Voorkeuren de oude schermen koos.
-  const nieuw = useDesign() === 'nieuw';
-  useLayoutEffect(() => {
-    // Eén kleur voor de hele pagina, ook achter de statusbalk; index.html zet dit attribuut al vóór het eerste beeld.
-    if (nieuw) document.documentElement.setAttribute('data-ontwerp', 'nieuw'); else document.documentElement.removeAttribute('data-ontwerp');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nieuw ? '#0f0e0d' : '#1e3128');
-  }, [nieuw]);
-  if (nieuw) return <NieuwScherm route={route} persistent={persistent} onUpdate={update ? () => update.waiting?.postMessage('activate') : null} />;
-  const screen = route.tab === 'zakken' ? <Zakken route={route} />
-    : route.tab === 'logboek' ? <Logboek route={route} />
-    : route.tab === 'meer' ? <Meer route={route} />
-    : <Zetten route={route} />;
+  const [screen, alone] = screenFor(route), here = route.tab === 'logboek' ? 'zakken' : route.tab;
   return (
-    <div class="app">
-      {!route.focused && (
-        <nav class="tabbar" aria-label="Hoofdmenu">
-          <span class="brandmark" aria-hidden="true">Brew<br />Console</span>
-          {TABS.map(([t, label]) => {
-            const Icon = TAB_ICON[t];
-            return (<a key={t} href={href(t)} aria-current={route.tab === t ? 'page' : undefined}><Icon />{label}</a>);
-          })}
-        </nav>
-      )}
-      <main class={route.focused ? 'main focused' : 'main'} id="main">
-        {!persistent && <p class="banner warn" role="status">Opslag in dit venster is tijdelijk: je gegevens verdwijnen als je de pagina sluit. Open de app buiten een privévenster.</p>}
-        {update && !route.focused && (
-          <p class="banner" role="status">Er is een nieuwe versie. <button class="btn" type="button" onClick={() => update.waiting?.postMessage('activate')}>Vernieuwen</button></p>
-        )}
+    <div class={alone ? 'nw' : 'nw met-menu'}>
+      <main id="main">
+        {!persistent && <p class="n-balk" role="status">Opslag in dit venster is tijdelijk: je gegevens verdwijnen als je de pagina sluit. Open de app buiten een privévenster.</p>}
+        {update && !alone && <p class="n-balk" role="status">Er is een nieuwe versie. <button class="n-link" type="button" onClick={() => update.waiting?.postMessage('activate')}>Vernieuwen</button></p>}
         {screen}
       </main>
+      {!alone && (
+        <nav class="n-menu n-glas" aria-label="Hoofdmenu">
+          {MENU.map(([tab, label, Icon]) => <a key={tab} href={href(tab)} aria-current={tab === here ? 'page' : undefined}><Icon />{label}</a>)}
+        </nav>)}
     </div>
   );
 }
