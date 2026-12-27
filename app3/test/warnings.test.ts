@@ -14,7 +14,16 @@ test('een grotere afwijking en andere waarschuwingen blijven staan', () => {
   assert.deepEqual(visibleWarnings([big, other, dose('32,8', '32,5')]), [big, other]);
 });
 
+import { createEngine } from '../../engine3/src/index.ts';
 import { splitWarnings } from '../src/core/brew.ts';
+
+test('een recept dat de app zelf voorstelt, begint niet met een waarschuwing', () => {
+  const engine = createEngine(), state = engine.learn([]);
+  for (const t of ['kasuya_46', 'hoffmann_ultimate', 'hoffmann_one_cup', 'gagne', 'wendelboe', 'rao', 'april', 'hedrick_one_and_done'] as const) for (const cupG of [250, 310]) {
+    const a = engine.plan(state, { at: 0 as never, beanId: null, method: 'v60', cupG: cupG as never, goal: null, technique: t });
+    assert.deepEqual(splitWarnings(a.warnings).cautions, [], `${t}, ${cupG} g`);
+  }
+});
 
 test('uitleg gaat naar de rustige lijst, echte aandachtspunten blijven waarschuwing', () => {
   const info1 = 'Kasuya: giet pas als het water bijna helemaal door het filter is; de klok is een richtlijn.';

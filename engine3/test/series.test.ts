@@ -4,7 +4,7 @@ import { createEngine } from '../src/engine.ts';
 import { learnFacts } from '../src/state.ts';
 import { activeSeries, grindBiasFor, missingForVerdict, parseTrialId, seriesById, seriesOutcomes, seriesVerdict, tasteSignals, undecidedSeries, WATER_HINT } from '../src/series.ts';
 import { mixed, waterTrialMix } from '../src/data/water.ts';
-import { TECH_WORLDS, simulateTechnique, type StrategyName } from '../eval/technique-sim.ts';
+import { TRIAL_WORLD, simulateTechnique, type StrategyName } from '../eval/technique-sim.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
 import { GRINDER_C3S_PRO } from '../src/data/grinder.ts';
 import type { Acidity, Advice, EngineEvent, Finish, GoalHit, Liking, Missed, PairArm, PlanRequest, TechniqueId, VsLast, WaterInfo, WaterMix, WheelCategory } from '../src/types.ts';
@@ -181,7 +181,7 @@ test('maling: zonder waterproef en zonder techniekkandidaat geeft je afdronk de 
   }
   assert.equal(grindBiasFor(learnFacts(ev), 'z', 'kasuya_46'), 1);
   assert.equal(grindBiasFor(learnFacts(ev), 'z', 'hoffmann_ultimate'), 0, 'alleen voor de techniek van de proef');
-  const later = ask(ev);
+  const later = ask(ev, { technique: 'kasuya_46' });
   assert.ok(later.reasons.some(r => r.code === 'grind_time.trial_won'), later.reasons.map(r => r.code).join());
 });
 
@@ -240,7 +240,7 @@ test('zelfgekozen techniek (meetronde 26 dec): ook dan proeven, met die techniek
   let ev2: EngineEvent[] = [bean('z', ['bloemig'])];
   for (let i = 0; i < 3; i++) ev2 = brew(ev2, ask(ev2, { technique: 'kasuya_46' }), DUNE);
   assert.equal(ask(ev2, { technique: 'kasuya_46' }).trial, null);
-  assert.equal(ask(ev2).trial?.kind, 'technique', 'laat je de app kiezen, dan wel');
+  assert.notEqual(ask(ev2).trial?.kind, 'technique', 'ook als de app kiest niet: die wisselt zelf van recept en leert van je sterren (27 dec 2026)');
 });
 
 test('smaaksignalen: alleen de laatste vier geproefde koppen van de zak', () => {
@@ -251,10 +251,9 @@ test('smaaksignalen: alleen de laatste vier geproefde koppen van de zak', () => 
 });
 
 test('meetopstelling: een proef om en om is bijna zo goed als een blind paar en veel beter dan geen proef', () => {
-  const w = TECH_WORLDS.find(x => x.name === 'regels kloppen deels (50 %)')!;
   const runs = 20;
-  const onBest = (s: StrategyName): number => { let t = 0; for (let i = 0; i < runs; i++) t += simulateTechnique(s, w, 7000 + i).onBestShare; return t / runs; };
-  const kasuya = onBest('altijd Kasuya'), pair = onBest('Engine 3 (regels + proeven)'), alt = onBest('Engine 3 (om en om)'), alt55 = onBest('Engine 3 (om en om, 55 % geproefd)');
+  const onBest = (s: StrategyName): number => { let t = 0; for (let i = 0; i < runs; i++) t += simulateTechnique(s, TRIAL_WORLD, 7000 + i).onBestShare; return t / runs; };
+  const kasuya = onBest('altijd Kasuya'), pair = onBest('proeven tegen Kasuya (blind paar)'), alt = onBest('proeven tegen Kasuya (om en om)'), alt55 = onBest('proeven tegen Kasuya (om en om, 55 % geproefd)');
   assert.ok(alt > kasuya + 0.12, `om en om ${alt} tegen altijd Kasuya ${kasuya}`);
   assert.ok(alt55 > kasuya + 0.08, `om en om, 55 % geproefd ${alt55} tegen ${kasuya}`);
   assert.ok(alt > pair - 0.08, `om en om ${alt} tegen paar ${pair}`);
@@ -409,21 +408,24 @@ test('na een maalproef zonder winst staat de molen weer op de gewone klik, niet 
 });
 
 test('techniekproef: elke techniek krijgt zijn eigen klik; A blijft op die van kop 1, B mag na zijn eerste kop bijstellen (review 26 dec 2026, punt 6)', () => {
+  // Een techniekproef die al liep voor de nieuwe koppeling (27 dec 2026): de engine stelt hem op de V60 niet meer voor, maar maakt hem af.
   let ev: EngineEvent[] = [bean('z', ['bloemig'])];
-  for (let i = 0; i < 3; i++) ev = brewAsPredicted(ev, ask(ev, { noTrial: true }), { acidity: 'lively', goalHit: 'yes', liking: 4 }, { plain: true });
-  const first = ask(ev);
-  assert.equal(first.trial?.kind, 'technique');
-  const variant = first.trial!.variant.technique as TechniqueId;
+  const kasuya = { technique: 'kasuya_46' as const, noTrial: true };
+  for (let i = 0; i < 3; i++) ev = brewAsPredicted(ev, ask(ev, kasuya), { acidity: 'lively', goalHit: 'yes', liking: 4 }, { plain: true });
+  const first = ask(ev, kasuya), variant: TechniqueId = 'wendelboe', from = ev.length;
   const own = ask(ev, { technique: variant, noTrial: true }).recipe.grindClick!;
   assert.notEqual(own, first.recipe.grindClick, 'anders toetst deze test niets');
-  assert.equal(first.trial!.variant.grindClick, own);
-  const clicks: number[] = [];
-  for (let i = 0; i < 4; i++) {
+  ev = brewAsPredicted(ev, first, { liking: 4 }, { plain: true }).map((e, i) => (i >= from && e.kind === 'brew.plan' ? { ...e, data: { ...e.data, trialId: `tech:z:${variant}:1`, trialArm: 'control' as const } } : e));
+  const clicks: number[] = [first.recipe.grindClick!];
+  for (let i = 1; i < 4; i++) {
     const a = ask(ev);
     assert.equal(a.trial?.series?.step, i + 1);
+    assert.equal(a.trial!.variant.technique, variant);
+    assert.equal(a.recipe.technique, i % 2 ? variant : 'kasuya_46', 'de proef bepaalt het recept, niet de keuze op sterren');
+    assert.ok(!a.reasons.some(r => r.code.startsWith('technique.')), a.reasons.map(r => r.code).join());
     clicks.push(a.recipe.grindClick!);
-    if (i > 0) assert.match(a.reasons.find(r => r.code === 'trial.series_next')!.text, /Elke techniek krijgt de klik die bij haar hoort\.$/);
-    ev = brewAsPredicted(ev, a, { liking: 4, vsLast: i ? 'same' : null });
+    assert.match(a.reasons.find(r => r.code === 'trial.series_next')!.text, /Elke techniek krijgt de klik die bij haar hoort\.$/);
+    ev = brewAsPredicted(ev, a, { liking: 4, vsLast: 'same' });
   }
   assert.equal(clicks[0], first.recipe.grindClick);
   assert.equal(clicks[2], clicks[0], 'A blijft gelijk');

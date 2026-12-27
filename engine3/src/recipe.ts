@@ -136,14 +136,14 @@ export function buildRecipe(input: RecipeInput): RecipeBuild {
   }
 
   // Meldingen
-  const bloomG = pours[0]!.toG;
-  if (bloomG < 2 * input.doseG) warnings.push(`De eerste giet (${bloomG} g) is kleiner dan 2 × de dosis: mogelijk blijft koffie droog.`);
+  // Giet de bron zelf minder dan 2 × de dosis (Wendelboe 1,85), dan is dat geen fout: pas melden als het ruim onder de bron komt (10 %, aanname).
+  const bloomG = pours[0]!.toG, bloomRef = ref.pours[0]!.toG / ref.doseG;
+  if (bloomG < (bloomRef < 2 ? 0.9 * bloomRef : 2) * input.doseG) warnings.push(`De eerste giet (${bloomG} g) is kleiner dan 2 × de dosis: mogelijk blijft koffie droog.`);
   if (pours.some((p, i) => i > 0 && p.addG <= 0)) warnings.push('Een giet heeft geen water toegevoegd gekregen; controleer de hoeveelheden.');
   if (input.method === 'chemex' && !fitsMethod(def, 'chemex')) warnings.push(`${def.name} is een V60-techniek; op de Chemex loopt het dikkere filter trager door.`);
   if (input.method === 'v60') {
     const big = Math.max(...pours.map(p => p.addG));
-    const refPours = ref.pours.map((p, i) => p.toG - (i === 0 ? 0 : ref.pours![i - 1]!.toG));
-    if (big > Math.max(V60_MAX_SINGLE_POUR_G, ...refPours)) warnings.push(`Grote giet (${Math.round(big)} g in één keer): in de V60 02 kan het water tot de rand komen. Giet rustig, of kies voor deze kop een andere techniek.`);
+    if (big > maxSinglePour(def)) warnings.push(`Grote giet (${Math.round(big)} g in één keer): in de V60 02 kan het water tot de rand komen. Giet rustig, of kies voor deze kop een andere techniek.`);
   }
   if (input.method === 'chemex' && W > CHEMEX_6CUP_SAFE_WATER_G) warnings.push(`Let op: ${W} g water komt dicht bij de rand van een 6-kops Chemex (885 ml); giet laag en houd het niveau onder de rand.`);
   if (input.method === 'chemex' && input.doseG < CHEMEX_THIN_BED_G) warnings.push(`Chemex: dunne laag (${Math.round(input.doseG * 10) / 10} g). De 6-kops-bronnen gebruiken 22 g of meer (Ox Coffee 22 g, Howell 25 tot 28 g); bij een dunne laag is er meer kans op kanalen en een droge, bittere kop (Rao).`);
@@ -166,6 +166,16 @@ export function buildRecipe(input: RecipeInput): RecipeBuild {
     expectedEndSec: endBand(def)
   };
   return { recipe, warnings, tempSource: t.source };
+}
+
+const poursOf = (def: TechniqueDef): number[] => (def.reference.pours ?? []).map((p, i, all) => p.toG - (i === 0 ? 0 : all[i - 1]!.toG));
+/** Zoveel mag er in één keer in de V60 02; schenkt de bron zelf meer, dan dat. */
+const maxSinglePour = (def: TechniqueDef): number => Math.max(V60_MAX_SINGLE_POUR_G, ...poursOf(def));
+/** Past de grootste giet van dit recept bij een kop van deze maat in de V60? Dezelfde grens als de melding "Grote giet". */
+export function fitsInV60(id: TechniqueId, cupG: number): boolean {
+  const def = TECHNIQUE_BY_ID.get(id)!, ref = def.reference;
+  const waterG = cupG * (1 + 1.9 / referenceRatio(id));
+  return Math.max(...poursOf(def)) * waterG / ref.waterG <= maxSinglePour(def);
 }
 
 /** Verhouding water/dosis van de referentie van een techniek (bijv. Kasuya 15), voor de sterktemodule. */

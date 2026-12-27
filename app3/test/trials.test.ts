@@ -35,7 +35,8 @@ test('een gewone kop hoort bij geen proef, ook als het advies er een voorstelt',
   assert.ok(r.ok); if (!r.ok) return;
   const bean = beanUpsert(env, null, r);
   await store.append([bean]);
-  const form = { ...DEFAULT_FORM, beanId: bean.data.beanId };
+  // Op de V60 wisselt de app zelf van recept (27 dec 2026); een voorstel voor een techniekproef komt er nog op de Chemex.
+  const form = { ...DEFAULT_FORM, beanId: bean.data.beanId, method: 'chemex' as const, cupG: 340 };
   let advice = null as ReturnType<typeof plan> | null;
   for (let i = 0; i < 6 && !advice?.trial; i++) {
     const out = planBrew(engine, store.snapshot().state, env, form);

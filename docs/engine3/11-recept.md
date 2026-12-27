@@ -31,7 +31,7 @@ Code: `engine3/src/recipe.ts` · tests: `engine3/test/recipe.test.ts`
 
 ## Meldingen
 
-- eerste giet kleiner dan 2 × de dosis (koffie kan droog blijven);
+- eerste giet kleiner dan 2 × de dosis (koffie kan droog blijven). Giet de bron zelf minder, zoals Wendelboe (1,85 ×), dan pas als het 10 % onder de bron komt (sinds 27 dec 2026);
 - V60-techniek op de Chemex (dikker filter loopt trager);
 - schaling zonder bronregel;
 - plaatshouders in de tijden van Gagné, Wendelboe en Rao (uit de technieken-data);

@@ -20,20 +20,17 @@ Perger 80/20 is een beslisregel, geen recept.
 
 ## Regeltabel voor de starttechniek
 
-| Prioriteit | Als | Voorstel → proef | Kasuya eerste giet | Bewijs |
-|---|---|---|---|---|
-| 102 | Chemex, kop ≤ 400 g (1 kop = 340 g) | Chemex Howell (1 kop) → Ox Coffee, Pull & Pour | — | besluit |
-| 101 | Chemex, kop 401–550 g | Chemex Stumptown → Barefoot | — | besluit |
-| 100 | Chemex, kop ≥ 551 g (2 koppen = 680 g) | Chemex Barefoot → Stumptown, Hedrick, Blue Bottle, Onyx | — | besluit |
-| 90 | licht/light-medium, en herhaald zuur of hol | Gagné → Kasuya | — | E3 |
-| 85 | ongelijk doorlopen of droge afdronk | Rao → Kasuya | — | E3 |
-| 60 | bloemige of theenotities | Wendelboe (eigen recept) → Kasuya | — | E3; besluit |
-| 55 | natural/honey met fruit | Kasuya → Osmotic Flow | 0,667 (80 + 40, helderder) | E3; verdeling Gota (B) |
-| 50 | chocolade, karamel, noot, zoet | April → Kasuya | 0,333 (40 + 80, zoeter) | E3; verdeling Gota (B) |
-| 20 | kop ≤ 230 g | Kasuya → Hedrick | — | E3 |
-| 0 | anders | Kasuya | 50 + 70 (Hario) | besluit |
+**V60:** sinds 27 dec 2026 een lijst van recepten per soort koffie, zie [24-koppeling-boon-en-recept.md](24-koppeling-boon-en-recept.md). De eerdere tabel (Kasuya, met een proef tegen één kandidaat) is daarmee vervallen.
 
-Eigen uitkomsten gaan altijd boven deze tabel. Een gewonnen proef wint, voor die zak en voor vergelijkbare koffies.
+**Chemex:** een startrecept per portie, met de andere als proef om en om (besluit Jelle, 9 nov 2026).
+
+| Als | Voorstel → proef |
+|---|---|
+| kop ≤ 400 g (1 kop = 340 g) | Chemex Howell (1 kop) → Ox Coffee, Pull & Pour |
+| kop 401–550 g | Chemex Stumptown → Barefoot |
+| kop ≥ 551 g (2 koppen = 680 g) | Chemex Barefoot → Stumptown, Hedrick, Blue Bottle, Onyx |
+
+Je eigen uitkomsten gaan altijd boven deze tabel.
 
 ## Open punten bij de technieken
 

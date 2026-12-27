@@ -12,7 +12,7 @@ import { currentClickFor, grindPlan, type GrindPlan } from './grind.ts';
 import { buildRecipe, END_NOT_LEARNED_NOTE, referenceRatio } from './recipe.ts';
 import { factsOf, learnFacts } from './state.ts';
 import { strengthPlan, type StrengthPlan } from './strength.ts';
-import { chooseTechnique, type TechniqueChoice } from './technique.ts';
+import { chooseTechnique, isBrewed, type TechniqueChoice } from './technique.ts';
 import { activeSeries, armLabels, grindPreferenceFor, proposeSeries, SERIES_LENGTH, tasteLoopOn, WATER_HINT, undecidedSeries, waterHintNeeded, type ActiveSeries, type VerdictStrength } from './series.ts';
 import { TAP_ONLY, parseMixKey } from './data/water.ts';
 import type { Advice, Engine, EngineEvent, EngineState, Goal, Method, PlanRequest, Reason, Recipe, RoastLevel, TechniqueId, TrialProposal, TrialSeries } from './types.ts';
@@ -73,26 +73,34 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   const warnings: string[] = [];
   const reasons: Reason[] = [];
 
-  // 1. Techniek
+  // 1. Loopt er een proef om en om (review 6 dec 2026, stap 1 en 2)? Die bepaalt het recept van deze kop, niet de keuze hieronder.
+  // Een zelfgekozen techniek zet proeven niet uit (meetronde 26 dec 2026: wie altijd zelf Hoffmann kiest, kreeg nooit een voorstel).
+  // Ze ligt dan wel vast: een lopende proef gaat door als hij met die techniek begon, en een techniekproef volgt nooit uit een eigen keuze.
+  const running = request.noTrial ? null : activeSeries(facts, request.beanId);
+  const fits = running !== null && running.next !== null && running.base.method === request.method
+    && (request.technique === null || (running.lever !== 'technique' && running.base.technique === request.technique));
+  const series = fits ? running : null;
+
+  // 2. Techniek. Tijdens een proef gaan sterkte, molen en uitleg over het recept waar de proef mee begon.
   const choice: TechniqueChoice = chooseTechnique(facts, {
     beanId: request.beanId, method: request.method, cupG: request.cupG, technique: request.technique,
     ...(request.feedback ? { feedback: request.feedback } : {})
   });
-  const technique = choice.technique;
-  reasons.push(...choice.reasons);
+  const technique = series ? seriesTechnique(series) : choice.technique;
+  if (!series) reasons.push(...choice.reasons);
   const def = TECHNIQUE_BY_ID.get(technique)!;
   if (def.reference.pours === null) throw new Error(`${def.name} heeft geen gietschema in de bron`);
   const bean = request.beanId ? facts.beans.get(request.beanId) : undefined;
   const roast: RoastLevel | null = bean?.fields.roastLevel ?? null;
 
   // Het aandeel van de eerste giet volgt het gekozen doel; anders de regel.
-  let share = choice.kasuyaFirstPourShare;
+  let share = technique === 'kasuya_46' ? choice.kasuyaShareOfBean : null;
   if (technique === 'kasuya_46' && request.goal !== null && GOAL_SHARE[request.goal] !== null) {
     share = GOAL_SHARE[request.goal];
     reasons.push(reason('recipe', 'recipe.goal_share', request.goal === 'bright' ? 'Doel helder en fris: een grotere eerste giet.' : 'Doel rond en vol: een kleinere eerste giet.'));
   }
 
-  // 2. Water en dosis: de kop is water − (vasthouden − extractie) × dosis. Iteratief, want de dosis hangt van het water af.
+  // 3. Water en dosis: de kop is water − (vasthouden − extractie) × dosis. Iteratief, want de dosis hangt van het water af.
   const ratio0 = referenceRatio(technique);
   let water = Math.round(request.cupG + 1.9 * (request.cupG / ratio0));
   let sp: StrengthPlan | null = null;
@@ -113,7 +121,7 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   }
   reasons.push(...strengthReasons(strength));
 
-  // 3. Molen: kies de klik voor het gewenste einde en voorspel het einde.
+  // 4. Molen: kies de klik voor het gewenste einde en voorspel het einde.
   const { gp, click, wonClick, wonStrength } = clickFor(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share });
   const clickRange = clickRangeOf(request.method);
   const hasWon = wonClick !== null && wonClick !== click;
@@ -129,7 +137,7 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     warnings.push(...gp.warnings);
   }
 
-  // 4. Recept met alles erin
+  // 5. Recept met alles erin
   const built = buildRecipe({
     technique, method: request.method, doseG: dose, waterG: water, roast,
     ...(share === null ? {} : { kasuyaFirstPourShare: share }),
@@ -142,7 +150,7 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   if (endBand) recipe = { ...recipe, expectedEndSec: endBand };
   if (built.tempSource) reasons.push(reason('recipe', 'recipe.temperature', `Temperatuur ${recipe.tempC} °C: ${built.tempSource.replace(/\.$/, '')}.`));
 
-  // 5. Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen (review 6 dec 2026, stap 2).
+  // 6. Een gewonnen maalproef blijft staan: zoveel klikken naast het advies van de molen (review 6 dec 2026, stap 2).
   let finalClick = click;
   let finalEnd = endBand;
   if (hasWon) {
@@ -150,23 +158,18 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     recipe = at.recipe; finalClick = wonClick; finalEnd = at.learnedEnd;
   }
 
-  // 6. Proef om en om (review 6 dec 2026, stap 1 en 2): een lopende proef bepaalt deze kop; anders misschien een voorstel.
-  // De oude tekst van de techniekkeuze over een proef maakt plaats voor die van de proef zelf.
+  // 7. De lopende proef zet deze kop, of er komt misschien een voorstel. De tekst van de techniekkeuze over een proef maakt dan plaats
+  // voor die van de proef zelf.
   const noTrialText = (r: Reason): boolean => !/^technique\.trial/.test(r.code);
   let trial: TrialProposal | null = null;
-  // Een zelfgekozen techniek zet proeven niet uit (meetronde 26 dec 2026: wie altijd zelf Hoffmann kiest, kreeg nooit een voorstel).
-  // Ze ligt dan wel vast: een lopende proef gaat door als hij met die techniek begon, en een techniekproef volgt nooit uit een eigen keuze.
-  const running = request.noTrial ? null : activeSeries(facts, request.beanId);
-  const fits = running !== null && (request.technique === null || (running.lever !== 'technique' && running.base.technique === request.technique));
-  const series = fits ? running : null;
-  if (running?.next && !fits) warnings.push('Er loopt een proef om en om met deze zak. Met de techniek die je nu koos stopt die proef.');
+  if (running?.next && !fits) warnings.push('Er loopt een proef om en om met deze zak. Met deze keuze stopt die proef.');
   if (!request.noTrial && undecidedSeries(facts, request.beanId)) warnings.push(UNDECIDED_NOTE);
-  if (series && series.next && series.base.method === request.method) {
-    const arm = series.next.arm;
+  if (series) {
+    const next = series.next!, arm = next.arm;
     const labels = armLabels(series.lever, series.key, series.base);
     // Het doel van kop 1 geldt voor de hele proef: bij Kasuya bepaalt het de eerste giet, en anders verschilt er meer dan de hefboom.
     const goal1 = series.cups[0]!.goal;
-    const seriesShare = goal1 !== null && GOAL_SHARE[goal1] !== null ? GOAL_SHARE[goal1] : choice.kasuyaFirstPourShare;
+    const seriesShare = goal1 !== null && GOAL_SHARE[goal1] !== null ? GOAL_SHARE[goal1] : choice.kasuyaShareOfBean;
     const sides = seriesRecipes(facts, series, request.method, request.beanId, roast, seriesShare, finalClick);
     // Wat je nu anders vraagt dan bij kop 1 doet in deze kop niets; zeg dat (review 26 dec 2026, punt 10).
     const cup1 = series.base.waterG - (strength.retention.value - strength.ey) * series.base.doseG;
@@ -180,17 +183,17 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     finalEnd = arm === 'control' ? sides.control.learnedEnd : sides.variant.learnedEnd;
     const armWater = series.lever === 'water' ? (arm === 'variant' ? parseMixKey(series.key) : (series.base.water ?? TAP_ONLY)) : null;
     const info: TrialSeries = {
-      lever: series.lever, status: 'running', step: series.next.step, of: SERIES_LENGTH, arm,
+      lever: series.lever, status: 'running', step: next.step, of: SERIES_LENGTH, arm,
       armLabel: arm === 'control' ? labels.control : labels.variant, controlLabel: labels.control, variantLabel: labels.variant,
       water: armWater, why: `Proef om en om: ${labels.control} tegen ${labels.variant}.`
     };
     trial = { id: series.id, kind: series.lever, text: info.why, control: sides.control.recipe, variant: sides.variant.recipe, series: info };
-    const kept = reasons.filter(noTrialText);
-    reasons.length = 0;
-    reasons.push(reason('technique', 'trial.series_next', `Proef om en om, kop ${info.step} van ${info.of}: ${info.armLabel}. ${series.lever === 'technique' ? 'Dosis en water door het bed blijven gelijk aan kop 1. Elke techniek krijgt de klik die bij haar hoort.' : `Dosis, water door het bed en maling blijven gelijk aan kop 1, zodat alleen ${series.lever === 'water' ? 'het water' : 'de klik'} verschilt.`}`), ...kept);
+    reasons.unshift(reason('technique', 'trial.series_next', `Proef om en om, kop ${info.step} van ${info.of}: ${info.armLabel}. ${series.lever === 'technique' ? 'Dosis en water door het bed blijven gelijk aan kop 1. Elke techniek krijgt de klik die bij haar hoort.' : `Dosis, water door het bed en maling blijven gelijk aan kop 1, zodat alleen ${series.lever === 'water' ? 'het water' : 'de klik'} verschilt.`}`));
   } else if (!request.noTrial) {
+    // Een maalproef gaat over hoe dit recept bij deze koffie smaakte; met een recept dat je er nog niet mee zette, valt er niets te sturen.
+    const brewedHere = [...facts.cups.values()].some(c => c.beanId === request.beanId && c.technique === technique && c.method === request.method && isBrewed(c));
     const p = proposeSeries(facts, {
-      beanId: request.beanId, goal: request.goal, ...(request.water ? { water: request.water } : {}), technique, click: finalClick, clickRange,
+      beanId: request.beanId, goal: request.goal, ...(request.water ? { water: request.water } : {}), technique, click: brewedHere ? finalClick : null, clickRange,
       techniqueCandidate: choice.trial ? { variant: choice.trial.variant, basis: choice.trial.basis === 'similar' ? 'similar' : 'rule' } : null
     });
     // Geen voorstel, maar de smaaklus staat aan en water kan niet zonder alkaliniteit: zeg hoe het wel kan (6 dec 2026).
@@ -269,13 +272,16 @@ function recipeWithOwnClick(facts: FactState, q: Omit<Parameters<typeof recipeAt
   return recipeAt(facts, { ...q, click: c.wonClick ?? c.click });
 }
 
+/** Het recept waar de proef mee begon; van een recept uit de oude app is het schema niet bekend, dan Kasuya. */
+const seriesTechnique = (s: ActiveSeries): TechniqueId => (s.base.technique.startsWith('legacy:') ? 'kasuya_46' : s.base.technique as TechniqueId);
+
 /**
  * De twee kanten van een lopende proef: dosis, water door het bed en de basisklik uit kop 1; alleen de hefboom verschilt. In een techniekproef
  * krijgt de variant zijn eigen klik (review 26 dec 2026, punt 6): op de klik van de andere techniek liep hij veel te snel of te traag door.
  */
 function seriesRecipes(facts: FactState, s: ActiveSeries, method: Method, beanId: string | null, roast: RoastLevel | null, share: number | null, fallbackClick: number | null) {
   const click = s.base.grindClick ?? fallbackClick;
-  const baseTech = (s.base.technique.startsWith('legacy:') ? 'kasuya_46' : s.base.technique) as TechniqueId;
+  const baseTech = seriesTechnique(s);
   const q = { method, beanId, doseG: s.base.doseG, waterG: s.base.waterG, roast, share };
   const control = recipeAt(facts, { ...q, technique: baseTech, click });
   const variant = s.lever === 'technique' ? recipeWithOwnClick(facts, { ...q, technique: s.key as TechniqueId, share: null })

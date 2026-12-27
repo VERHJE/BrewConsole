@@ -13,7 +13,7 @@ export { migrateBackupV3, MIGRATION_DEVICE } from './migrate/v3.ts';
 export type { MigrationReport } from './migrate/v3.ts';
 export { TECHNIQUES, TECHNIQUE_BY_ID, fitsMethod } from './data/techniques.ts';
 export type { TechniqueDef, SourceClass } from './data/techniques.ts';
-export { SELECTION_RULES } from './data/selection-rules.ts';
+export { SELECTION_RULES, KASUYA_SHARE_RULES, HOFFMANN } from './data/selection-rules.ts';
 export type { SelectionRule, RuleWhen } from './data/selection-rules.ts';
 export { FLAVOR_WHEEL, TAG_CATEGORY } from './data/flavor-wheel.ts';
 export { learnFacts, factsOf, cupsOf, countsBy, bagIndexAt } from './state.ts';
@@ -25,7 +25,7 @@ export type { StrengthPlan, StrengthRequest, StrengthMode, TrailStep, Decision, 
 export { grindPlan, fitGrind, predictTail, perClickEffect, tailObservationsOf, currentClickFor, MAX_CLICK_STEP, GRIND_MODEL_VERSION } from './grind.ts';
 export type { GrindPlan, GrindRequest, GrindAdvice, GrindCode, GrindFit, TailObs, TailPrediction } from './grind.ts';
 export { GRINDER_C3S_PRO, GRIND_PRIORS } from './data/grinder.ts';
-export { chooseTechnique, matchedRulesFor, ruleCandidateFor, recurringFeedback, categoriesOf, roastClassOf, similarBeans, TECHNIQUE_MODEL_VERSION, MIN_CONTROL_CUPS } from './technique.ts';
+export { chooseTechnique, matchedRulesFor, techniqueOrderFor, recurringFeedback, categoriesOf, roastClassOf, similarBeans, TECHNIQUE_MODEL_VERSION, MIN_CONTROL_CUPS, ORDER_CUPS } from './technique.ts';
 export type { TechniqueChoice, TechniqueRequest, TechniqueSource, TechniqueTrialPlan, Feedback } from './technique.ts';
 export { createEngine, plan, ENGINE3_VERSION } from './engine.ts';
 export { DOSE_LIMITS, CUP_LIMITS } from './data/brewer.ts';

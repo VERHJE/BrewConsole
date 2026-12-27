@@ -4,7 +4,7 @@ import fc from 'fast-check';
 import { buildRecipe, KASUYA_DEFAULT_FIRST_SHARE, referenceRatio, RecipeError } from '../src/recipe.ts';
 import { TECHNIQUES } from '../src/data/techniques.ts';
 import type { RoastLevel, TechniqueId } from '../src/types.ts';
-import { SELECTION_RULES } from '../src/data/selection-rules.ts';
+import { KASUYA_SHARE_RULES } from '../src/data/selection-rules.ts';
 
 const withPours = TECHNIQUES.filter(t => t.reference.pours !== null);
 
@@ -42,9 +42,8 @@ test('Kasuya 20/300: standaard 50+70, Gota 40+80 (zoeter) en 80+40 (helderder)',
   assert.throws(() => buildRecipe({ technique: 'kasuya_46', method: 'v60', doseG: 20, waterG: 300, kasuyaFirstPourShare: 1.2 }));
 });
 test('de verdelingen uit de regeltabel werken met Kasuya', () => {
-  for (const r of SELECTION_RULES) {
-    if (r.kasuyaFirstPourShare === null) continue;
-    const b = buildRecipe({ technique: 'kasuya_46', method: 'v60', doseG: 20, waterG: 300, kasuyaFirstPourShare: r.kasuyaFirstPourShare });
+  for (const r of KASUYA_SHARE_RULES) {
+    const b = buildRecipe({ technique: 'kasuya_46', method: 'v60', doseG: 20, waterG: 300, kasuyaFirstPourShare: r.share });
     assert.equal(b.recipe.pours[1]!.toG, 120);
   }
 });
@@ -68,6 +67,10 @@ test('technieken zonder schaalregel melden dat de schaling een aanname is', () =
 test('waarschuwt als de eerste giet kleiner is dan 2 × de dosis, en bij de Chemex', () => {
   const small = buildRecipe({ technique: 'hedrick_one_and_done', method: 'v60', doseG: 40, waterG: 225 });
   assert.ok(small.warnings.some(w => /2 × de dosis/.test(w)));
+  // Wendelboe giet zelf 60 g op 32,5 g: op zijn eigen verhouding geen melding, met veel meer koffie wel.
+  const bloom = (doseG: number): boolean => buildRecipe({ technique: 'wendelboe', method: 'v60', doseG, waterG: 285 }).warnings.some(w => /2 × de dosis/.test(w));
+  assert.equal(bloom(18.5), false);
+  assert.equal(bloom(22), true);
   const cx = buildRecipe({ technique: 'hoffmann_ultimate', method: 'chemex', doseG: 30, waterG: 500 });
   assert.ok(cx.warnings.some(w => /V60-techniek/.test(w)));
   const own = buildRecipe({ technique: 'chemex_stumptown', method: 'chemex', doseG: 42, waterG: 700 });

@@ -69,7 +69,7 @@
 .nw .zuil .n-waarden > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
 .nw .zuil .n-waarden dt { grid-column: 2; grid-row: 1; } .nw .zuil .n-waarden dd { grid-column: 1; grid-row: 1; }
 .nw .n-recept { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 8px; }
-.nw .n-recept p { font-size: 15.5px; line-height: 1.3; } .nw .n-recept b { font-weight: 640; }
+.nw .n-recept p { font-size: 15.5px; line-height: 1.3; } .nw .n-recept b { font-weight: 640; } .nw .n-reden { display: block; }
 .nw .n-recept > div { flex: none; display: flex; gap: 18px; }
 .nw .n-melding { flex: 1; padding-top: 24px; font-size: 18px; }
 .nw .n-los { max-width: 620px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) var(--goot) 120px; }
@@ -302,11 +302,13 @@
 @media (max-height: 680px) and (max-width: 899px) and (orientation: portrait) {
   .nw .n-kop.n-zakkop .n-foto { width: 72px; } .nw .n-zakkop p.n-zacht { font-size: 15px; } .nw .n-gezet { margin-top: 18px; }
   .n-lijn { height: 70px; } .n-timer .n-lijn { height: 84px; }
-  .nw .n-voet { padding-top: 4px; } .nw .n-recept { margin: 0 0 2px; } .nw .n-knop { min-height: 50px; } .nw .n-regel { min-height: 44px; }
+  .nw .n-voet { padding-top: 4px; } .nw .n-recept { margin: 0 0 6px; } .nw .n-knop { min-height: 50px; } .nw .n-regel { min-height: 44px; }
   .nw .n-kop .n-foto { width: 44px; } .nw .n-kop p { margin-top: 2px; font-size: 14.5px; } .nw .n-cijfer .n-metaal { font-size: 72px; }
   .nw { --groot: 76px; } .nw .n-klok { font-size: 42px; } .nw .n-doe { font-size: 19px; } .nw .n-doe.vraag { font-size: 27px; margin-bottom: 4px; }
   .nw .n-straks { height: 62px; line-height: 1.22; } .nw .n-straks b { font-size: 16px; } .nw .n-hoe { margin-top: 1px; font-size: 14.5px; }
 }
+/* De allerkleinste schermen: het glas en de klik gaan voor; de reden staat ook onder "Waarom?". */
+@media (max-width: 340px), (max-height: 600px) and (max-width: 899px) and (orientation: portrait) { .nw .n-reden { display: none; } }
 @media (max-width: 380px) { .nw .n-onder { font-size: 15.5px; } .nw .n-recept > div { gap: 14px; } .nw .n-regel .n-sterren { width: 148px; } }
 
 /* ── iPad: ruimere marges; velden die bij elkaar horen staan naast elkaar ── */

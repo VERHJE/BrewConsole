@@ -167,17 +167,18 @@ test('een simulatie met een bekende proever: de schatting komt dicht bij de waar
   assert.equal(sens(p, 'bloemig').status, 'misses');
   assert.equal(sens(p, 'zoet').status, 'overcalls');
 });
-test('het smaakprofiel stuurt het recept niet: plan() is gelijk met en zonder keuzevakjes, herkende notities, waardering en notitie', () => {
+test('het smaakprofiel stuurt het recept niet; sterren bepalen alleen welk recept je krijgt, niet hoe het eruitziet (27 dec 2026)', () => {
   const E = createEngine();
-  const base = (variant: boolean): EngineEvent[] => {
+  const base = (variant: boolean, liking: number | null = null): EngineEvent[] => {
     const ev: EngineEvent[] = [bean('z', ['fruitig', 'bloemig'], { process: 'natural', roast: 'light' })];
-    for (let i = 0; i < 4; i++) ev.push(...cup('z', variant ? { cata: ['fruitig'], asked: true, hits: [['kers', 'yes']], liking: 5, note: 'heerlijk', missed: 'sweet' } : {}));
+    for (let i = 0; i < 4; i++) ev.push(...cup('z', variant ? { cata: ['fruitig'], asked: true, hits: [['kers', 'yes']], liking, note: 'heerlijk', missed: 'sweet' } : {}));
     return ev;
   };
   // gelijke id's en tijden: alleen de smaakvelden verschillen
-  const a = base(false), b = base(true).map((e, i) => ({ ...e, id: a[i]!.id, at: a[i]!.at }) as EngineEvent);
+  const a = base(false), like = (evs: EngineEvent[]) => evs.map((e, i) => ({ ...e, id: a[i]!.id, at: a[i]!.at }) as EngineEvent), b = like(base(true)), stars = like(base(true, 5));
   const req = { at: 1 as EpochMs, beanId: 'z', method: 'v60' as const, cupG: 250 as Grams, goal: null, technique: null };
   assert.equal(JSON.stringify(E.plan(E.learn(a), req)), JSON.stringify(E.plan(E.learn(b), req)));
+  for (const technique of ['kasuya_46', 'hoffmann_ultimate'] as const) assert.equal(JSON.stringify(E.plan(E.learn(a), { ...req, technique })), JSON.stringify(E.plan(E.learn(stars), { ...req, technique })));
 });
 test('de validator weigert een cataAsked die geen waar/onwaar is', () => {
   const ev = cup('a', { asked: true })[1]!;

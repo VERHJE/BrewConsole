@@ -4,7 +4,7 @@ Code: `engine3/src/profile.ts` · tests: `engine3/test/profile.test.ts`
 
 `tasteProfile(feiten)` leest alle geproefde koppen en vat samen wat jij opmerkt en waardeert. `beanFit(feiten, profiel, zakId)` zegt hoe goed een zak past bij wat je waardeert. Alles is herleidbaar uit het logboek (zuiver, volgorde en dubbelingen maken niet uit).
 
-**Dit stuurt het recept niet.** `plan()` leest niets hiervan. Een test geeft twee logboeken met alleen verschillende keuzevakjes, herkende notities, waardering en notitie en eist hetzelfde advies. Het profiel is bedoeld om te tonen en om zakken te vinden die bij je passen.
+**Dit stuurt het recept niet.** `plan()` leest niets van dit profiel. Wel bepalen je sterren sinds 27 dec 2026 op de V60 wélk recept je krijgt ([doc 24](24-koppeling-boon-en-recept.md)). Een test geeft twee logboeken met alleen verschillende keuzevakjes, herkende notities, waardering en notitie en eist hetzelfde advies bij hetzelfde recept. Het profiel is bedoeld om te tonen en om zakken te vinden die bij je passen.
 
 ## Wat erin zit
 

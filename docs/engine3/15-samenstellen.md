@@ -13,11 +13,11 @@ const advice = engine.plan(state, { at, beanId, method, cupG, goal, technique, f
 
 ## Wat `plan()` doet
 
-1. **Techniek** (`chooseTechnique`): zelf gekozen, gewonnen proef, vergelijkbare zakken, regeltabel, Kasuya. Het doel (helder, gebalanceerd, rond) zet bij Kasuya de eerste giet op 0,667, het Hario-voorbeeld of 0,333; het wint van de regeltabel.
+1. **Techniek:** loopt er een proef om en om, dan bepaalt die het recept. Anders `chooseTechnique` (doc 14): zelf gekozen, gewonnen proef, vergelijkbare zakken, en op de V60 de lijst bij de koffie en je sterren (doc 24). Het doel (helder, gebalanceerd, rond) zet bij Kasuya de eerste giet op 0,667, het Hario-voorbeeld of 0,333; het wint van de regeltabel.
 2. **Water en dosis:** de kop is `water − (vasthouden − extractie) × dosis`. Omdat de dosis van het water afhangt, rekent `plan()` dit iteratief uit tot de kop gelijk is aan `cupG`. De dosis komt van de sterktemodule. Buiten de grenzen van de brewer (V60: 15–22 g, geschat; Chemex: geen grens) wordt de dosis begrensd en komt er een waarschuwing.
 3. **Recept** (`buildRecipe`): gietschema, temperatuur per branding.
 4. **Molen** (`grindPlan`): klik en verwacht einde. Het einde komt uit jouw eigen koppen zodra er voor die techniek tijden zijn gelogd; anders uit de bron.
-5. **Proef:** hooguit één voorstel (twee recepten die alleen in de hefboom verschillen: dezelfde dosis en hetzelfde water door het bed; bij een techniekproef heeft elke techniek zijn eigen klik).
+5. **Proef:** hooguit één voorstel, voor water of maling, en op de Chemex ook voor de techniek (twee recepten die alleen in de hefboom verschillen: dezelfde dosis en hetzelfde water door het bed; bij een techniekproef heeft elke techniek zijn eigen klik).
 6. **Uitleg:** `reasons[]` met een stabiele code en gewone tekst per module; `warnings[]`; `uncertainty` met banden voor het doel in % TDS, de dosis en het einde.
 
 ## Wat de frontend moet doen
@@ -39,7 +39,7 @@ const advice = engine.plan(state, { at, beanId, method, cupG, goal, technique, f
 ## Poort
 
 - **Eigen koppen** (lokaal, alleen tellingen): op de 9 geproefde koppen met een sterkte-oordeel doet Engine 3 hetzelfde als Engine 2: 3 keer de goede kant op, 1 keer de verkeerde, 5 keer geen richting. Met het volledige `plan()` zijn de tellingen gelijk; het gemiddelde verschil met de gezette dosis is 1,21 g (Engine 2: 1,11 g), doordat Engine 3 zonder koppen begint bij de verhouding van de techniek (Kasuya 1:15) in plaats van het basisrecept van de oude app.
-- **Meetopstelling:** sterkte gelijk aan Engine 2 (12), tijd en molen beter dan een vaste klik (13), techniekkeuze nergens slechter dan altijd Kasuya (14).
+- **Meetopstelling:** sterkte gelijk aan Engine 2 (12), tijd en molen beter dan een vaste klik (13), techniekkeuze nergens slechter dan altijd Kasuya (24).
 - **Bundel:** `npm run e3:build` bouwt `engine3/dist/engine3.mjs` op verzoek. Hij hoort niet meer bij `e3:check`: app3 bundelt de broncode van de engine zelf (esbuild) en de schermtests draaien op die build. De rooktest van de losse bundel was sinds `cfb3c63` (6 nov 2026) leeg en is weggehaald (15 nov 2026).
 
 ## Bewust niet gedaan

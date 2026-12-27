@@ -3,7 +3,7 @@
 import {
   TECHNIQUE_BY_ID, TECHNIQUES, RecipeError, fitsMethod, ms, g, CUP_LIMITS, factsOf,
   type Advice, type Band, type Engine, type EngineState, type FeedbackSignal, type Goal, type Method,
-  type PlanRequest, type Pour, type Recipe, type TechniqueId, type TechniqueRef, type BrewPlanEvent, type WaterMix
+  type PlanRequest, type Pour, type Reason, type Recipe, type TechniqueId, type TechniqueRef, type BrewPlanEvent, type WaterMix
 } from '../../../engine3/src/index.ts';
 import { newId, type Env } from './ids.ts';
 import { settingsOf, waterInfoOf } from './settings.ts';
@@ -168,6 +168,21 @@ export function techniqueName(ref: string): string {
   return TECHNIQUE_BY_ID.get(ref as TechniqueId)?.name ?? ref.replace(/^legacy:/, '');
 }
 
+/** In een paar woorden waarom dit recept (onder de naam op Vandaag); null als er niets te kiezen viel. De hele uitleg staat bij "Waarom?". */
+const CHOICE_LABEL: Readonly<Record<string, string>> = {
+  'technique.user_choice': 'zelf gekozen',
+  'technique.won_trial': 'won je proef',
+  'technique.similar_wins': 'won bij vergelijkbare koffie',
+  'technique.order_first': 'past bij deze koffie',
+  'technique.order_next': 'om te vergelijken',
+  'technique.stars_compare': 'om te vergelijken',
+  'technique.stars_best': 'gekozen op je sterren'
+};
+export function choiceLabel(reasons: readonly Reason[]): string | null {
+  for (const r of reasons) { const t = CHOICE_LABEL[r.code]; if (t) return t; }
+  return null;
+}
+
 /**
  * Een gewone kop: hoort bij geen proef, ook als het advies er een voorstelt ("Start zetsel" naast het proefvoorstel). Tot 28 nov
  * 2026 kreeg deze kop wel de id van de voorgestelde proef; die proef bleef dan voorgoed open en blokkeerde elke nieuwe
@@ -215,6 +230,7 @@ const INFO_WARNING = [
   /is een V60-techniek; op de Chemex/,
   /geen schaalregel; hoeveelheden zijn op verhouding geschaald/,
   /geen duidelijk betere klik/,
+  /^De temperatuur \(\d+ °C\) is een aanname/,
   /^Plaatshouder:/,
   /^Je proef om en om met deze zak is klaar, maar/,
   /^Chemex: (dunne|diepe) laag/

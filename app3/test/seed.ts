@@ -11,6 +11,8 @@ import { contextFor, emptyDraft, tastingEvents } from '../src/core/tasting.ts';
 import { exportLog } from '../src/core/backup.ts';
 
 export const SEED_BEAN = 'Verloopzak';
+/** Het recept van de voorbeeldkoppen, tenzij een test iets anders vraagt: vast, zodat de schermtests niet afhangen van de keuze van de engine. */
+const SEED_TECHNIQUE: TechniqueId = 'kasuya_46';
 
 export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: string; roastDate?: string; filters?: readonly PaperId[]; techniques?: readonly TechniqueId[] } = {}): Promise<{ events: EngineEvent[]; json: string }> {
   let now = Date.UTC(2026, 9, 1, 8);
@@ -31,7 +33,7 @@ export async function seedLog(cups = 8, extra: { bagSizeG?: string; shopUrl?: st
   const ends = [250, 235, 228, 215, 210, 205, 200, 198];
   for (let i = 0; i < cups; i++) {
     // Review 6 dec 2026, stap 5: om de beurt een filter (als gevraagd), zoals bij Zetten onder Filter.
-    const form = { ...DEFAULT_FORM, beanId: bean.data.beanId, ...(extra.filters?.length ? { filter: extra.filters[i % extra.filters.length]! } : {}), ...(extra.techniques ? { technique: extra.techniques[i % extra.techniques.length]! } : {}) };
+    const form = { ...DEFAULT_FORM, beanId: bean.data.beanId, ...(extra.filters?.length ? { filter: extra.filters[i % extra.filters.length]! } : {}), technique: extra.techniques ? extra.techniques[i % extra.techniques.length]! : SEED_TECHNIQUE };
     const out = planBrew(engine, store.snapshot().state, env, form);
     if (!out.ok) throw new Error('plan');
     const plan = brewPlanEvent(env, out.advice, form);
@@ -60,7 +62,7 @@ export async function seedSeries(seriesCups = 3): Promise<{ events: EngineEvent[
   if (!r.ok) throw new Error('zak');
   const bean = beanUpsert(env, null, r);
   await store.append([bean, waterEvent(env, { hardnessMgL: 129, alkalinity: { value: 123, unit: 'HCO3' }, dilution: { tapParts: 1, demiParts: 0 } })]);
-  const form = { ...DEFAULT_FORM, beanId: bean.data.beanId, goal: 'bright' as const };
+  const form = { ...DEFAULT_FORM, beanId: bean.data.beanId, goal: 'bright' as const, technique: SEED_TECHNIQUE };
   for (let i = 0; i < 2 + seriesCups; i++) {
     const out = planBrew(engine, store.snapshot().state, env, form);
     if (!out.ok) throw new Error('plan');
@@ -105,7 +107,7 @@ export async function seedShelf(): Promise<{ json: string; at: number; bean: Rec
     now += 60_000;
   };
   const cup = async (name: (typeof SHELF)[number], endSec: number, liking: number | null, done = true): Promise<string> => {
-    const form = { ...DEFAULT_FORM, beanId: bean[name] }, out = planBrew(engine, store.snapshot().state, env, form);
+    const form = { ...DEFAULT_FORM, beanId: bean[name], technique: SEED_TECHNIQUE }, out = planBrew(engine, store.snapshot().state, env, form);
     if (!out.ok) throw new Error(out.message);
     const plan = brewPlanEvent(env, out.advice, form), id = plan.data.brewId;
     await store.append([plan, ...startTimer(env, id)]);
@@ -133,7 +135,8 @@ export async function seedShelf(): Promise<{ json: string; at: number; bean: Rec
 
 /**
  * Voor Inzicht: twee verzonnen zakken met fruit en bloemen erop, acht koppen met twee recepten en drie klikken (grover = sneller),
- * steeds fruit aangetikt en nooit bloemen, en daarna `series` koppen van de proef die de app dan voorstelt (een ander recept), met de tweede zak. Nulpunt 12 dagen geleden.
+ * steeds fruit aangetikt en nooit bloemen, en daarna `series` koppen van een proef met een ander recept, met de tweede zak. Zo'n proef stelt de app op de V60 niet meer voor (27 dec 2026),
+ * maar een die al liep gaat door: kop 1 staat hier vast en de rest komt uit de engine. Nulpunt 12 dagen geleden.
  */
 export async function seedInzicht(series = 2): Promise<{ events: EngineEvent[]; json: string; at: number }> {
   let now = Date.UTC(2026, 10, 1, 7), n = 0;
@@ -148,10 +151,11 @@ export async function seedInzicht(series = 2): Promise<{ events: EngineEvent[]; 
   await store.append([waterEvent(env, { hardnessMgL: 160, alkalinity: { value: 95, unit: 'CaCO3' }, dilution: { tapParts: 1, demiParts: 0 } })]);
   const END = { 7: 232, 8: 214, 9: 199 } as const, CLICKS = [7, 8, 9, 8] as const;
   for (let i = 0; i < 8 + series; i++) {
-    const trial = i >= 8, form = { ...DEFAULT_FORM, goal: 'bright' as const, beanId: bean[trial ? 1 : i % 2]!, technique: trial ? null : (i < 4 ? 'kasuya_46' : 'hoffmann_ultimate') as TechniqueId };
-    const out = planBrew(engine, store.snapshot().state, env, form);
-    if (!out.ok || (trial && !out.advice.trial?.series)) throw new Error(`kop ${i + 1}`);
-    const plan = trial ? seriesPlanEvent(env, out.advice, form) : brewPlanEvent(env, out.advice, form), id = plan.data.brewId, click = CLICKS[i % 4]!;
+    const trial = i >= 8, form = { ...DEFAULT_FORM, goal: 'bright' as const, beanId: bean[trial ? 1 : i % 2]!, technique: i > 8 ? null : (i < 4 || trial ? 'kasuya_46' : 'hoffmann_ultimate') as TechniqueId };
+    const out = planBrew(engine, store.snapshot().state, env, form, { noTrial: i === 8 });
+    if (!out.ok || (i > 8 && !out.advice.trial?.series)) throw new Error(`kop ${i + 1}`);
+    const plan = i > 8 ? seriesPlanEvent(env, out.advice, form) : brewPlanEvent(env, out.advice, form, undefined, trial ? { tapParts: 1, demiParts: 0 } : null), id = plan.data.brewId, click = CLICKS[i % 4]!;
+    if (i === 8) Object.assign(plan.data, { trialId: `tech:${form.beanId}:wendelboe:1`, trialArm: 'control' });
     if (!trial) (plan.data as { recipe: unknown }).recipe = { ...plan.data.recipe, grindClick: click };
     await store.append([plan, ...startTimer(env, id)]);
     now += 240_000;

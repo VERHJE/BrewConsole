@@ -13,7 +13,7 @@ Een proef is een reeks van 4 koppen van dezelfde zak, om en om: kop 1 en 3 de co
 
 | Hefboom | Id | Controle | Variant |
 |---|---|---|---|
-| techniek | `tech:<zak>:<techniek>:<n>` | de techniek van nu | de kandidaat uit de regels |
+| techniek (sinds 27 dec 2026 alleen nog nieuw op de Chemex) | `tech:<zak>:<techniek>:<n>` | de techniek van nu | de kandidaat uit de regels |
 | water | `water:<zak>:<kraan>-<demi>:<n>` | het water van nu | een mengsel met demiwater |
 | maling | `grind:<zak>:<+1\|-1>:<n>` | de klik van nu | één klik grover of fijner |
 
@@ -101,13 +101,14 @@ Dan stelt de engine de volgende hefboom voor, één tegelijk, op volgorde van be
    - water is voor deze zak nog niet klaar (zie boven).
 
    Het mengsel komt van `waterTrialMix`: van de mengsels met meer demiwater en binnen de richtwaarden kiest die het mengsel dat het dichtst bij 40 komt.
-2. **Techniek.** De kandidaat uit de bestaande regels (doc 14).
+2. **Techniek.** De kandidaat uit de regels (doc 14). Sinds 27 dec 2026 alleen op de Chemex: op de V60 wisselt de app zelf van recept en leert van je sterren (doc 24). Een techniekproef op de V60 die al liep, gaat door.
 3. **Maling, één klik.** Alleen als de eigen afdronk een richting geeft, en er voor deze zak nog geen maalproef beslist is.
    - Bitter of droog, en niet zuur of hol: grover.
    - Zuur of hol, en niet bitter of droog: fijner.
    - Dit is de gangbare vuistregel. Het is een vraag die de proef beantwoordt, geen regel die het recept verandert.
+   - Sinds 27 dec 2026 alleen als het gekozen recept al eens met deze zak gezet is.
 
-Zonder smaaklus blijft er alleen het voorstel uit de techniekregels, nu ook als proef om en om. De engine verandert het recept nooit op smaak zonder proef.
+Zonder smaaklus blijft er alleen het voorstel uit de techniekregels, nu ook als proef om en om. De engine verandert water en maling nooit op smaak zonder proef.
 
 ## Water
 
@@ -164,6 +165,7 @@ Op de beste techniek, in procenten van de koppen (opnieuw gemeten op 26 dec 2026
 - **Gevoeligheid:** met het geheugen 2 keer zo ruizig (in plaats van 1,4) is het 41 % in de 50 %-wereld (38 % bij 55 % geproefd).
 - **Beslisregel:** gekozen in dezelfde opstelling. Drempel 1 was in elke wereld gelijk aan of net beter dan 1,5 of 2, ook met de stemmen per kant. Drempel 0,75 scheelde hooguit 1 punt. Het gewicht van de sterren (0,5 of 1 stem per halve ster) en van vergelijkingen van één kant (0, 0,5 of 1) maakte weinig uit.
 - **Stemmen per kant of opgeteld:** in deze opstelling scheelt het 0 tot 1 punt. Die kent namelijk geen neiging om de nieuwste kop beter te noemen, en die is de reden voor de wijziging. Met de verdeling uit Jelles eigen antwoorden (13 keer beter, 6 gelijk, 2 slechter) en zónder echt verschil: opgeteld wint B in 43 % en A in 17 %, per kant allebei in 23 %.
+- **Nieuwe opstelling (27 dec 2026):** `technique-sim.ts` rekent nu met 8 recepten en de lijst uit doc 24. De tabel hierboven is de oude opstelling. De beslisregel van de proef toetst de poort in een eigen wereld (`TRIAL_WORLD`), waarin de proefkandidaat in de helft van de zakken de beste is: altijd Kasuya 7 %, blind paar 39 %, om en om 33 %, met 55 % geproefd 27 % (60 herhalingen).
 - **Poort in `series.test.ts`:** om en om ligt minstens 12 punten boven altijd Kasuya, met 55 % geproefd minstens 8 punten, en hooguit 8 punten onder het blinde paar.
 - **Grenzen:** de opstelling toetst alleen de techniekproef. Water en maling hebben geen gesimuleerde wereld. Voor die twee is er geen gegeven waarop je zo'n wereld eerlijk kunt bouwen. Daarom zijn ze een proef, geen regel.
 
