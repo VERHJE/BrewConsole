@@ -11,6 +11,7 @@ import type { Advice, EngineEvent, Goal, Method, PlanRequest, StrengthOrd, Techn
 import type { Clicks, EpochMs, Grams, Seconds } from '../src/units.ts';
 
 const E = createEngine();
+const nameOf = (id: TechniqueId): string => TECHNIQUES.find(t => t.id === id)!.name;
 let clock = 1_790_000_000_000;
 let n = 0;
 const tick = (): EpochMs => (clock += 60_000) as EpochMs;
@@ -45,7 +46,7 @@ test('zonder data: Kasuya met een kop van het gevraagde gewicht, uitleg en een g
   assert.ok(a.recipe.grindClick === 16 || a.recipe.grindClick === 17, `klik ${a.recipe.grindClick}`);
   assert.equal(a.recipe.tempC, 92); // branding onbekend: Hario-voorbeeld
   const codes = a.reasons.map(r => r.code);
-  assert.ok(codes.includes('strength.start') && codes.includes('technique.fallback') && (codes.includes('grind_time.keep') || codes.includes('grind_time.coarser')));
+  assert.ok(codes.includes('strength.start') && codes.includes('technique.order_first') && (codes.includes('grind_time.keep') || codes.includes('grind_time.coarser')));
   assert.ok(a.warnings.some(w => /Nog geen doorlooptijden/.test(w)));
   assert.equal(a.trial, null);
   assert.equal(a.uncertainty.targetTds, null);
@@ -125,23 +126,35 @@ test('zelf gekozen techniek en doel: Kasuya volgt het doel in de eerste giet', (
   const first = (goal: Goal | null) => ask([bean()], { goal }).recipe.pours[0]!.addG / ask([bean()], { goal }).recipe.pours[1]!.toG;
   assert.ok(first('bright') > first(null) && first(null) > first('rich'));
 });
-test('techniek: na twee geproefde Kasuya-koppen van een bloemige zak komt er een proef met twee recepten', () => {
+test('V60: de eerste twee koppen van een bloemige zak zijn twee recepten uit de lijst, zonder techniekproef; daarna beslissen de sterren', () => {
   let ev: EngineEvent[] = [bean('z', ['bloemig'])];
-  ev = brewAndTaste(ev, ask(ev), 'z', 0, { bedDryTail: 50 });
-  assert.equal(ask(ev).trial, null);
-  ev = brewAndTaste(ev, ask(ev), 'z', 0, { bedDryTail: 50 });
-  const a = ask(ev);
-  assert.equal(a.recipe.technique, 'kasuya_46');
+  const seen: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = ask(ev);
+    assert.notEqual(a.trial?.kind, 'technique');
+    seen.push(a.recipe.technique);
+    assert.match(a.reasons[0]!.code, i === 0 ? /^technique\.order_first$/ : i === 1 ? /^technique\.order_next$/ : /^technique\.stars_(best|compare)$/);
+    ev = brewAndTaste(ev, a, 'z', 0, { bedDryTail: 50 });
+  }
+  assert.deepEqual(seen.slice(0, 2), ['wendelboe', 'hoffmann_one_cup']);
+});
+test('Chemex: na twee geproefde koppen komt er een proef met twee recepten', () => {
+  const cx = { method: 'chemex' as const, cupG: 340 as Grams };
+  let ev: EngineEvent[] = [bean('z', ['bloemig'])];
+  ev = brewAndTaste(ev, ask(ev, cx), 'z', 0, { bedDryTail: 50 });
+  assert.equal(ask(ev, cx).trial, null);
+  ev = brewAndTaste(ev, ask(ev, cx), 'z', 0, { bedDryTail: 50 });
+  const a = ask(ev, cx);
+  assert.equal(a.recipe.technique, 'chemex_howell_cup');
   assert.equal(a.trial?.kind, 'technique');
-  assert.deepEqual([a.trial!.control.technique, a.trial!.variant.technique], ['kasuya_46', 'wendelboe']);
+  assert.deepEqual([a.trial!.control.technique, a.trial!.variant.technique], ['chemex_howell_cup', 'chemex_ox']);
   assert.equal(a.trial!.control.doseG, a.recipe.doseG);
   assert.equal(a.trial!.variant.doseG, a.recipe.doseG);
-  // Sinds 26 dec 2026 heeft de variant zijn eigen klik: Wendelboe giet voor het laatst op 1:00 in plaats van 2:40 en loopt dus langer door.
-  assert.equal(a.trial!.variant.grindClick, ask(ev, { technique: 'wendelboe' }).recipe.grindClick);
-  assert.notEqual(a.trial!.variant.grindClick, a.recipe.grindClick);
+  // Sinds 26 dec 2026 heeft de variant zijn eigen klik.
+  assert.equal(a.trial!.variant.grindClick, ask(ev, { ...cx, technique: 'chemex_ox' }).recipe.grindClick);
   // Sinds 6 dec 2026 een proef om en om: kop 1 is de controle, en dat is het gewone recept.
   assert.ok(a.reasons.some(r => r.code === 'trial.rule_technique'));
-  assert.deepEqual({ ...a.trial!.series!, why: '' }, { lever: 'technique', status: 'proposal', step: 1, of: 4, arm: 'control', armLabel: 'Kasuya 4:6', controlLabel: 'Kasuya 4:6', variantLabel: 'Wendelboe pour-over', water: null, why: '' });
+  assert.deepEqual({ ...a.trial!.series!, why: '' }, { lever: 'technique', status: 'proposal', step: 1, of: 4, arm: 'control', armLabel: nameOf('chemex_howell_cup'), controlLabel: nameOf('chemex_howell_cup'), variantLabel: nameOf('chemex_ox'), water: null, why: '' });
   assert.deepEqual(a.trial!.control, a.recipe);
 });
 test('molen: een te late doorloop geeft een grovere klik en een einde uit eigen koppen', () => {

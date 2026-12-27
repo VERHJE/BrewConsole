@@ -101,7 +101,7 @@ describe('recepten', { concurrency: 4 }, () => {
     assert.equal(await page.locator('select[name=technique] option:has-text("Chemex")').count(), 0);
     assert.equal(await page.inputValue('select[name=technique]'), '');
     await closeSheet(page);
-    assert.match(await recipe(page), /Kasuya/);
+    assert.match(await recipe(page), /V60, kop van/); assert.doesNotMatch(await recipe(page), /Chemex/);
     await close();
   });
 
@@ -173,6 +173,7 @@ describe('recepten', { concurrency: 4 }, () => {
 
   test('waarom dit recept: hoe zeker het is staat er in gewone taal, en Kasuya uitleggen is geen waarschuwing', async () => {
     const { page, close } = await open();
+    await pick(page, { technique: 'kasuya_46' });
     assert.equal(await page.locator('.n-let').count(), 0);
     const text = await sheet(page, 'Waarom?');
     assert.match(text, /Klaar tussen \d:\d\d en \d:\d\d\./);
@@ -183,9 +184,31 @@ describe('recepten', { concurrency: 4 }, () => {
     await close();
   });
 
+  test('de app kiest per koffie: kop 1 en 2 zijn twee recepten die erbij passen, daarna beslissen je sterren; steeds met de reden erbij', async () => {
+    // De voorbeeldzak is licht gebrand, washed en bloemig: Wendelboe staat daar vooraan, dan Hoffmann.
+    const cases = [
+      [0, /^Wendelboe pour-over\nV60, kop van \d+ g\npast bij deze koffie/, /Waarom Wendelboe pour-over\?\s+Wendelboe pour-over voor de eerste kop van deze koffie\. Licht gebrand, washed en bloemig/],
+      [1, /^Hoffmann \(1 kop\)\nV60, kop van \d+ g\nom te vergelijken/, /Hoffmann \(1 kop\) voor de tweede kop van deze koffie/],
+      [6, /^[^\n]+\nV60, kop van \d+ g\n(gekozen op je sterren|om te vergelijken)/, /Je gaf het bij deze koffie gemiddeld [\d,]+ sterren|Je hebt het nog geen sterren gegeven/]
+    ];
+    for (const [cups, line, why] of cases) {
+      const { page, close } = await open({ json: (await seedLog(cups, { techniques: ['wendelboe', 'hoffmann_one_cup'] })).json });
+      assert.match(await recipe(page), line);
+      assert.match(await sheet(page, 'Waarom?'), why);
+      assert.deepEqual(await violations(page), []);
+      await closeSheet(page);
+      assert.match(await sheet(page, 'Aanpassen'), /De eerste twee koppen van een koffie zijn twee recepten die erbij passen\. Daarna kiest de app op je sterren\./);
+      await closeSheet(page);
+      await pick(page, { technique: 'rao' });
+      assert.match(await recipe(page), /^Rao Spin\nV60, kop van \d+ g\nzelf gekozen/);
+      await close();
+    }
+  });
+
   test('doel: bij een recept waar het niets aan verandert staat dat erbij', async () => {
     const { page, close } = await open();
     await sheet(page, 'Aanpassen');
+    await page.selectOption('select[name=technique]', 'kasuya_46');
     await page.selectOption('select[name=goal]', 'bright');
     assert.equal(await page.locator('.n-blad .n-uitleg:has-text("Het doel verandert")').count(), 0, 'Kasuya: dan telt het mee');
     await page.selectOption('select[name=technique]', 'hoffmann_ultimate');

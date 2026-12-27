@@ -1,7 +1,7 @@
 // Signalen van de timer (geluid en trillen), het seintje rond de verwachte eindtijd, en te laat tikken (review 6 dec 2026, stap 3).
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, open, start, until, violations } from './helpers.mjs';
+import { startApp, open, pick, start, until, violations } from './helpers.mjs';
 import { seedLog } from './seed.ts';
 
 let app, json;
@@ -21,7 +21,7 @@ const SPY = prefs => {
   };
 };
 const spy = page => page.evaluate(() => ({ cues: window.__cueLog, osc: window.__osc, vib: window.__vib.length }));
-const brew = async prefs => { const p = await open(app, '#/zetten', { json, at: '2026-12-07T07:00:00Z', wait: '.n-toneel.klaar', init: SPY, initArg: prefs }); await start(p.page); await p.page.clock.runFor(3500); return p; };
+const brew = async prefs => { const p = await open(app, '#/zetten', { json, at: '2026-12-07T07:00:00Z', wait: '.n-toneel.klaar', init: SPY, initArg: prefs }); await pick(p.page, { technique: 'kasuya_46' }); await start(p.page); await p.page.clock.runFor(3500); return p; };
 /** Van net voor de tweede giet (0:45) tot erin, seconde voor seconde. */
 const intoSecond = async page => {
   await until(page, 40);

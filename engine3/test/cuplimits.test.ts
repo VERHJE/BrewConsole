@@ -72,7 +72,7 @@ test('eindtijd: zonder eigen koppen uit de bron (met melding), met eigen koppen 
   assert.equal(empty.uncertainty.endFrom, 'source');
   assert.equal(note(empty.warnings), true);
   const st = e.learn(migrateBackupV3(BACKUP_V3).events);
-  const own = e.plan(st, { at: ms(1.79e12), beanId: 'bean_1', method: 'v60', cupG: g(250), goal: null, technique: null });
+  const own = e.plan(st, { at: ms(1.79e12), beanId: 'bean_1', method: 'v60', cupG: g(250), goal: null, technique: 'kasuya_46' });
   assert.equal(own.uncertainty.endFrom, 'own');
   assert.equal(note(own.warnings), false, 'geleerd: geen melding dat het nog niet geleerd is');
   assert.deepEqual(own.uncertainty.endSec, own.recipe.expectedEndSec);

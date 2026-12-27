@@ -81,7 +81,7 @@ De sterktemodule van Engine 3 is gemeten met dezelfde opstelling (`node engine3/
 
 ## Engine 3, stap 5 (techniekkeuze)
 
-De simulator met een verborgen beste techniek per zak staat er nu: `node engine3/eval/technique-sim.ts 200`. Zie [14-techniekkeuze.md](14-techniekkeuze.md).
+De simulator met een verborgen beste techniek per zak staat er nu: `node engine3/eval/technique-sim.ts 200`. Een derde argument (`uit.json 0,1`) draait alleen die werelden, zodat ze naast elkaar kunnen lopen. Uitkomsten: [24-koppeling-boon-en-recept.md](24-koppeling-boon-en-recept.md).
 
 ## Engine 3, stap 8 (samenstellen)
 

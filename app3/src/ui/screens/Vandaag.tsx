@@ -1,7 +1,7 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { factsOf, mixLabel, type Advice, type EngineState, type Liking, type TrialSeries } from '../../../../engine3/src/index.ts';
-import { clock, grinderTurnLine, lastClick, nl1, nl2, splitWarnings, techniqueName } from '../../core/brew.ts';
+import { choiceLabel, clock, grinderTurnLine, lastClick, nl1, nl2, splitWarnings, techniqueName } from '../../core/brew.ts';
 import { asksRoastDate } from '../../core/branddatum.ts';
 import { ageText, daysSinceRoast } from '../../core/beans.ts';
 import { localDay } from '../../core/datum.ts';
@@ -54,6 +54,7 @@ function Plan(): JSX.Element {
   const days = bean ? daysSinceRoast(bean.roastDate, localDay(env.now())) : null;
   const before = lastClick(state);
   const click = recipe?.grindClick ?? null;
+  const why = advice ? choiceLabel(advice.reasons) : null;
   const sorted = splitWarnings(advice?.warnings ?? []);
   const waterNow = series?.status === 'running' && series.lever === 'water' && series.water ? `Water: ${mixLabel(series.water)}.` : null;
   const prep = recipe ? [grinderTurnLine(state, click), waterNow, ...prepLines(recipe)].filter((x): x is string => !!x) : [];
@@ -108,7 +109,7 @@ function Plan(): JSX.Element {
           {sorted.cautions.map(w => <p class="n-let" key={w} role="status">{w}</p>)}
           {err && <p class="n-let" role="alert">{err}</p>}
           <div class="n-recept">
-            <p><b>{recipe ? techniqueName(recipe.technique) : BREWER[eff.method]}</b><br /><span class="n-zacht">{BREWER[eff.method]}, {series?.status === 'running' ? 'zo groot als kop 1' : `kop van ${eff.cupG} g`}</span></p>
+            <p><b>{recipe ? techniqueName(recipe.technique) : BREWER[eff.method]}</b><br /><span class="n-zacht">{BREWER[eff.method]}, {series?.status === 'running' ? 'zo groot als kop 1' : `kop van ${eff.cupG} g`}</span>{why && <span class="n-zacht n-reden">{why}</span>}</p>
             <div>{recipe && <button class="n-link" type="button" onClick={() => setSheet('stappen')}>Stappen</button>}<button class="n-link" type="button" onClick={() => setSheet('aanpassen')}>Aanpassen</button></div>
           </div>
           {recipe && <button class="n-knop" type="button" onClick={go}>Start met gieten</button>}
@@ -132,7 +133,7 @@ const Proef = ({ series, onSeries, onSkip, onClose }: { series: TrialSeries; onS
 /** Waar het recept vandaan komt: eerst de molen (daar staat "Waarom?" bij), dan de rest, dan hoe zeker het is. */
 function Waarom({ advice, notes, onClose }: { advice: Advice; notes: readonly string[]; onClose: () => void }): JSX.Element {
   const { recipe, reasons, uncertainty: u } = advice;
-  const grind = reasons.filter(r => r.module === 'grind_time'), rest = reasons.filter(r => r.module !== 'grind_time');
+  const grind = reasons.filter(r => r.module === 'grind_time'), choice = reasons.filter(r => r.code.startsWith('technique.')), rest = reasons.filter(r => !grind.includes(r) && !choice.includes(r));
   const end = u.endSec;
   const sure = [
     end && `Klaar ${clock(end.lo) === clock(end.hi) ? `rond ${clock(end.lo)}` : `tussen ${clock(end.lo)} en ${clock(end.hi)}`}.`,
@@ -143,6 +144,7 @@ function Waarom({ advice, notes, onClose }: { advice: Advice; notes: readonly st
   return (
     <Blad title={recipe.grindClick !== null ? `Waarom klik ${recipe.grindClick}?` : 'Waarom dit recept?'} onClose={onClose}>
       {grind.length > 0 ? list(grind.map(r => r.text)) : <p>Nog geen reden bekend: na een paar koppen met deze techniek weet de app welke klik past.</p>}
+      {choice.length > 0 && <><h3>Waarom {techniqueName(recipe.technique)}?</h3>{list(choice.map(r => r.text))}</>}
       {rest.length > 0 && <><h3>De rest van het recept</h3>{list(rest.map(r => r.text))}</>}
       {notes.length > 0 && <><h3>Goed om te weten</h3>{list(notes)}</>}
       {sure.length > 0 && <><h3>Hoe zeker is dit?</h3><p class="n-uitleg">Het is een schatting met een marge.</p>{list(sure)}</>}

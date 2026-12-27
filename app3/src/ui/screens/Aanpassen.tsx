@@ -47,6 +47,7 @@ export function Aanpassen({ plan, onClose }: { plan: Zetplan; onClose: () => voi
           {options.own.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           {options.other.length > 0 && <optgroup label="V60-technieken (lopen op de Chemex trager door)">{options.other.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>}
         </select></label>
+      {eff.method === 'v60' && eff.technique === null && <p class="n-uitleg">De eerste twee koppen van een koffie zijn twee recepten die erbij passen. Daarna kiest de app op je sterren.</p>}
       {eff.method === 'chemex' && <ChemexGuide current={eff.technique} onPick={t => set({ technique: t })} />}
 
       <label class="n-veld"><h3>Doel</h3>

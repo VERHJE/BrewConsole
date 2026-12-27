@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TECHNIQUES, TECHNIQUE_BY_ID } from '../src/data/techniques.ts';
-import { SELECTION_RULES } from '../src/data/selection-rules.ts';
+import { HOFFMANN, KASUYA_SHARE_RULES, SELECTION_RULES } from '../src/data/selection-rules.ts';
 import { FLAVOR_WHEEL } from '../src/data/flavor-wheel.ts';
 import type { TechniqueId } from '../src/types.ts';
 
@@ -31,11 +31,11 @@ test('Kasuya volgt de Hario-momenten (besluit Jelle) en 40/60', () => {
   assert.equal(k.reference.pours![1]!.toG / k.reference.waterG, 0.4);
 });
 test('elke regel verwijst naar bestaande technieken; er is precies één terugval', () => {
-  for (const r of SELECTION_RULES) for (const id of r.suggest) assert.ok(TECHNIQUE_BY_ID.has(id), `${r.id} → ${id}`);
+  for (const r of SELECTION_RULES) for (const id of r.suggest) assert.ok(id === HOFFMANN || TECHNIQUE_BY_ID.has(id), `${r.id} → ${id}`);
   const fallback = SELECTION_RULES.filter(r => Object.keys(r.when).length === 0);
   assert.equal(fallback.length, 1);
   assert.equal(fallback[0]!.suggest[0], 'kasuya_46');
-  for (const r of SELECTION_RULES) if (r.kasuyaFirstPourShare !== null) assert.ok(r.kasuyaFirstPourShare > 0 && r.kasuyaFirstPourShare < 1);
+  for (const r of KASUYA_SHARE_RULES) assert.ok(r.share > 0 && r.share < 1);
 });
 test('het smaakwiel van Engine 3 is gelijk aan dat van de oude app (vastgelegd in test/oude-app/smaakwiel.json)', () => {
   const app = (JSON.parse(readFileSync(new URL('./oude-app/smaakwiel.json', import.meta.url), 'utf8')) as { wiel: unknown[] }).wiel;
@@ -43,7 +43,7 @@ test('het smaakwiel van Engine 3 is gelijk aan dat van de oude app (vastgelegd i
   assert.equal(JSON.stringify(e3), JSON.stringify(app));
 });
 test('de engine-bronbestanden gebruiken geen DOM, opslag, netwerk of klok', () => {
-  for (const f of ['units.ts', 'types.ts', 'events.ts', 'migrate/v3.ts', 'state.ts', 'recipe.ts', 'strength.ts', 'grind.ts', 'technique.ts', 'data/grinder.ts', 'profile.ts', 'bean/text.ts', 'bean/scan.ts', 'bean/qr.ts', 'data/techniques.ts', 'data/selection-rules.ts']) {
+  for (const f of ['units.ts', 'types.ts', 'events.ts', 'migrate/v3.ts', 'state.ts', 'recipe.ts', 'strength.ts', 'grind.ts', 'technique.ts', 'taste-model.ts', 'data/grinder.ts', 'profile.ts', 'bean/text.ts', 'bean/scan.ts', 'bean/qr.ts', 'data/techniques.ts', 'data/selection-rules.ts']) {
     const src = readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const bad of ['document.', 'window.', 'localStorage', 'indexedDB', 'fetch(', 'Date.now(', 'Math.random(']) {
       assert.ok(!src.includes(bad), `${f} gebruikt ${bad}`);
@@ -110,7 +110,7 @@ test('portieregels voor de Chemex dekken elke kopgrootte, zonder gat of overlap'
   for (let cup = 100; cup <= 700; cup += 5) {
     const hit = rules.filter(r => (r.when.minCupG ?? 0) <= cup && cup <= (r.when.maxCupG ?? Infinity));
     assert.equal(hit.length, 1, `${cup} g`);
-    for (const t of hit[0]!.suggest) assert.ok(TECHNIQUE_BY_ID.get(t)!.methods?.includes('chemex'), t);
+    for (const t of hit[0]!.suggest) assert.ok(TECHNIQUE_BY_ID.get(t as TechniqueId)!.methods?.includes('chemex'), t);
   }
 });
 

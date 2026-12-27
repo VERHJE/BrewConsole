@@ -28,6 +28,7 @@ Engine 3 is de nieuwe rekenkern van Brew Console. Hij wordt vanaf nul gebouwd en
 | Te laat getikt (review 6 dec, stap 3) | [21-te-late-tik.md](21-te-late-tik.md) | klaar, contract 1.8 |
 | Opruimen, leeftijd van de koffie, filter (review 6 dec, stap 4 en 5) | [22-opruimen-leeftijd-filter.md](22-opruimen-leeftijd-filter.md) | klaar |
 | Dezelfde koffie opnieuw gekocht | [23-nieuwe-zak.md](23-nieuwe-zak.md) | klaar |
+| Welk recept bij welke koffie, en leren van je sterren | [24-koppeling-boon-en-recept.md](24-koppeling-boon-en-recept.md) | klaar |
 
 ## Draaien
 
@@ -54,9 +55,9 @@ Elke stap is pas af als de tests groen zijn en de meetopstelling niet slechter i
    - temperatuur per branding volgens Philocoffea.
 3. **Sterkte** (klaar, `engine3/src/strength.ts`). Dit module is voorlopig gelijk aan Engine 2, want de nulmeting laat weinig ruimte zien (6 punten tot het orakel). Daarna kan het verbeterd worden.
 4. **Tijd en molen** (klaar, `engine3/src/grind.ts`, zie 13). Bayesiaans, met de natuurkundige verwachting (−11 % doorloop per klik grover) en een term per hoeveelheid. Hier zit de grootste winst.
-5. **Techniekkeuze** (klaar, `engine3/src/technique.ts`, zie 14). Volgens `SELECTION_RULES`. Een afwijking van Kasuya is altijd een proef; een gewonnen proef wint van elke regel.
+5. **Techniekkeuze** (klaar, `engine3/src/technique.ts`, zie 14). Volgens `SELECTION_RULES`: op de V60 een lijst per soort koffie en daarna je eigen sterren (sinds 27 dec 2026, zie 24); op de Chemex een recept per portie. Een gewonnen proef wint van elke regel.
 6. **Zakherkenning** (klaar, `engine3/src/bean/`, zie 16). `parseBeanText` uit de huidige app wordt overgezet (die is getoetst op 8 zakken). Daarna komen QR en, alleen met toestemming, AI.
-7. **Smaakprofiel** (klaar, `engine3/src/profile.ts`, zie 17). Blinde keuzevakjes (CATA) en herkende notities over alle zakken heen. Dit stuurt het recept niet.
+7. **Smaakprofiel** (klaar, `engine3/src/profile.ts`, zie 17). Blinde keuzevakjes (CATA) en herkende notities over alle zakken heen. Het profiel stuurt het recept niet; je sterren bepalen wel welk V60-recept je krijgt (24).
 
 ## Grenzen
 
