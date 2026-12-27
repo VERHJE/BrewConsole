@@ -1,4 +1,4 @@
-// De gietlijn en het beeld van het zetgerei (nieuw ontwerp, stap 1, docs/ontwerp/).
+// De gietlijn en het beeld van het zetgerei (docs/ontwerp/v60.md).
 //
 // - De lijn: gram op de weegschaal tegen de tijd. Hoe lang een giet duurt staat er alleen in als de bron dat zegt (pourTime in
 //   engine3/src/data/techniques.ts); anders is de giet een rechte trede, want seconden verzinnen we niet.

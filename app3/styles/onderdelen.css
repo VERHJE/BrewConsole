@@ -1,0 +1,74 @@
+/* Onderdelen die op meer dan één scherm of in een blad staan. */
+
+/* ── de foto van een zak, of zonder foto een etiket (ui/store-context.tsx, BagArt) ── */
+.nw .n-foto { display: block; flex: none; width: 58px; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; text-decoration: none; }
+.nw .n-foto.leeg { background: var(--v); }
+.bagart { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bagart.label { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #f3e7cf; font-family: var(--naam); filter: brightness(1.18) saturate(1.05);
+  background: radial-gradient(120% 90% at 18% 0%, rgb(255 244 220 / .09), transparent 60%), linear-gradient(150deg, var(--l1), var(--l2)); }
+.l-topo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.l-topo path { fill: none; stroke: #dcb872; stroke-opacity: .17; stroke-width: 1; vector-effect: non-scaling-stroke; } .l-topo path.major { stroke-opacity: .34; }
+.l-seal { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgb(220 184 114 / .75); border-radius: 50%; background: rgb(0 0 0 / .18); font-size: 28px; font-weight: 500; line-height: 1; }
+/* groot, in het blad met de zak */
+.bagart.label.large::before { content: ""; position: absolute; inset: 14px; border: 1px solid rgb(217 179 106 / .55); border-radius: 14px; pointer-events: none; }
+.bagart.label.large .l-topo { -webkit-mask-image: radial-gradient(62% 58% at 50% 50%, transparent 30%, #000 85%); mask-image: radial-gradient(62% 58% at 50% 50%, transparent 30%, #000 85%); }
+.l-frame { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 100%; padding: 28px 34px; text-align: center; }
+.l-rule { width: 44px; height: 1px; background: #dcb872; opacity: .7; }
+.l-name { font-size: clamp(1.4rem, 5.2vw, 2.1rem); font-weight: 500; line-height: 1.12; overflow-wrap: anywhere; }
+.l-roaster, .l-meta, .l-roast { font: 400 13px/1.42 var(--tekst); text-transform: uppercase; }
+.l-roaster { letter-spacing: .22em; color: #dcb872; } .l-meta { letter-spacing: .12em; color: rgb(243 231 207 / .85); }
+.l-roast { display: inline-flex; align-items: center; gap: 10px; margin-top: 4px; letter-spacing: .14em; color: rgb(243 231 207 / .85); }
+.l-beans { display: inline-flex; gap: 5px; } .l-beans i { width: 8px; height: 11px; border: 1px solid #dcb872; border-radius: 50%; rotate: -24deg; } .l-beans i.on { background: #dcb872; }
+
+/* ── verloopgrafieken (ui/TrendChart.tsx) ── */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.chart { position: relative; padding: 14px 0 8px; border-top: 1px solid var(--r); } .chart:first-child { padding-top: 0; border-top: 0; }
+.nw .charts .chart h3 { display: block; margin: 0; font-size: 16.5px; font-weight: 640; }
+.nw .chart .sub { margin-bottom: 4px; font-size: 15px; color: var(--i2); } .chart-note { font-size: 15px; }
+.nw .chart svg { width: 100%; height: auto; overflow: visible; }
+.chart .grid { stroke: var(--r); } .chart :is(.zero, .cross) { stroke: var(--i2); }
+.chart text { font-size: 13.5px; font-variant-numeric: tabular-nums; } .chart .ax { fill: var(--i2); } .chart .endlabel { fill: var(--i); font-weight: 600; }
+.chart .line { fill: none; stroke: var(--l); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--l); stroke: var(--v); stroke-width: 2; } .chart .dot.on { r: 6; }
+.chart .hit { fill: transparent; cursor: pointer; }
+.chart .tip { position: absolute; z-index: 2; top: 28px; translate: -50%; max-width: 220px; padding: 6px 10px; border-radius: 12px; background: #2c2a27; box-shadow: 0 2px 8px rgb(0 0 0 / .15); font-size: 14.5px; pointer-events: none; }
+.chart .tip b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; } .chart .tip span { display: block; color: var(--i2); }
+.chart details { margin-top: 4px; font-size: 15px; }
+.nw :is(.chart, .fit, .tech-note) summary { min-height: 48px; padding-block: 11px; color: var(--i2); font-size: 15px; } .chart summary { display: flex; align-items: center; }
+.nw .fit .delta { font: 400 34px/1.1 var(--naam); } .nw .fit p + :is(p, details), .nw .fit details + p { margin-top: 10px; }
+
+/* ── tabellen ── */
+table.plain { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.plain :is(th, td) { padding: 6px 4px; border-bottom: 1px solid var(--r); text-align: left; vertical-align: top; } table.plain th { white-space: nowrap; }
+table.plain .n { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── de zakken die je van een koffie had ── */
+.bags li { display: grid; gap: 2px; padding: 11px 0; } .bags li + li { border-top: 1px solid var(--r); } .bags small { font-size: 15px; color: var(--i2); } .nw .bags + p { margin-top: 10px; }
+
+/* ── een kop alsnog afronden, een eindtijd schatten, een proef om en om ── */
+.nw .latefinish { margin-top: 14px; } .nw .latefinish .field input { max-width: 12rem; } .nw .latefinish .choices { gap: 10px; margin: 14px 0 0; } .nw .latefinish .btn { width: 100%; }
+.nw :is(.latetap, .trialcard) p + p { margin-top: 10px; }
+
+/* ── keuzehulp voor de Chemex ── */
+.nw .guidebtn { width: 100%; margin: 10px 0 12px; }
+dialog.guide { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 48px - env(safe-area-inset-top)); padding: 16px; border: 1px solid var(--r); border-radius: 20px; background: var(--g); color: var(--i); box-shadow: 0 2px 4px rgb(0 0 0 / .4), 0 16px 36px rgb(0 0 0 / .45); overflow-y: auto; }
+dialog.guide::backdrop { background: rgb(20 14 8 / .45); }
+.guide-head { position: sticky; z-index: 1; top: -16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 8px; background: var(--g); }
+.nw .guide-list { display: grid; gap: 10px; margin: 12px 0; }
+.guide-list li { padding: 12px 14px; border: 1px solid var(--r); border-radius: 12px; background: var(--v); } .guide-list li.on { border-color: var(--l); box-shadow: 0 0 0 1px var(--l); }
+.guide-top { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; } .guide-top strong { font: 600 20px/1.42 var(--naam); }
+.guide-list p { font-size: 15px; color: var(--i2); } .guide-list .lbl { display: block; margin-bottom: 1px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.nw .guide-list .btn { margin-top: 6px; }
+@media (max-width: 719px) { dialog.guide { width: 100%; max-width: 100%; max-height: calc(88dvh - env(safe-area-inset-top)); margin: auto 0 0; border-bottom: 0; border-radius: 24px 24px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  dialog.guide::before { content: ""; display: block; width: 40px; height: 5px; margin: 0 auto 10px; border-radius: 3px; background: var(--r); } }
+
+/* ── welkom ── */
+.nw .welkom { display: grid; gap: 14px; }
+.welkom-art { display: flex; justify-content: center; margin: 8px 0 4px; color: var(--l); } .welkom-art .steam { opacity: .7; }
+.nw .welkom h1 { font: 400 32px/1.1 var(--naam); text-align: center; text-wrap: balance; } .welkom-lead { text-align: center; color: var(--i2); }
+.nw .welkom-steps { display: grid; gap: 16px; margin-block: 6px; } .welkom-steps li { display: flex; align-items: flex-start; gap: 14px; }
+.welkom-steps strong { display: block; } .welkom-steps span:not(.welkom-n) { color: var(--i2); }
+.welkom-n { flex: none; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--l); border-radius: 50%; background: var(--v); font-family: var(--naam); font-size: 20px; }
+.nw .welkom .btn { width: 100%; }
+.welkom-backup { display: grid; gap: 10px; margin-top: 8px; padding: 18px; border-radius: 22px; background: var(--v); }
+@media (prefers-reduced-motion: no-preference) { .welkom-art .steam { animation: o-stoom 5s ease-in-out infinite; } @keyframes o-stoom { 50% { translate: 0 -3px; opacity: .45; } } }

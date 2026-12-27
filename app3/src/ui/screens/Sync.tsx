@@ -3,10 +3,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { href } from '../../core/router.ts';
 import { connect, disconnect, indexedDbSyncStorage, memorySyncStorage, syncNow, unreadableText, type SyncDeps, type SyncOutcome, type SyncSettings, type SyncStorage } from '../../core/sync.ts';
 import type { AutoSyncStatus } from '../../core/autosync.ts';
-import { IconSync } from '../icons.tsx';
 import { Panel } from '../settings-kit.tsx';
 import { useApp } from '../store-context.tsx';
-import { useDesign } from '../ontwerp.ts';
 
 function photoLine(o: Extract<SyncOutcome, { ok: true }>): string {
   if (o.photoError) return ` Foto’s: ${o.photoError}`;
@@ -21,7 +19,6 @@ function describe(o: SyncOutcome): string {
 }
 
 export function Sync(): JSX.Element {
-  const nieuw = useDesign() === 'nieuw';
   const { store, env, photoSync, sync } = useApp();
   const [storage, setStorage] = useState<SyncStorage | null>(null);
   const [settings, setSettings] = useState<SyncSettings | null>(null);
@@ -56,16 +53,17 @@ export function Sync(): JSX.Element {
 
   return (
     <section class="settings">
-      <div class="head"><a class="btn" href={href('meer')}>Terug</a><h1>{nieuw ? 'Synchroniseren' : 'Synchronisatie'}</h1></div>
+      <div class="head"><a class="btn" href={href('meer')}>Terug</a><h1>Synchroniseren</h1></div>
+      <div class="n-kolommen"><div class="n-kolom">
       <p class="muted">Houd twee toestellen gelijk, ook de foto’s van je zakken en het verwijderen ervan. Alles wordt versleuteld op dit toestel; de server ziet geen inhoud.</p>
-      <div class="numbers meertiles syncstatus">
+      <div class="meertiles syncstatus">
         <div class="num"><b><span class={settings ? 'dot on' : 'dot'} aria-hidden="true" />{settings ? 'Verbonden' : 'Niet verbonden'}</b>
           <small>{settings ? (settings.lastSyncAt ? `laatst ${new Date(settings.lastSyncAt).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'nog niet gesynchroniseerd') : 'alleen op dit toestel'}</small></div>
       </div>
       {msg && <p class="banner" role="status">{msg}</p>}
+      </div><div class="n-kolom">
       {settings ? (
-        <Panel icon={<IconSync />} title="Verbonden" sub={settings.baseUrl}>
-          <p class="meta">{settings.lastSyncAt ? `Laatste keer: ${new Date(settings.lastSyncAt).toLocaleString('nl-NL')}` : 'Nog niet gesynchroniseerd.'}</p>
+        <Panel title="Jouw server" sub={settings.baseUrl}>
           <p class="meta">Synchroniseert vanzelf: bij openen, kort na een wijziging en als je terugkomt in de app. De knop doet het meteen.</p>
           {autoUnreadable > 0 && <p class="meta sync-unreadable" role="status">{unreadableText(autoUnreadable)}</p>}
           {autoFailed && <p class="meta autosync-fail" role="status">Laatste automatische poging lukte niet: {autoFailed}</p>}
@@ -75,12 +73,13 @@ export function Sync(): JSX.Element {
           </div>
         </Panel>
       ) : (
-        <Panel icon={<IconSync />} title="Verbinden" sub="Vul de gegevens van je eigen sync-Worker in.">
+        <Panel title="Verbinden" sub="Vul de gegevens van je eigen sync-Worker in.">
           <label class="field"><span>Adres van de Worker</span><input name="url" inputMode="url" placeholder="https://brewconsole-sync.….workers.dev" value={url} onInput={e => setUrl((e.currentTarget as HTMLInputElement).value)} autocomplete="off" /></label>
           <label class="field"><span>Token (uit de tokengenerator)</span><input name="token" type="password" value={token} onInput={e => setToken((e.currentTarget as HTMLInputElement).value)} autocomplete="off" /></label>
           <label class="field"><span>Wachtwoordzin (zelfde op elk toestel; niet te herstellen)</span><input name="phrase" type="password" value={phrase} onInput={e => setPhrase((e.currentTarget as HTMLInputElement).value)} autocomplete="off" /></label>
           <button class="btn primary" type="button" disabled={busy || !url || !token || !phrase} onClick={() => run(d => connect(d, { baseUrl: url, token, passphrase: phrase }))}>{busy ? 'Bezig… (even geduld)' : 'Verbinden'}</button>
         </Panel>)}
+      </div></div>
     </section>
   );
 }

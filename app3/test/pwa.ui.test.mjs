@@ -17,8 +17,8 @@ test('offline: na de eerste keer start de app zonder netwerk, en de gegevens sta
   await page.reload(); // vanaf nu staat de pagina onder controle van de worker
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.fill('input[name=name]', 'Offlinezak');
-  await page.click('button:has-text("Opslaan")');
-  await page.waitForSelector('.item:has-text("Offlinezak")');
+  await page.click('button:text-is("Opslaan")');
+  await page.waitForSelector('.n-zak h1:text-is("Offlinezak")');
 
   // Zonder netwerk: de server gaat echt uit, dus elk verzoek dat niet uit de worker komt mislukt. In Chromium ook Playwrights
   // offline-stand. In WebKit gaf die stand bij elke navigatie "WebKit encountered an internal error", ook als de worker de pagina
@@ -27,11 +27,11 @@ test('offline: na de eerste keer start de app zonder netwerk, en de gegevens sta
   if (BROWSER === 'chromium') await context.setOffline(true);
   await page.evaluate(() => { location.hash = '#/zakken'; });
   await page.reload();
-  await page.waitForSelector('.item:has-text("Offlinezak")');
-  assert.equal(await page.locator('nav.tabbar a').count(), 4);
+  await page.waitForSelector('.n-open:has-text("Offlinezak")');
+  assert.equal(await page.locator('.n-menu a').count(), 3);
   // een andere URL binnen de scope valt ook terug op de app (geen browserfout)
   await page.goto(app.base.replace(/app3\/$/, 'app3/index.html') + '#/logboek');
-  await page.waitForSelector('nav.tabbar');
+  await page.waitForSelector('.n-logboek h1');
   assert.deepEqual(errors, []);
   await context.close();
   await app.close();
@@ -58,6 +58,6 @@ test('Over: de versie van de app komt van de service worker en past bij sw.js', 
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await page.waitForFunction(v => document.querySelector('.appversion b')?.textContent === v, version.slice(0, 7));
+  await page.waitForFunction(v => document.querySelector('.appversion dd')?.textContent === v, version.slice(0, 7));
   await context.close();
 });

@@ -48,7 +48,6 @@ export function chosenBean(form: Pick<BrewForm, 'beanId' | 'noBean'>, ids: reado
 export const DEFAULT_FORM: BrewForm = { beanId: null, method: 'v60', cupG: 250, goal: null, technique: null, feedback: [] };
 
 export const GOAL_LABEL: Readonly<Record<Goal, string>> = { bright: 'Helder en fris', balanced: 'Gebalanceerd', rich: 'Rond en vol' };
-export const METHOD_LABEL: Readonly<Record<Method, string>> = { v60: 'Hario V60', chemex: 'Chemex (6 kops)' };
 
 /** Porties voor de Chemex: een kop is hier 340 g (12 oz), de maat van George Howells 6-kops-recept voor één kop. */
 export const CHEMEX_PORTIONS: ReadonlyArray<{ id: 'one' | 'two'; label: string; cupG: number }> = [
@@ -153,9 +152,6 @@ export function parseClock(text: string): number | null {
 }
 export const nl1 = (n: number): string => (Math.round(n * 10) / 10).toString().replace('.', ',');
 export const nl2 = (n: number): string => n.toFixed(2).replace('.', ',');
-
-export const bandText = (b: Band | null, unit: string, fmt: (n: number) => string = nl1): string | null =>
-  b ? `${fmt(b.lo)}–${fmt(b.hi)} ${unit}`.trim() : null;
 
 
 export interface PourLine { readonly index: number; readonly at: string; readonly add: string; readonly to: string; readonly how: string; readonly wait: boolean }

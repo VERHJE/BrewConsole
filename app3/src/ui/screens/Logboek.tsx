@@ -1,196 +1,56 @@
 import type { JSX } from 'preact';
-import { factsOf } from '../../../../engine3/src/index.ts';
-import type { Route } from '../../core/router.ts';
-import { href } from '../../core/router.ts';
-import { OPEN_BREW_HOURS, paperLabel, clock, isStale, nl1, nl2, pourLines, techniqueName } from '../../core/brew.ts';
-import { cupRows, brewDeleteEvent, isToTaste } from '../../core/insights.ts';
-import { cupAgeDays } from '../../core/nieuwezak.ts';
-import { EmptyState } from '../EmptyState.tsx';
-import { IconLog } from '../icons.tsx';
-import { Stars } from '../Stars.tsx';
-import { ACIDITY_LABEL, formatLiking, FINISH_LABEL, GOALHIT_LABEL, STRENGTH_LABEL, VSLAST_LABEL } from '../../core/tasting.ts';
-import { compareById } from '../../core/vergelijk.ts';
-import { groupByMonth, matches } from '../../core/zoeken.ts';
 import { useState } from 'preact/hooks';
+import { clock, techniqueName } from '../../core/brew.ts';
+import { cupRows } from '../../core/insights.ts';
+import { BREWER_SHORT, stoppedCups } from '../../core/logboek.ts';
+import { href } from '../../core/router.ts';
+import { groupByMonth, matches } from '../../core/zoeken.ts';
 import { Trends } from '../Insights.tsx';
+import { useApp, useSnapshot } from '../store-context.tsx';
+import { cameBack } from '../terug.ts';
 import { useMedia } from '../use-media.ts';
-import { labelStyle, Topo, useApp, useSnapshot } from '../store-context.tsx';
-import { PourTimeline } from '../pour-timeline.tsx';
-import { LateFinish } from '../LateFinish.tsx';
-import { BREWER_SHORT, STATUS, statusText, stoppedCups } from '../../core/logboek.ts';
-import { endCheck, endCheckText, endClock, endTimingText } from '../../core/voorspelling.ts';
+import { Blad } from '../Blad.tsx';
+import { KoffieKop } from './Koffie.tsx';
+import { dateText, howText, KopRij, timeText } from '../KopRij.tsx';
 
-const dateText = (ms: number): string => new Date(ms).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const asked = { q: '' };
+/** Vanaf zoveel koppen kun je zoeken. */
+const SEARCH_FROM = 6;
 
-/**
- * Een rij heeft vaste plekken: links de datum als blokje, in het midden de titel met de waardering, een regel met brewer, techniek en
- * cijfers, en (als je die hebt) een regel over hoe de kop was. Met één zak is de zaknaam ruis: dan is de techniek de titel.
- */
-function Row({ r, active, multi, now }: { r: ReturnType<typeof cupRows>[number]; active: boolean; multi: boolean; now: number }): JSX.Element {
-  const d = new Date(r.at);
-  const day = d.toLocaleString('nl-NL', { day: 'numeric' });
-  const mon = d.toLocaleString('nl-NL', { month: 'short' }).replace('.', '');
-  const time = d.toLocaleString('nl-NL', { hour: '2-digit', minute: '2-digit' });
-  // Compact: titel met waardering rechts, dan brewer en techniek, dan de cijfers op één regel en (als je die hebt) de smaakregel op één regel.
-  const nums = [`${nl1(r.doseG)} g`, r.click !== null ? `klik ${r.click}` : null, endClock(r), r.status !== 'complete' ? statusText(r.status, r.at, now) : null].filter(Boolean).join(' · ');
-  const todo = isToTaste(r, now);
-  return (
-    <li><a class="item go logrow" href={href('logboek', r.id)} aria-current={active ? 'true' : undefined}>
-      <span class="logdate bagart label" style={labelStyle(r.beanName ?? 'Zonder zak')} aria-hidden="true"><Topo seed={r.beanName ?? 'Zonder zak'} /><b>{day}</b><small>{mon}</small><i>{time}</i></span>
-      <span class="logbody">
-        <span class="logtop"><strong>{multi ? (r.beanName ?? 'Zonder zak') : techniqueName(r.technique)}</strong>{todo ? <span class="tag totaste">Nog te proeven</span> : <Stars value={r.liking} />}</span>
-        <small class="logmeta"><span class="brewer">{BREWER_SHORT[r.method]}</span>{multi && <> {techniqueName(r.technique)}</>}</small>
-        <small class="lognums"><span class="sr-only">{dateText(r.at)}. </span>{nums}</small>
-        {r.taste && <small class="taste">{r.taste}</small>}
-      </span>
-    </a></li>
-  );
-}
-
-function List({ activeId = null, overview = false }: { activeId?: string | null; overview?: boolean }): JSX.Element {
+/** Al je koppen, de nieuwste eerst. */
+export function Logboek(): JSX.Element {
   const { state } = useSnapshot();
   const { env } = useApp();
-  const now = env.now();
-  const [q, setQ] = useState('');
-  const all = cupRows(state);
-  const multi = new Set(all.map(r => r.beanName)).size > 1;
-  const rows = q.trim() ? all.filter(r => matches(`${r.beanName ?? ''} ${techniqueName(r.technique)} ${dateText(r.at)}`, q)) : all;
-  const stopped = stoppedCups(state, now);
+  const now = env.now(), wide = useMedia('(min-width: 1000px)');
+  const [q, setQ] = useState(() => (cameBack() ? asked.q : ''));
+  const [sheet, setSheet] = useState(false);
+  asked.q = q;
+  const all = cupRows(state), both = new Set(all.map(r => r.method)).size > 1;
+  const rows = q.trim() ? all.filter(r => matches(`${r.beanName ?? ''} ${techniqueName(r.technique)} ${BREWER_SHORT[r.method]} ${dateText(r.at)} ${new Date(r.at).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' })}`, q)) : all;
+  const stopped = stoppedCups(state, now), trends = all.length > 1;
   return (
-    <section>
-      {activeId ? <h2 class="list-title">Logboek</h2> : <h1>Logboek</h1>}
-      {stopped.length > 0 && (
-        <section class="card stopped" aria-labelledby="stopped-h">
-          <h2 id="stopped-h" class="sect-h">Gestopt, maar misschien wel gezet</h2>
-          <p class="meta">Een gestopte kop telt niet mee. Tikte je alleen te laat? Rond hem dan alsnog af en proef hem.</p>
-          <ul class="list">{stopped.map(s => (
-            <li key={s.id}><a class="item go" href={href('logboek', s.id)} aria-current={s.id === activeId ? 'true' : undefined}>
-              <span>{s.name}</span><small class="meta">{dateText(s.at)} · gestopt na {clock(s.stopSec)}</small></a></li>))}</ul>
-        </section>)}
-      {all.length > 1 && !overview && <details class="card trendcard"><summary>Verloop van alle koppen</summary><Trends beanId={null} /></details>}
-      {all.length > 5 && <label class="field search"><span class="sr-only">Zoek in koppen</span><input type="search" name="zoek" placeholder="Zoek op zak, techniek of datum" value={q} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} /></label>}
-      {all.length === 0 ? <EmptyState icon={<IconLog />} title="Nog geen koppen" action={{ label: 'Zet je eerste kop', href: href('zetten') }}>Elk zetsel dat je afrondt komt hier te staan, met wat je ervan vond.</EmptyState>
-        : rows.length === 0 ? <EmptyState compact title={`Geen koppen gevonden voor ‘${q}’`} />
-        : groupByMonth(rows).map(g => (
-          <div key={g.label} class="month"><h2 class="month-h">{g.label} <small>{g.rows.length} {g.rows.length === 1 ? 'kop' : 'koppen'}</small></h2>
-            <ul class="list">{g.rows.map(r => <Row key={r.id} r={r} active={r.id === activeId} multi={multi} now={now} />)}</ul></div>))}
-    </section>
-  );
-}
-
-function Compare({ a, b }: { a: string; b: string }): JSX.Element {
-  const { state } = useSnapshot();
-  const c = compareById(state, a, b);
-  if (!c) return <section><h1>Vergelijken kan niet</h1><a class="btn" href={href('logboek')}>Terug</a></section>;
-  const changed = c.rows.filter(r => r.changed).length;
-  return (
-    <section>
-      <div class="head"><a class="btn" href={href('logboek', a)}>Terug</a><h1>Vergelijken</h1></div>
-      <p class="muted" role="status">{changed === 0 ? 'Geen verschillen in wat hier staat.' : `${changed} ${changed === 1 ? 'verschil' : 'verschillen'}: gemarkeerd.`}</p>
-      <table class="plain compare"><thead><tr><th></th><th scope="col">{dateText(c.a.at)}</th><th scope="col">{dateText(c.b.at)}</th></tr></thead>
-        <tbody>{c.rows.map(r => <tr key={r.label} class={r.changed ? 'diff' : ''}><th scope="row">{r.label}{r.changed && <span class="sr-only"> (anders)</span>}</th><td>{r.a}</td><td>{r.b}</td></tr>)}</tbody></table>
-    </section>
-  );
-}
-
-function Detail({ id }: { id: string }): JSX.Element {
-  const { store, env } = useApp();
-  const { state } = useSnapshot();
-  const facts = factsOf(state);
-  // Ook een gestopte kop (review 6 dec 2026, stap 3): die kun je hier alsnog afronden.
-  const c = facts.cups.get(id) ?? facts.abandoned.get(id);
-  if (!c) return <section><h1>Kop niet gevonden</h1><a class="btn" href={href('logboek')}>Terug</a></section>;
-  const bean = c.beanId ? facts.beans.get(c.beanId) : undefined;
-  // Review 6 dec 2026, stap 5: hoe oud de koffie was bij deze kop (dagen na de branddatum van de zak waar hij uit kwam).
-  const cupAge = cupAgeDays(state, c);
-  const t = c.tasting;
-  const lines = pourLines(c.planned);
-  const others = cupRows(state, c.beanId).filter(o => o.id !== id && o.status === 'complete').slice(0, 20);
-  const stale = (c.status === 'planned' || c.status === 'brewing') && isStale(c.at, env.now());
-  const del = async (): Promise<void> => { if (confirm('Deze kop verwijderen? Dit haalt hem uit je advies.')) { await store.append([brewDeleteEvent(env, id)]); location.hash = href('logboek'); } };
-  const name = bean?.fields.name ?? 'Kop';
-  const longDate = new Date(c.at).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace('.', '');
-  const tiles: Array<[string, string]> = [];
-  if (t?.strength != null) tiles.push(['Sterkte', STRENGTH_LABEL[t.strength]]);
-  if (t?.acidity) tiles.push(['Zuur', ACIDITY_LABEL[t.acidity]]);
-  if (t && t.finish.length > 0) tiles.push(['Afdronk', t.finish.map(f => FINISH_LABEL[f]).join(', ')]);
-  if (t?.goalHit) tiles.push(['Doel gehaald', GOALHIT_LABEL[t.goalHit]]);
-  if (t?.vsLast) tiles.push(['Tegenover vorige', VSLAST_LABEL[t.vsLast]]);
-  return (
-    <section class="logdetail">
-      <div class="loghero bagart label" style={labelStyle(name)}>
-        <Topo seed={name} />
-        <a class="btn back-narrow backtop" href={href('logboek')} aria-label="Terug naar het logboek">Terug</a>
-        <div class="loghero-text">
-          <small class="eyebrow">{longDate}{c.status !== 'complete' ? ` · ${stale ? 'Niet afgerond' : STATUS[c.status]}` : ''}</small>
-          <h1>{name}</h1>
-          <span class="logmeta"><span class="brewer">{BREWER_SHORT[c.method]}</span> {techniqueName(c.technique)}{c.planned.tempC !== null ? ` · ${c.planned.tempC} °C` : ''}</span>
-          {t?.liking ? <span class="heroscore"><Stars value={t.liking} /><span>{formatLiking(t.liking)} van 5</span></span>
-            : isToTaste({ status: c.status, tasted: t !== null, at: c.at }, env.now()) ? <span class="heroscore"><span class="tag">Nog te proeven</span></span> : null}
+    <div class="n-blz n-logboek"><div class="n-in">
+      <KoffieKop side="logboek">{trends && !wide && <button class="n-link" type="button" onClick={() => setSheet(true)}>Verloop</button>}</KoffieKop>
+      <div class="n-kolommen">
+        <div>
+          {all.length >= SEARCH_FROM && <div class="n-zoekrij"><input class="n-zoek" type="search" name="zoek" placeholder="Zoek op zak, recept of maand" aria-label="Zoek op zak, recept of maand" value={q} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} /></div>}
+          {q.trim() !== '' && rows.length > 0 && <p class="n-regel n-zacht" role="status">{rows.length} van {all.length} koppen</p>}
+          {stopped.length > 0 && !q.trim() && (
+            <section class="n-gestopt" aria-labelledby="gestopt-h"><h2 id="gestopt-h">Gestopt, maar misschien wel gezet</h2>
+              <p class="n-uitleg">Een gestopte kop telt niet mee. Tikte je alleen te laat? Rond hem dan alsnog af.</p>
+              <ul class="n-lijst">{stopped.map(s => <li key={s.id}><a href={href('logboek', s.id)}>{s.name}<span>{dateText(s.at)}, gestopt na {clock(s.stopSec)}</span></a></li>)}</ul></section>)}
+          {all.length === 0 && <div class="n-leeg"><p>Elke kop die je zet komt hier te staan, met wat je ervan vond.</p><a class="n-knop" href={href('zetten')}>Zet je eerste kop</a></div>}
+          {all.length > 0 && rows.length === 0 && <p class="n-leeg" role="status">Geen kop gevonden voor ‘{q.trim()}’.</p>}
+          {groupByMonth(rows).map(g => (
+            <section key={g.label} class="n-maand"><h2>{g.label[0]!.toUpperCase() + g.label.slice(1)} <span>{g.rows.length} {g.rows.length === 1 ? 'kop' : 'koppen'}</span></h2>
+              <ul class="n-koppen">{g.rows.map(r => (
+                <KopRij key={r.id} r={r} state={state} now={now} title={r.beanName ?? 'Zonder zak'}
+                  lines={[`${dateText(r.at)}, ${timeText(r.at)}${both ? `, ${BREWER_SHORT[r.method]}` : ''}`, howText(r) || techniqueName(r.technique)]} taste={r.taste} />))}</ul></section>))}
         </div>
+        {wide && trends && <aside aria-label="Verloop van alle koppen"><h2>Verloop van alle koppen</h2><Trends beanId={null} /></aside>}
       </div>
-      <p class="sr-only">{dateText(c.at)} · {stale ? 'Niet afgerond' : STATUS[c.status]}</p>
-      {stale && (
-        <div class="banner" role="status">
-          <p>Dit zetsel is niet afgerond en staat al meer dan {OPEN_BREW_HOURS} uur open. Heb je het wel gezet, rond het dan alsnog af en proef het. Anders kun je het verwijderen; het telt dan niet mee.</p>
-          <LateFinish cup={c} />
-          <button class="btn" type="button" onClick={del}>Verwijderen</button>
-        </div>)}
-      {c.status === 'abandoned' && (
-        <div class="banner" role="status">
-          <p>Je stopte dit zetsel na {clock(c.endSec ?? 0)}. Was de kop wel gezet en tikte je alleen te laat? Rond hem dan alsnog af en proef hem. Anders hoef je niets te doen: een gestopte kop telt niet mee.</p>
-          <LateFinish cup={c} />
-        </div>)}
-      {(c.status === 'planned' || c.status === 'brewing') && !stale && <p><a class="btn primary" href={href('timer', id)}>{c.status === 'brewing' ? 'Terug naar de timer' : 'Naar de timer'}</a></p>}
-      <div class="numbers">
-        <div class="num"><b>{nl1(c.doseG)} g</b><small>koffie</small></div>
-        <div class="num"><b>{Math.round(c.waterG)} g</b><small>water{c.bypassG > 0 ? ` + ${Math.round(c.bypassG)} g bypass` : ''}</small></div>
-        {c.grindClick !== null && <div class="num"><b>klik {c.grindClick}</b><small>molen</small></div>}
-        {cupAge !== null && <div class="num"><b>{cupAge} d</b><small>na branding</small></div>}
-        {c.status !== 'abandoned' && endClock(c) !== null && <div class="num"><b>{endClock(c)}</b><small>klaar na{c.endTiming === 'estimated' ? ' (geschat)' : ''}</small></div>}
-        {c.filter !== null && <div class="num"><b>{paperLabel(c.filter)}</b><small>filter</small></div>}
-        {c.tdsPct !== null && <div class="num"><b>{nl2(c.tdsPct)} %</b><small>TDS</small></div>}
-      </div>
-      {/* Verbeterronde 28 nov 2026, D5: de echte eindtijd naast de verwachting. */}
-      {(() => { const note = endTimingText(c); if (note) return <p class="muted endcheck-log">{note}</p>; const e = endCheck(c); if (!e) return null; const s = endCheckText(e); return <p class="muted endcheck-log">{s[0]!.toUpperCase() + s.slice(1)}.</p>; })()}
-      <h2 class="sect-h">Gieten</h2>
-      <PourTimeline label="Gietschema" rows={lines.map(l => { const d = c.drainedAtSec.get(l.index); return { index: l.index, at: l.at, add: l.add, to: l.to, how: l.how, state: d !== undefined ? 'past' as const : '' as const, note: d !== undefined ? `doorgelopen ${clock(d)}` : null }; })} />
-      {c.lastDrainSec !== null && <p class="muted small-note">De laatste giet liep in {clock(c.lastDrainSec)} door.</p>}
-      <h2 class="sect-h">Geproefd</h2>
-      {!t ? <EmptyState compact title="Nog niet geproefd">{c.status === 'complete' ? 'Leg vast hoe hij was; dat telt mee voor je volgende advies.' : undefined}</EmptyState> : (
-        <>
-          {tiles.length > 0 && <dl class="tastetiles">{tiles.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
-          {t.note && <blockquote class="tastenote">{t.note}</blockquote>}
-        </>)}
-      {c.status === 'complete' && <p><a class={t ? 'btn' : 'btn primary'} href={href('proeven', id)}>{t ? 'Proeven aanpassen' : 'Proeven'}</a></p>}
-      {others.length > 0 && (
-        <label class="field"><span>Vergelijk met een andere kop</span>
-          <select name="compare" value="" onChange={e => { const v = (e.currentTarget as HTMLSelectElement).value; if (v) location.hash = href('logboek', 'vergelijk', id, v); }}>
-            <option value="">Kies een kop…</option>
-            {others.map(o => <option key={o.id} value={o.id}>{dateText(o.at)}{o.liking ? ` · ${formatLiking(o.liking)} van 5` : ''}</option>)}
-          </select></label>)}
-      <details class="tech-note"><summary>Over dit advies</summary><p class="engine-note">Gemaakt door <span>{c.engine.name} {c.engine.version}</span></p></details>
-      <div class="actions"><button class="btn" type="button" onClick={del}>Kop verwijderen</button></div>
-    </section>
+    </div>
+      {sheet && <Blad title="Verloop van alle koppen" onClose={() => setSheet(false)}><Trends beanId={null} /></Blad>}
+    </div>
   );
-}
-
-/** Breed (iPad liggend, laptop): zonder gekozen kop staat rechts het verloop van alle koppen in plaats van een lege ruimte. */
-function Overview(): JSX.Element {
-  const { state } = useSnapshot();
-  const n = cupRows(state).length;
-  return (
-    <aside class="logoverview card" aria-label="Verloop van alle koppen">
-      <h2 class="sect-h">Verloop van alle koppen</h2>
-      {n > 1 ? <Trends beanId={null} /> : <p class="muted">Na twee koppen verschijnt hier het verloop.</p>}
-    </aside>
-  );
-}
-
-export function Logboek({ route }: { route: { parts: readonly string[] } & Route }): JSX.Element {
-  const id = route.parts[1];
-  const wide = useMedia('(min-width: 1100px)');
-  if (id === 'vergelijk' && route.parts[2] && route.parts[3]) return <Compare a={route.parts[2]} b={route.parts[3]} />;
-  if (id) return <div class="split has-detail"><div class="split-list"><List activeId={id} /></div><Detail key={id} id={id} /></div>;
-  return wide ? <div class="split overview"><div class="split-list"><List overview /></div><Overview /></div> : <List />;
 }

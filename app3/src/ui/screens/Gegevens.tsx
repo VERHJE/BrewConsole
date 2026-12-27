@@ -4,10 +4,8 @@ import { href } from '../../core/router.ts';
 import { base64ToBytes, bytesToBase64, exportLog, previewImport, type BackupPhoto, type ImportPreview } from '../../core/backup.ts';
 import { beanRows } from '../../core/beans.ts';
 import { cupRows } from '../../core/insights.ts';
-import { IconDownload, IconTrash, IconUpload } from '../icons.tsx';
 import { Panel } from '../settings-kit.tsx';
 import { useApp, useSnapshot } from '../store-context.tsx';
-import { useDesign } from '../ontwerp.ts';
 import { backupReminder, LAST_EXPORT_KEY, readLastExport } from '../../core/reminder.ts';
 import { localDay } from '../../core/datum.ts';
 import { useSyncInfo } from '../use-sync-info.ts';
@@ -18,7 +16,6 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 export function Gegevens(): JSX.Element {
-  const nieuw = useDesign() === 'nieuw';
   const { store, env, photos } = useApp();
   const { events, state } = useSnapshot();
   const nBeans = beanRows(state).length;
@@ -78,36 +75,39 @@ export function Gegevens(): JSX.Element {
 
   return (
     <section class="settings">
-      <div class="head"><a class="btn" href={href('meer')}>Terug</a><h1>{nieuw ? 'Back-up' : 'Gegevens'}</h1></div>
+      <div class="head"><a class="btn" href={href('meer')}>Terug</a><h1>Back-up</h1></div>
+      <div class="n-kolommen"><div class="n-kolom">
       <p class="muted">Op dit toestel{store.storage.persistent ? '' : ' (tijdelijk: niet blijvend opgeslagen)'}.</p>
-      <div class="numbers meertiles">
+      <div class="meertiles">
         <div class="num"><b>{nBeans}</b><small>{nBeans === 1 ? 'zak' : 'zakken'}</small></div>
         <div class="num"><b>{nCups}</b><small>{nCups === 1 ? 'kop' : 'koppen'}</small></div>
-        <div class="num wide"><b>{days === null ? '–' : days === 0 ? 'vandaag' : `${days} d`}</b><small>{days === null ? 'nog geen back-up' : 'sinds je back-up'}</small></div>
+        <div class="num"><b>{days === null ? '–' : days === 0 ? 'vandaag' : `${days} d`}</b><small>{days === null ? 'nog geen back-up' : 'sinds je back-up'}</small></div>
       </div>
       {(() => { const t = sync.loaded ? backupReminder({ lastExport: last, now: env.now(), hasData: events.length > 0, lastSyncAt: sync.lastSyncAt }) : null; return t && <p class="banner" role="status">{t}</p>; })()}
       {sync.connected && sync.lastSyncAt !== null && <p class="meta">Synchronisatie staat aan: er staat ook een versleutelde kopie op de server. Een eigen back-up blijft verstandig, bijvoorbeeld als je de wachtwoordzin kwijtraakt.</p>}
       {msg && <p class="banner" role="status">{msg}</p>}
 
-      <Panel icon={<IconDownload />} title="Back-up maken" sub="Eén bestand met alles, ook de foto's van je zakken. Bewaar het buiten dit toestel.">
+      <Panel title="Back-up maken" sub="Eén bestand met alles, ook de foto's van je zakken. Bewaar het buiten dit toestel.">
         <button class="btn primary" type="button" onClick={doExport} disabled={events.length === 0}>Back-up maken</button>
       </Panel>
 
-      <Panel icon={<IconUpload />} title="Back-up terugzetten" sub="Werkt met een back-up van deze app en met die van de oude Brew Console. Bestaande gegevens blijven staan; alleen wat nieuw is wordt toegevoegd.">
+      </div><div class="n-kolom">
+      <Panel title="Back-up terugzetten" sub="Werkt met een back-up van deze app en met die van de oude Brew Console. Bestaande gegevens blijven staan; alleen wat nieuw is wordt toegevoegd.">
         <label class="btn">Bestand kiezen<input class="sr-only" type="file" accept="application/json,.json" onChange={onFile} /></label>
         {preview && (
           <div class="previewbox">
             {preview.kind === 'unknown' ? null : <p>{preview.kind === 'old-app' ? 'Back-up van de oude app' : 'Back-up van Brew Console'}: {Object.entries(preview.counts).map(([k, n]) => `${n} ${KIND_LABEL[k] ?? k}`).join(', ')}.</p>}
             {preview.kind !== 'unknown' && <p>{preview.fresh} nieuw, {preview.known} al aanwezig{preview.photos.length ? `; ${preview.photos.length} foto${preview.photos.length === 1 ? '' : "'s"} van zakken` : ''}.</p>}
-            {preview.warnings.map(w => <p class="banner warn" key={w} role="status">{w}</p>)}
+            {preview.warnings.map(w => <p class="banner" key={w} role="status">{w}</p>)}
             {preview.kind !== 'unknown' && <button class="btn primary" type="button" onClick={doImport} disabled={preview.fresh === 0 && preview.photos.length === 0}>{preview.fresh > 0 ? `${preview.fresh} toevoegen` : preview.photos.length > 0 ? "Foto's terugzetten" : 'Niets nieuws'}</button>}
           </div>)}
       </Panel>
 
-      <Panel icon={<IconTrash />} tone="danger" title="Alles wissen" sub="Wist alle gegevens op dit toestel. Maak eerst een back-up. Staat synchronisatie aan, dan blijft de kopie op de server staan.">
+      <Panel title="Alles wissen" sub="Wist alle gegevens op dit toestel. Maak eerst een back-up. Staat synchronisatie aan, dan blijft de kopie op de server staan.">
         <label class="field"><span>Typ WISSEN om te bevestigen</span><input name="confirm" value={confirm} onInput={e => setConfirm((e.currentTarget as HTMLInputElement).value)} autocomplete="off" /></label>
         <button class="btn" type="button" onClick={wipe} disabled={confirm !== 'WISSEN'}>Alles wissen</button>
       </Panel>
+      </div></div>
     </section>
   );
 }

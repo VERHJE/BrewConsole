@@ -1,10 +1,10 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp, importLog } from './helpers.mjs';
+import { startApp, open, addBean, closeSheet, start, tooWide } from './helpers.mjs';
 import { seedLog } from './seed.ts';
 
 // Review 17 nov 2026, U1: woorden braken midden in af ("VOLGEND / E" in Proeven op 390 px), doordat het hele hoofdvlak
-// `overflow-wrap: anywhere` had. Deze test meet op alle hoofdschermen, in Proeven en in de timer, op 320, 390 en 430 px:
+// `overflow-wrap: anywhere` had. Deze test meet op alle schermen, in de bladen en in de timer, op 320, 390 en 430 px:
 //   1. geen woord staat over twee regels (afbreken bij een koppelteken of schuine streep mag);
 //   2. niets loopt horizontaal over, ook niet met een zak met een extreem lange naam (een woord van 68 tekens, emoji).
 const LANG = 'Finca 🌋 ' + 'Supercalifragilisticexpialidocious'.repeat(2) + ' El Paraíso Lychee Thermal Shock Double Anaerobic Natural ☕☕☕☕ ' + 'x'.repeat(60);
@@ -31,57 +31,37 @@ const brokenWords = () => {
 };
 
 async function scan(width, bean, cup, other, font = null) {
-  const problems = [];
-  // zonder schermovergangen en animaties, zodat er altijd het nieuwe scherm gemeten wordt
-  const page = await app.browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  const tag = font ? `${width} px, ${font}` : `${width} px`;
-  const check = async (label) => {
-    if (font) await page.addStyleTag({ content: `:root { --font: '${font}' !important; }` });
-    await page.waitForTimeout(200);
+  const problems = [], tag = font ? `${width} px, ${font}` : `${width} px`;
+  const { page, close } = await open(app, '#/zakken/nieuw', { json, viewport: { width, height: 844 } });
+  const check = async label => {
+    if (font) await page.addStyleTag({ content: `:root { --tekst: '${font}' !important; }` });
+    await page.waitForTimeout(150);
     for (const b of await page.evaluate(brokenWords)) problems.push(`${tag}, ${label}: ${b}`);
-    const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const o = await tooWide(page);
     if (o > 1) problems.push(`${tag}, ${label}: ${o} px horizontale overloop`);
   };
-  const go = async (route) => { await page.goto(app.base + '#/' + route); await page.waitForSelector('.main h1, .main .welkom, .timer', { timeout: 15000 }); };
-  await importLog(page, app.base, json);
-  // een tweede zak met een extreem lange naam
-  await go('zakken/nieuw');
-  await page.fill('input[name=name]', LANG);
-  await page.click('button:has-text("Opslaan")');
-  await page.waitForFunction(() => !location.hash.endsWith('/nieuw'));
-  await check('zakdetail lange naam');
-  for (const r of ['zetten', 'zakken', `zakken/${bean}`, 'zakken/nieuw', `zakken/${bean}/bewerken`, 'logboek', `logboek/${cup}`, `logboek/vergelijk/${cup}/${other}`,
-    'meer', 'meer/profiel', 'meer/molen', 'meer/water', 'meer/voorkeuren', 'meer/gegevens', 'meer/sync', 'meer/over']) { await go(r); await check(r); }
-  // Zetten met de zak met de lange naam
-  await go('zetten');
-  await page.waitForSelector('input[name=cup]', { state: 'attached' });
-  const sum = page.locator('.zsummary');
-  if (await sum.isVisible() && (await sum.getAttribute('aria-expanded')) === 'false') await sum.click();
-  const opt = await page.locator('select[name=bean] option').filter({ hasText: 'Finca' }).first().getAttribute('value');
-  await page.selectOption('select[name=bean]', opt);
-  await check('zetten lange naam');
-  // Proeven: alle stappen
-  await go('proeven/' + cup);
-  for (let i = 1; i <= 8; i++) {
-    await check(`proeven stap ${i}`);
-    const next = page.locator('.pactions .btn.primary');
-    if (!/Volgende/i.test(await next.innerText())) break;
-    if (await page.locator('.proeven .choice').count()) await page.locator('.proeven .choice').first().click();
-    await next.click();
-  }
-  // timer: klaar om te beginnen, en lopend
+  const go = async route => { await page.goto(app.base + '#/' + route); await page.waitForSelector('#main h1, .n-timer'); };
+  const sheet = async (button, label) => { await page.click(button); await page.waitForSelector('.n-blad'); await check(label); await closeSheet(page); };
+  await addBean(page, app.base, 'Finca', { name: LANG });
+  await check('zak met lange naam');
+  await page.click('button:text-is("Zet deze koffie")'); await page.waitForSelector('.n-toneel.klaar');
+  await check('vandaag met lange naam');
+  for (const name of ['Aanpassen', 'Stappen', 'Waarom?']) await sheet(`button:text-is("${name}")`, name);
+  for (const r of ['zakken', `zakken/${bean}`, 'zakken/nieuw', `zakken/${bean}/bewerken`, `zakken/${bean}/nieuwe-zak`, 'logboek', `logboek/${cup}`, `logboek/vergelijk/${cup}/${other}`,
+    'meer', 'meer/water', 'meer/voorkeuren', 'meer/gegevens', 'meer/sync', 'meer/over', `proeven/${cup}`]) { await go(r); await check(r); }
+  await sheet('button:has-text("Anders gezet?")', 'anders gezet');
+  await sheet('button:has-text("Ook smaken aantikken")', 'smaken');
+  await go(`zakken/${bean}`);
+  for (const name of ['Over deze koffie', 'Past bij je smaak', 'Meer verloop']) await sheet(`.n-lijst button:has-text("${name}")`, name);
+  // timer: aftellen, gieten, en de vraag bij Stop
   await page.clock.install({ time: new Date('2026-11-17T12:00:00Z') });
   await go('zetten');
-  await page.locator('.startbar button.primary').first().click();
-  await page.waitForSelector('.timer');
-  await check('timer klaar');
-  await page.click('button:has-text("Start")');
-  await page.clock.fastForward(50_000);
+  await start(page);
+  await check('timer telt af');
+  await page.clock.fastForward(50_000); await page.clock.runFor(300);
   await check('timer loopt');
-  assert.deepEqual(errors, [], `${tag}: geen fouten`);
-  await page.close();
+  await page.click('button:text-is("Stop")'); await page.waitForSelector('.n-blad'); await check('stoppen');
+  await close();
   return problems;
 }
 
@@ -89,8 +69,8 @@ test('geen woord breekt midden in af en niets loopt over, ook met een extreem la
   const bean = events.find(e => e.kind === 'bean.upsert').data.beanId;
   const plans = events.filter(e => e.kind === 'brew.plan');
   const cup = plans.at(-1).data.brewId, other = plans[0].data.brewId;
-  // Ook op 320 px met DejaVu Sans, een brede letter: de systeemletter verschilt per toestel (lokaal Inter, op de CI-machine
-  // DejaVu, op de iPhone SF). Zonder deze ronde vond alleen CI dat de vergelijkingstabel op 320 px overliep.
+  // Ook op 320 px met DejaVu Sans, een brede letter: zolang de eigen letters nog laden (of als dat mislukt) staat er de letter van
+  // het toestel. Zonder deze ronde vond alleen CI ooit dat de vergelijkingstabel op 320 px overliep.
   const problems = (await Promise.all([[320], [390], [430], [320, 'DejaVu Sans']].map(([w, f]) => scan(w, bean, cup, other, f)))).flat();
   assert.deepEqual(problems, []);
 });

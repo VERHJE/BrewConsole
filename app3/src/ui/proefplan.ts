@@ -1,5 +1,5 @@
 // Wat er gebeurt als je een kop proeft, los van hoe het eruitziet: invullen, opslaan, en bij een proef om en om de uitslag en het
-// water. Gedeeld door het oude en het nieuwe scherm Proeven, zodat ze precies hetzelfde vastleggen.
+// water. Het scherm staat in screens/Proeven.tsx.
 
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { factsOf, missingForVerdict, mixLabel, seriesStepOf, type PairArm, type TrialLever, type VerdictStrength, type WaterMix } from '../../../engine3/src/index.ts';

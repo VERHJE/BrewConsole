@@ -196,7 +196,7 @@ export function pourStates(v: TimerView): PourRowState[] {
     if (ph === 'hold') return 'hold';
     if (holdIdx >= 0 && i < holdIdx) return 'past';
     if (ph === 'go' && i === v.current) return 'now';
-    if (v.drained.has(i)) return 'past';
+    if (i < v.current || v.drained.has(i)) return 'past'; // gegoten, ook als het recept daar niet op doorlopen wacht
     return i === v.current + 1 ? 'next' : '';
   });
 }

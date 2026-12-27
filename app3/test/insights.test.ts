@@ -7,7 +7,7 @@ import { createStore } from '../src/core/store.ts';
 import { DEFAULT_FORM, brewPlanEvent, planBrew } from '../src/core/brew.ts';
 import { finishTimer, startTimer } from '../src/core/timer.ts';
 import { contextFor, emptyDraft, tastingEvents } from '../src/core/tasting.ts';
-import { TO_TASTE_DAYS, brewDeleteEvent, cupRows, grindView, isToTaste, profileOf, comparableGroups } from '../src/core/insights.ts';
+import { TO_TASTE_DAYS, brewDeleteEvent, cupRows, isToTaste, profileOf, comparableGroups } from '../src/core/insights.ts';
 
 let now = Date.UTC(2026, 10, 5, 12);
 let n = 0;
@@ -43,10 +43,6 @@ test('inzicht zonder data: profiel is "nog te weinig", molen gebruikt de startwa
   const store = await createStore(memoryStorage(), createEngine());
   const p = profileOf(store.snapshot().state);
   assert.ok(p.sensitivity.every(s => s.status === 'unknown'));
-  const g = grindView(store.snapshot().state);
-  assert.equal(g.observations, 0);
-  assert.equal(g.learned, false);
-  assert.ok(g.pctPerClick < 0, 'grover maalt sneller: negatief percentage per klik');
 });
 
 // Review 28 nov 2026, U5: alleen indelingen met iets te vergelijken.

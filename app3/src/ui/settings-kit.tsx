@@ -1,13 +1,12 @@
 import type { ComponentChildren, JSX } from 'preact';
 
-/** Bouwstenen voor de instelschermen (Water, Voorkeuren, Gegevens, Synchronisatie): een kaart met rond icoon en kop, en een schakelaar. */
+/** Bouwstenen voor de instelschermen (water, timer, back-up en synchroniseren): een vlak met een kop, en een schakelaar. */
 
-export function Panel({ icon, title, sub, tone, children }: { icon: JSX.Element; title: string; sub?: string; tone?: 'danger'; children: ComponentChildren }): JSX.Element {
+export function Panel({ title, sub, children }: { title: string; sub?: string; children: ComponentChildren }): JSX.Element {
   return (
-    <section class={tone === 'danger' ? 'panel danger' : 'panel'}>
+    <section class="panel">
       <div class="phead">
-        <span class="ic" aria-hidden="true">{icon}</span>
-        <div><h2>{title}</h2>{sub && <p class="meta">{sub}</p>}</div>
+        <h2>{title}</h2>{sub && <p class="meta">{sub}</p>}
       </div>
       {children}
     </section>

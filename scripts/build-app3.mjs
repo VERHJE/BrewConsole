@@ -22,32 +22,21 @@ const bundled = await build({
 });
 /** Wat deze build zelf voor de app schrijft: alleen dat gaat in de voorraad van de worker en in de versie (zie onderaan). */
 const OWN = new Set(Object.keys(bundled.metafile.outputs).map(f => path.relative(OUT, path.resolve(f)).split(path.sep).join('/')));
-// De stijl in vaste volgorde (de cascade hangt ervan af). Tot 18 nov 2026 stond alles vanaf basis.css in één base.css; die is
-// op de bestaande sectiegrenzen gesplitst zonder iets te verplaatsen, dus app.css is inhoudelijk gelijk (review 17 nov, C4).
-export const STYLE_FILES = ['fonts.css', 'tokens.css', 'basis.css', 'etiket-lijsten.css', 'timer.css', 'sfeer.css', 'proeven.css',
-  'zakdetail.css', 'logboek.css', 'meer.css', 'instellingen.css', 'correcties.css', 'breed-en-smal.css', 'nieuw.css'];
+// De stijl in vaste volgorde (de cascade hangt ervan af).
+export const STYLE_FILES = ['fonts.css', 'tokens.css', 'basis.css', 'onderdelen.css', 'schermen.css'];
 const css = STYLE_FILES.map(f => fs.readFileSync(path.join(ROOT, 'app3/styles', f), 'utf8')).join('\n');
 fs.writeFileSync(path.join(OUT, 'app.css'), css);
 OWN.add('app.css');
-// index.html met de CSP: de hash van elk inline script (zonder src) komt op de plaats van __INLINE_SCRIPT_HASHES__, zodat
-// het script mag draaien en een gewijzigd script zonder nieuwe hash wordt tegengehouden (audit 15 nov, P3-07).
-{
-  const html = fs.readFileSync(path.join(ROOT, 'app3/index.html'), 'utf8');
-  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
-  if (!html.includes('__INLINE_SCRIPT_HASHES__') || inline.length === 0) throw new Error('index.html: CSP-plaatshouder of inline script ontbreekt');
-  fs.writeFileSync(path.join(OUT, 'index.html'), html.replace('__INLINE_SCRIPT_HASHES__', inline.join(' ')));
-  OWN.add('index.html');
-}
 /** Kopieert een bestand naar de publicatie en zet het in de voorraad van de worker. */
 const ship = (from, to) => {
   fs.mkdirSync(path.dirname(path.join(OUT, to)), { recursive: true });
   fs.copyFileSync(path.join(ROOT, from), path.join(OUT, to));
   OWN.add(to);
 };
-// Lettertypen (OFL-1.1): bestand en licentietekst gaan samen mee. Fraunces hoort bij de oude schermen, Marcellus en
-// Hanken Grotesk bij het nieuwe ontwerp (docs/ontwerp/v60.md).
+// Gewoon overnemen: alleen eigen scripts, dus geen hashes in de CSP nodig (het laatste script in de pagina zelf ging 27 dec 2026 weg).
+ship('app3/index.html', 'index.html');
+// Lettertypen (OFL-1.1): bestand en licentietekst gaan samen mee.
 for (const [dir, file, licence] of [
-  ['@fontsource-variable/fraunces', 'fraunces-latin-wght-normal.woff2', 'Fraunces-OFL.txt'],
   ['@fontsource/marcellus', 'marcellus-latin-400-normal.woff2', 'Marcellus-OFL.txt'],
   ['@fontsource-variable/hanken-grotesk', 'hanken-grotesk-latin-wght-normal.woff2', 'HankenGrotesk-OFL.txt']
 ]) {

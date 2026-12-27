@@ -45,7 +45,7 @@ export function cueFor(prev: CueState | null, now: CueState): Cue | null {
 
 // ───────────── voorkeuren (per toestel) ─────────────
 
-/** De stem die de stappen voorleest (nieuwe timer, docs/ontwerp/v60.md). Staat uit tot je hem aanzet. */
+/** De stem die de stappen voorleest (docs/ontwerp/v60.md). Staat uit tot je hem aanzet. */
 export const VOICE_KEY = 'brewconsole.stem';
 export function readVoice(s: { getItem(k: string): string | null } | null): boolean { try { return s?.getItem(VOICE_KEY) === '1'; } catch { return false; } }
 

@@ -1,61 +1,50 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startApp } from './helpers.mjs';
+import { startApp, open, addBean, start, finish, clockSec, closeSheet } from './helpers.mjs';
 
 let app;
 before(async () => { app = await startApp(); });
 after(async () => { await app.close(); });
 
-test('zetten: advies verschijnt en volgt de kopgrootte', async () => {
-  const page = await app.browser.newPage();
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  await page.goto(app.base + '#/zetten');
-  await page.click('button:has-text("Zonder zak beginnen")'); // eerste start: welkomstkaart
-  await page.waitForSelector('.recipe .numbers');
-  const dose250 = await page.locator('.num b').first().innerText();
+test('advies volgt de kopgrootte; buiten het bereik een melding in plaats van een recept', async () => {
+  const { page, close } = await open(app, '#/zetten', { wait: '.welkom' });
+  await page.click('button:has-text("Zonder zak beginnen")');
+  await page.waitForSelector('.n-toneel.klaar');
+  const numbers = () => page.locator('.n-waarden').innerText(), first = await numbers();
+  await page.click('button:text-is("Aanpassen")');
   await page.fill('input[name=cup]', '280');
-  await page.waitForFunction(old => document.querySelector('.num b')?.textContent !== old, dose250);
-  assert.ok((await page.locator('ol.pourline li').count()) >= 3);
-  assert.ok((await page.locator('.reasons li').count()) >= 1);
+  await closeSheet(page);
+  assert.notEqual(await numbers(), first);
+  assert.match(await page.locator('.n-recept').innerText(), /kop van 280 g/);
+  await page.click('button:text-is("Stappen")');
+  assert.ok((await page.locator('.n-gieten li').count()) >= 3);
+  await closeSheet(page);
+  await page.click('button:text-is("Waarom?")');
+  assert.ok((await page.locator('.n-blad li, .n-blad p').count()) >= 3);
+  await closeSheet(page);
+  await page.click('button:text-is("Aanpassen")');
   await page.fill('input[name=cup]', '20');
-  await page.waitForSelector('[role=alert]:has-text("tussen")');
-  assert.deepEqual(errors, []);
-  await page.close();
+  await page.waitForSelector('#a-kopfout:has-text("Kies tussen 200 en 420 g.")');
+  await close();
 });
 
-test('hele stroom: zak → advies → timer → klaar; herladen midden in het zetsel houdt de klok', async () => {
-  const page = await app.browser.newPage();
-  await page.goto(app.base + '#/zakken/nieuw');
-  await page.fill('input[name=name]', 'Teststroom');
-  await page.click('button:has-text("Opslaan")');
-  await page.waitForSelector('.item:has-text("Teststroom")');
-  await page.goto(app.base + '#/zetten');
-  await page.selectOption('select[name=bean]', { label: 'Teststroom' });
-  await page.click('.startbar button');
-  await page.waitForSelector('.timer .clock');
-  assert.match(await page.locator('.clock').innerText(), /^0:00/);
-  assert.equal(await page.locator('nav.tabbar').count(), 0, 'tabbalk is weg tijdens het zetsel');
+test('hele stroom: zak, advies, timer, klaar; herladen midden in het zetsel houdt de klok', async () => {
+  const { page, close } = await open(app, '#/zakken');
+  await addBean(page, app.base, 'Teststroom');
+  await page.click('button:text-is("Zet deze koffie")');
+  await page.waitForSelector('.n-vandaag h1:text-is("Teststroom")');
+  await page.waitForSelector('.n-toneel.klaar');
   await page.clock.install({ time: new Date('2026-11-05T12:00:00Z') });
-  await page.click('button:has-text("Start")');
-  await page.clock.fastForward(12_000);
-  await page.waitForFunction(() => /^0:1[1-3]/.test(document.querySelector('.clock').textContent));
+  await start(page);
+  assert.equal(await page.locator('nav').count(), 0, 'geen menu tijdens het zetten');
+  await page.clock.fastForward(15_000); await page.clock.runFor(300);
+  const at = await clockSec(page);
+  assert.ok(at >= 11 && at <= 14, `na 15 s waarvan 3 s aftellen: ${at}`);
   await page.reload();
-  await page.waitForSelector('.timer .clock');
-  await page.clock.install({ time: new Date('2026-11-05T12:00:13Z') });
-  await page.waitForFunction(() => { const [m, s] = document.querySelector('.clock').textContent.match(/^(\d+):(\d+)/).slice(1).map(Number); return m * 60 + s >= 12; });
-  // Doorlopen: tik tot het einde. Elke ronde: vooruit in de tijd, dan de grote knop.
-  for (let i = 0; i < 12; i++) {
-    if (await page.locator('a:has-text("Proeven")').count()) break;
-    await page.clock.fastForward(40_000);
-    // Een knop kan tussen kijken en klikken verdwijnen (de vorige tik wordt net opgeslagen): dan niet 30 s wachten maar in de volgende ronde opnieuw kijken.
-    const finish = page.locator('button:has-text("Alles doorgelopen")');
-    if (await finish.count() && await finish.click({ timeout: 3000 }).then(() => true, () => false)) break;
-    const erdoor = page.locator('button:text-is("Doorgelopen")');
-    if (await erdoor.count()) await erdoor.click({ timeout: 3000 }).catch(() => {});
-  }
-  await page.waitForSelector('a:has-text("Proeven")');
-  assert.match(await page.locator('.stepcard.done .stepname').innerText(), /Klaar/);
-  assert.match(await page.locator('.stepcard.done .stepaction').innerText(), /Proef de koffie/);
-  await page.close();
+  await page.waitForSelector('.n-klok');
+  assert.ok(await clockSec(page) >= at, 'dezelfde klok, niet opnieuw begonnen');
+  await finish(page);
+  assert.equal(await page.locator('.n-timer a:text-is("Proeven")').count(), 1);
+  assert.equal(await page.locator('.n-doe').innerText(), 'Klaar');
+  await close();
 });

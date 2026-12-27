@@ -1,88 +1,70 @@
+// De plank bij Koffie sorteren en filteren; zoeken en de rest van het scherm staan in koffie.ui.test.mjs.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import { startApp, importLog, SCHEMES } from './helpers.mjs';
+import { startApp, open as openPage, addBean, closeSheet, violations } from './helpers.mjs';
 import { seedLog, SEED_BEAN } from './seed.ts';
 
-/** Sorteren en filteren staan achter de knop Filter. */
-const openFilter = async page => { await page.waitForSelector('button.filterbtn'); if (!(await page.locator('select[name=sorteer]').count())) await page.click('button.filterbtn'); };
-
-const axeSource = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 let app, json;
 before(async () => { app = await startApp(); json = (await seedLog(8, { bagSizeG: '100' })).json; });
 after(async () => { await app.close(); });
 
-const names = page => page.locator('.list.thumbs .item strong').allInnerTexts().then(a => a.map(t => t.replace(/^★\s*/, '').trim()));
-const iso = daysAgo => new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
-
-async function addBean(page, name, roastDate) {
-  await page.goto(app.base + '#/zakken/nieuw');
-  await page.fill('input[name=name]', name);
-  if (roastDate) await page.fill('input[name=roastDate]', roastDate);
-  await page.click('button:has-text("Opslaan")');
-  await page.waitForSelector(`.item:has-text("${name}")`);
+/** Vier zakken: de zak uit het logboek (bijna op, zonder datum), Alfa (3 dagen oud), Charlie (60 dagen) en Bravo (zonder datum). */
+async function open() {
+  const p = await openPage(app, '#/zakken', { json, at: '2026-10-10T08:00:00Z' });
+  for (const [name, roastDate] of [['Alfa', '2026-10-07'], ['Charlie', '2026-08-11'], ['Bravo', '']]) await addBean(p.page, app.base, name, roastDate ? { roastDate } : {});
+  await p.page.goto(app.base + '#/zakken');
+  await p.page.waitForSelector('.n-koffie');
+  return p;
 }
+const names = page => page.locator('.n-koffie .n-open .n-naam, .n-schap b').allInnerTexts().then(a => a.map(t => t.replace(/^★\s*/, '').trim()));
+const count = (page, n) => page.waitForFunction(n => document.querySelectorAll('.n-koffie .n-open, .n-schap a').length === n, n);
+const filter = page => page.click('.n-zoekrij button:has-text("Filter")');
+/** Eén keuze in het blad Sorteren en filteren. */
+const set = async (page, { sort, only }) => { await filter(page); if (sort) await page.selectOption('select[name=sorteer]', sort); if (only) await page.click(`.n-blad button:text-is("${only}")`); await closeSheet(page); };
 
-for (const scheme of SCHEMES) {
-  test(`zakkenlijst (${scheme}): sorteren, filteren, onthouden en wissen; axe schoon`, async () => {
-    const page = await app.browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    await importLog(page, app.base, json);
-    await addBean(page, 'Alfa', iso(3));
-    await addBean(page, 'Charlie', iso(60));
-    await addBean(page, 'Bravo', null);
-    await openFilter(page);
-    await page.waitForSelector('select[name=sorteer]');
-    assert.equal(await page.locator('.hero').count(), 0, 'geen grote kaart meer: de lijst is compact');
+test('sorteren en filteren: het blijft na herladen, het aantal staat erbij, en Toon alles wist het', async () => {
+  const { page, close } = await open();
+  // De zak van Vandaag ligt altijd groot vooraan (eigen plek); de plank eronder volgt de volgorde.
+  const shelf = async sort => { await set(page, { sort }); return page.locator('.n-schap b').allInnerTexts(); };
+  const big = (await page.locator('.n-open .n-naam').innerText()).trim(), order = l => l.filter(n => n !== big);
+  assert.deepEqual(await shelf('naam'), order(['Alfa', 'Bravo', 'Charlie', SEED_BEAN]));
+  const fresh = await shelf('vers');
+  assert.ok(!fresh.includes('Alfa') || fresh[0] === 'Alfa', fresh.join());
+  assert.ok(fresh.indexOf('Charlie') < fresh.indexOf('Bravo') || big === 'Bravo', 'zonder datum achteraan');
+  await set(page, { sort: 'gezet', only: 'Bijna op' });
+  await count(page, 1);
+  assert.deepEqual(await names(page), [SEED_BEAN]);
+  assert.match(await page.locator('.n-koffie [role=status]').innerText(), /1 van 4 zakken/);
+  await set(page, { only: 'Vers (tot 3 weken)' });
+  await page.waitForSelector('.n-leeg:has-text("Geen zak past bij deze filters")');
+  await page.reload();
+  await page.waitForSelector('.n-koffie .n-leeg');
+  assert.equal(await page.locator('.n-tel').innerText(), '3', 'de volgorde en twee filters blijven na herladen');
+  await filter(page);
+  assert.equal(await page.inputValue('select[name=sorteer]'), 'gezet');
+  assert.equal(await page.locator('.n-blad .n-keuze [aria-pressed=true]').count(), 2);
+  assert.deepEqual(await violations(page), []);
+  await closeSheet(page);
+  await page.click('button:text-is("Toon alles")');
+  await count(page, 4);
+  await filter(page);
+  assert.equal(await page.inputValue('select[name=sorteer]'), 'standaard');
+  await close();
+});
 
-    await page.selectOption('select[name=sorteer]', 'naam');
-    assert.deepEqual(await names(page), ['Alfa', 'Bravo', 'Charlie', SEED_BEAN]);
-    await page.selectOption('select[name=sorteer]', 'vers');
-    assert.deepEqual((await names(page)).slice(0, 2), ['Alfa', 'Charlie'], 'vers eerst, zonder datum achteraan');
-    await page.selectOption('select[name=sorteer]', 'gezet');
-    assert.equal((await names(page))[0], SEED_BEAN, 'meest gezet eerst');
-
-    await page.click('button.chip:has-text("Bijna op")');
-    await page.waitForFunction(() => document.querySelectorAll('.list.thumbs .item').length === 1);
-    assert.deepEqual(await names(page), [SEED_BEAN]);
-    assert.match(await page.locator('p.meta[role=status]').innerText(), /1 van 4 zakken/);
-    await page.click('button.chip:has-text("Vers")');
-    await page.waitForSelector('text=Geen zakken met deze filters');
-    await page.reload();
-    await openFilter(page);
-    await page.waitForSelector('select[name=sorteer]');
-    assert.equal(await page.locator('button.chip[aria-pressed=true]').count(), 2, 'filters blijven na herladen');
-    assert.equal(await page.inputValue('select[name=sorteer]'), 'gezet');
-    await page.evaluate(axeSource);
-    const r = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }));
-    assert.deepEqual(r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`), []);
-    await page.click('button:has-text("Wis sorteren en filters") >> nth=0');
-    await page.waitForFunction(() => document.querySelectorAll('.list.thumbs .item').length === 4);
-    assert.equal(await page.inputValue('select[name=sorteer]'), 'standaard');
-    assert.deepEqual(errors, []);
-    await page.close();
-  });
-}
-
-test('zakkenlijst: favorieten staan eerst en het filter Vers vindt de zak van drie dagen oud', async () => {
-  const page = await app.browser.newPage({ viewport: { width: 390, height: 844 } });
-  await importLog(page, app.base, json);
-  await addBean(page, 'Alfa', iso(3));
-  await addBean(page, 'Charlie', iso(60));
-  await addBean(page, 'Bravo', null);
-  await page.click('.item:has-text("Charlie")');
-  await page.click('.detail button:has-text("Favoriet")');
+test('favorieten staan eerst, en Vers vindt de zak van drie dagen oud', async () => {
+  const { page, close } = await open();
+  await page.click('.n-koffie a:has-text("Charlie")');
+  await page.click('.n-zak button[aria-label=Favoriet]');
   await page.goto(app.base + '#/zakken');
-  await openFilter(page);
-  await page.waitForSelector('select[name=sorteer]');
-  assert.equal((await names(page))[0], 'Charlie');
-  await page.click('button.chip:has-text("Favorieten")');
-  await page.waitForFunction(() => document.querySelectorAll('.list.thumbs .item').length === 1);
-  await page.click('button.chip:has-text("Favorieten")');
-  await page.click('button.chip:has-text("Vers")');
-  await page.waitForFunction(() => document.querySelectorAll('.list.thumbs .item').length === 1);
+  await page.waitForSelector('.n-fav');
+  const shelf = await page.locator('.n-schap b').allInnerTexts(), big = await page.locator('.n-open .n-naam').innerText();
+  assert.ok(big.includes('Charlie') || shelf[0].includes('Charlie'), shelf.join());
+  await set(page, { only: 'Favorieten' });
+  await count(page, 1);
+  await set(page, { only: 'Favorieten' });
+  await set(page, { only: 'Vers (tot 3 weken)' });
+  await count(page, 1);
   assert.deepEqual(await names(page), ['Alfa']);
-  await page.close();
+  await close();
 });

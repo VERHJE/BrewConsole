@@ -43,8 +43,6 @@ export const emptyDraft = (): TastingDraft => ({
   strength: null, acidity: null, finish: [], cata: [], noteHits: {}, liking: null, goalHit: null, vsLast: null, missed: null, note: '', actuals: {}
 });
 
-export type StepId = 'trial' | 'strength' | 'taste' | 'blind' | 'notes' | 'liking' | 'goal' | 'actuals';
-
 export interface TastingContext {
   readonly cup: CupFacts;
   /** De notities van de zak om te herkennen (tags en notities zonder tag), leeg als er geen zak is. */
@@ -74,16 +72,6 @@ export function contextFor(state: EngineState, events: readonly EngineEvent[], b
 
 /** Hoort deze kop bij een proef om en om? (Een oud blind paar heeft geen kant en telt hier niet.) */
 export const isTrialCup = (c: CupFacts): boolean => isTrialId(c.trialId) && c.trialArm !== null;
-
-export function stepsFor(ctx: TastingContext): StepId[] {
-  const trial = isTrialCup(ctx.cup);
-  const steps: StepId[] = [...(trial ? ['trial' as const] : []), 'strength', 'taste', 'blind'];
-  if (ctx.bagNotes.length > 0) steps.push('notes');
-  if (!trial) steps.push('liking');
-  if (ctx.cup.goal !== null || (ctx.previous !== null && !trial)) steps.push('goal');
-  steps.push('actuals');
-  return steps;
-}
 
 /** Wat er al is ingevuld voor een eerder opgeslagen proeverij (bewerken). */
 export function draftFromCup(cup: CupFacts): TastingDraft {

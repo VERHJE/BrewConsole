@@ -7,7 +7,7 @@ import { createStore } from '../src/core/store.ts';
 import { DEFAULT_FORM, brewPlanEvent, planBrew } from '../src/core/brew.ts';
 import { editForm, scanText, validateForm, beanUpsert } from '../src/core/beans.ts';
 import { finishTimer, startTimer } from '../src/core/timer.ts';
-import { actualsProblems, contextFor, draftFromCup, emptyDraft, isBlank, stepsFor, tastingEvents, wasAsked } from '../src/core/tasting.ts';
+import { actualsProblems, contextFor, draftFromCup, emptyDraft, isBlank, tastingEvents, wasAsked } from '../src/core/tasting.ts';
 
 let now = Date.UTC(2026, 10, 5, 12);
 let n = 0;
@@ -33,17 +33,6 @@ async function cupWithBean(withNotes: boolean, goal: 'bright' | null = null) {
   await store.append(finishTimer(env, plan.data.brewId, 200, out.advice.recipe.pours.length - 1));
   return { store, brewId: plan.data.brewId };
 }
-
-test('stappen: notities alleen als de zak ze heeft; doel-stap alleen met doel of vorige kop', async () => {
-  const a = await cupWithBean(true, 'bright');
-  const ctxA = contextFor(a.store.snapshot().state, a.store.snapshot().events, a.brewId)!;
-  assert.deepEqual(stepsFor(ctxA), ['strength', 'taste', 'blind', 'notes', 'liking', 'goal', 'actuals']);
-  const b = await cupWithBean(false, null);
-  const ctxB = contextFor(b.store.snapshot().state, b.store.snapshot().events, b.brewId)!;
-  assert.deepEqual(stepsFor(ctxB), ['strength', 'taste', 'blind', 'liking', 'actuals']);
-  // De blinde keuze komt altijd vóór de notities van de zak.
-  assert.ok(stepsFor(ctxA).indexOf('blind') < stepsFor(ctxA).indexOf('notes'));
-});
 
 test('opslaan: tasting komt in learn(), cataAsked is waar, ook bij een lege keuze', async () => {
   const { store, brewId } = await cupWithBean(true);

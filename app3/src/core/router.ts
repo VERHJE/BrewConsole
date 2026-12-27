@@ -7,7 +7,7 @@ export interface Route {
   readonly parts: readonly string[];
   /** Eerste deel als bekende tab; anders 'zetten'. */
   readonly tab: Tab;
-  /** Een lopend zetsel of invoer: de tabbalk verdwijnt. */
+  /** Een lopend zetsel of invoer: het menu verdwijnt. */
   readonly focused: boolean;
 }
 

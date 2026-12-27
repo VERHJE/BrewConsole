@@ -76,25 +76,7 @@ export function brewDeleteEvent(env: Env, brewId: string): BrewDeleteEvent {
   return { id: newId(env, 'ev'), at: ms(env.now()), device: env.device, v: 1, kind: 'brew.delete', data: { brewId } };
 }
 
-export const STATUS_TEXT: Readonly<Record<SensitivityStatus, string>> = {
-  picks_up: 'Je merkt dit op', misses: 'Je mist dit vaak', overcalls: 'Je vinkt dit vaak aan terwijl de zak het niet noemt', mixed: 'Wisselend', unknown: 'Nog te weinig zakken om iets te zeggen'
-};
-
 export function profileOf(state: EngineState): TasteProfile { return tasteProfile(factsOf(state)); }
-
-export interface GrindView {
-  /** Koppen met een bruikbare doorlooptijd van de laatste giet. */
-  readonly observations: number;
-  readonly pctPerClick: number;
-  /** De molen is door eigen metingen geleerd (anders geldt de startwaarde). */
-  readonly learned: boolean;
-}
-
-export function grindView(state: EngineState): GrindView {
-  const obs = tailObservationsOf(factsOf(state));
-  const eff = perClickEffect(fitGrind(obs, 'v60', 'kasuya_46', null));
-  return { observations: obs.length, pctPerClick: eff.pctPerClick, learned: eff.learned };
-}
 
 /**
  * Indelingen van de waardering (smaakgroep, proces, branding) die iets te vergelijken hebben: alleen betrouwbare groepen

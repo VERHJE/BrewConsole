@@ -1,8 +1,9 @@
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Series } from '../core/trends.ts';
+import { useSize } from './use-size.ts';
 
-const W = 320, H = 150, L = 34, R = 34, T = 12, B = 22;
+const L = 46, R = 38, T = 14, B = 24;
 
 interface Props {
   readonly series: Series;
@@ -42,17 +43,16 @@ function niceDomain(vals: readonly number[]): [number, number] {
   return [lo - pad, hi + pad];
 }
 
-/**
- * Raakcirkel per punt, in SVG-eenheden. De grafiek schaalt mee met de breedte; met 28 is het raakvlak op een telefoon (320–430 px)
- * minstens 44 px (Apple; op 320 px 46 px), was 23–30 px bij 14 (audit 15 nov, P3-03). Bij veel koppen overlappen de cirkels; dan wint de bovenste.
- */
-const HIT_R = 28;
+/** Raakcirkel per punt, 48 px breed (Apple vraagt 44). Bij veel koppen overlappen de cirkels; dan wint de bovenste. */
+const HIT_R = 24;
 
 export function TrendChart({ explain, series, domain, ticks, steps, format, formatEnd, formatTick, reference, dateText }: Props): JSX.Element {
   const pts = series.points;
   const [active, setActive] = useState<number | null>(null);
+  // Getekend op ware grootte: op een iPad wordt de grafiek breder, maar de letters blijven even groot.
+  const box = useRef<HTMLDivElement>(null), W = useSize(box)[0] || 320, H = W > 430 ? 190 : 160;
   if (pts.length === 0) {
-    return (<div class="chart"><h3>{series.title}</h3><p class="sub">Nog geen gegevens.</p></div>);
+    return (<div class="chart" ref={box}><h3>{series.title}</h3><p class="sub">Nog geen gegevens.</p></div>);
   }
   const [lo, hi] = domain ?? niceDomain(pts.map(p => p.y));
   const xs = pts.map(p => p.n);
@@ -65,7 +65,7 @@ export function TrendChart({ explain, series, domain, ticks, steps, format, form
   const cur = active === null ? null : pts[active]!;
   const summary = `${series.title}: ${pts.length} ${pts.length === 1 ? 'kop' : 'koppen'}, laatste ${format(last.y)}.`;
   return (
-    <div class="chart" onPointerLeave={() => setActive(null)}>
+    <div class="chart" ref={box} onPointerLeave={() => setActive(null)}>
       <h3>{series.title}</h3>
       <p class="sub">{series.unit ? `in ${series.unit}` : ' '}</p>
       {explain && <p class="chart-note">{explain}</p>}

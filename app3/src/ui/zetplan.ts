@@ -1,5 +1,4 @@
-// Het zetformulier en het recept dat eruit komt, los van hoe het eruitziet. Gedeeld door het oude scherm Zetten en het nieuwe
-// Vandaag, zodat ze allebei precies hetzelfde recept geven en dezelfde keuzes onthouden.
+// Het zetformulier en het recept dat eruit komt, los van hoe het eruitziet (scherm Vandaag en het blad Aanpassen).
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { beanRows } from '../core/beans.ts';
@@ -19,7 +18,6 @@ export function loadForm(): BrewForm {
     return { ...f, cupG: clampCup(f.method, f.cupG) };
   } catch { return DEFAULT_FORM; }
 }
-export const hasSavedForm = (): boolean => { try { return localStorage.getItem(FORM_KEY) !== null; } catch { return false; } };
 function saveForm(f: BrewForm): void {
   try { localStorage.setItem(FORM_KEY, JSON.stringify({ beanId: f.beanId, method: f.method, cupG: f.cupG, goal: f.goal, technique: f.technique, noBean: f.noBean === true, filter: f.filter ?? null })); } catch { /* geen opslag: prima */ }
 }
