@@ -25,7 +25,7 @@
 .chart { position: relative; padding: 14px 0 8px; border-top: 1px solid var(--r); } .chart:first-child { padding-top: 0; border-top: 0; }
 .nw .charts .chart h3 { display: block; margin: 0; font-size: 16.5px; font-weight: 640; }
 .nw .chart .sub { margin-bottom: 4px; font-size: 15px; color: var(--i2); } .chart-note { font-size: 15px; }
-.nw .chart svg { width: 100%; height: auto; overflow: visible; }
+.nw .chart svg { width: 100%; overflow: visible; }
 .chart .grid { stroke: var(--r); } .chart :is(.zero, .cross) { stroke: var(--i2); }
 .chart text { font-size: 13.5px; font-variant-numeric: tabular-nums; } .chart .ax { fill: var(--i2); } .chart .endlabel { fill: var(--i); font-weight: 600; }
 .chart .line { fill: none; stroke: var(--l); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }

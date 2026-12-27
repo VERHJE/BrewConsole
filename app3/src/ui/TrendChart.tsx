@@ -3,7 +3,8 @@ import { useRef, useState } from 'preact/hooks';
 import type { Series } from '../core/trends.ts';
 import { useSize } from './use-size.ts';
 
-const L = 46, R = 38, T = 14, B = 24;
+// De hoogte ligt vast. Zou hij van de breedte afhangen, dan verandert het vak van maat terwijl het gemeten wordt (ResizeObserver loop).
+const H = 170, L = 46, R = 38, T = 14, B = 24;
 
 interface Props {
   readonly series: Series;
@@ -50,7 +51,7 @@ export function TrendChart({ explain, series, domain, ticks, steps, format, form
   const pts = series.points;
   const [active, setActive] = useState<number | null>(null);
   // Getekend op ware grootte: op een iPad wordt de grafiek breder, maar de letters blijven even groot.
-  const box = useRef<HTMLDivElement>(null), W = useSize(box)[0] || 320, H = W > 430 ? 190 : 160;
+  const box = useRef<HTMLDivElement>(null), W = useSize(box)[0] || 320;
   if (pts.length === 0) {
     return (<div class="chart" ref={box}><h3>{series.title}</h3><p class="sub">Nog geen gegevens.</p></div>);
   }
@@ -69,7 +70,7 @@ export function TrendChart({ explain, series, domain, ticks, steps, format, form
       <h3>{series.title}</h3>
       <p class="sub">{series.unit ? `in ${series.unit}` : ' '}</p>
       {explain && <p class="chart-note">{explain}</p>}
-      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={summary}>
+      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="group" aria-label={summary}>
         {tickValues.map(t => (
           <g key={t}>
             <line class="grid" x1={L} x2={W - R} y1={y(t)} y2={y(t)} />

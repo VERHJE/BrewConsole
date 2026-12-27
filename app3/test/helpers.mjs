@@ -57,14 +57,16 @@ export async function importLog(page, base, json) {
 
 /**
  * Een eigen venster op `hash`, met `json` in het logboek en de klok op `at` (hij loopt gewoon door; zo kan een test hem doorspoelen).
- * `close` controleert dat er geen paginafouten en geen meldingen van de Content-Security-Policy waren.
+ * `close` controleert dat er geen paginafouten, verspringende maten of meldingen van de Content-Security-Policy waren.
  */
 export async function open(app, hash, { json, at, viewport = PHONE, wait = '#main h1', init, initArg, ...rest } = {}) {
   const context = await app.browser.newContext({ viewport, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam', serviceWorkers: 'block', reducedMotion: 'reduce', ...rest });
   const page = await context.newPage(), errors = [];
   page.setDefaultTimeout(12_000);
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) errors.push(m.text()); });
+  page.on('console', m => { if (/Content Security Policy|Refused to|ResizeObserver/i.test(m.text())) errors.push(m.text()); });
+  // Iets dat van maat verandert terwijl het gemeten wordt: WebKit meldt dat zelf als paginafout, Chromium alleen in de pagina.
+  await page.addInitScript(() => addEventListener('error', e => { if (/ResizeObserver/.test(e.message)) console.error(e.message); }));
   if (init) await page.addInitScript(init, initArg);
   if (at) await page.clock.install({ time: new Date(at) });
   if (json) await importLog(page, app.base, json);
