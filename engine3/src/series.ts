@@ -378,7 +378,7 @@ export function tasteSignals(facts: FactState, beanId: string | null): TasteSign
 }
 
 /** Wat het voorstel zegt als de alkaliniteit ontbreekt (en water dus niet als eerste proef kan). */
-export const WATER_HINT = 'Eerst het water proberen? Vul bij Meer → Water de alkaliniteit in; dan kan de app een waterproef voorstellen.';
+export const WATER_HINT = 'Eerst het water proberen? Vul bij je instellingen onder Water de alkaliniteit in; dan kan de app een waterproef voorstellen.';
 
 /**
  * Is er een smaakreden voor een waterproef, en is water nog niet beslist? Alkaliniteit dempt zuur en fruit; miste je body of zoet, of was

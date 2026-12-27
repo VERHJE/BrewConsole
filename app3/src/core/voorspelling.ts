@@ -64,7 +64,11 @@ export interface Calibration {
   readonly inside: number;
   /** Gemiddeld verschil met het midden van de band (s): > 0 = later dan verwacht. */
   readonly meanOffMidSec: number;
+  /** Dezelfde koppen, oudste eerst: waar het einde viel, met de verwachte band als -1 (vroegste) tot 1 (laatste). */
+  readonly spots: readonly number[];
 }
+
+const spotOf = (e: EndCheck, mid: number): number => { const off = e.actualSec - mid, half = off > 0 ? e.hi - mid : mid - e.lo; return half > 0 ? off / half : Math.sign(off) * (e.offSec === 0 ? 1 : 2); };
 
 export function endCalibration(state: EngineState, last = 20): Calibration | null {
   const f = factsOf(state);
@@ -79,7 +83,8 @@ export function endCalibration(state: EngineState, last = 20): Calibration | nul
   return {
     n: recent.length,
     inside: recent.filter(r => r.check.offSec === 0).length,
-    meanOffMidSec: Math.round(recent.reduce((a, r) => a + (r.check.actualSec - r.mid), 0) / recent.length)
+    meanOffMidSec: Math.round(recent.reduce((a, r) => a + (r.check.actualSec - r.mid), 0) / recent.length),
+    spots: recent.map(r => spotOf(r.check, r.mid))
   };
 }
 
@@ -126,6 +131,8 @@ export interface GrindChart {
   /** Per klik: waar de engine de doorloop verwacht bij een willekeurige zak (80 %-band, inclusief het verschil tussen zakken). */
   readonly curve: ReadonlyArray<{ readonly click: number; readonly lo: number; readonly mid: number; readonly hi: number }>;
   readonly pctPerClick: number;
+  /** Komt dat getal al uit eigen koppen, of is het nog vooral de startwaarde? */
+  readonly learned: boolean;
 }
 
 const Z80 = 1.2815515655446004;
@@ -181,11 +188,11 @@ export function grindChart(state: EngineState, key: string | null = null): Grind
     const sd = Math.hypot(p.sdLn, GRIND_PRIORS.beanSd);
     curve.push({ click: k, lo: Math.exp(p.muLn - Z80 * sd), mid: p.median, hi: Math.exp(p.muLn + Z80 * sd) });
   }
-  const latest = mine[mine.length - 1]!.brewId;
+  const latest = mine[mine.length - 1]!.brewId, effect = perClickEffect(fit);
   return {
     technique, method, waterG,
     points: mine.map(o => ({ click: o.click, tailSec: o.tailSec, latest: o.brewId === latest })),
     curve,
-    pctPerClick: perClickEffect(fit).pctPerClick
+    pctPerClick: effect.pctPerClick, learned: effect.learned
   };
 }

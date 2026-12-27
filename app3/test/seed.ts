@@ -4,7 +4,7 @@ import type { Env } from '../src/core/ids.ts';
 import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
 import { DEFAULT_FORM, brewPlanEvent, planBrew, seriesPlanEvent, type PaperId } from '../src/core/brew.ts';
-import { waterEvent } from '../src/core/settings.ts';
+import { grinderEvent, waterEvent } from '../src/core/settings.ts';
 import { beanArchive, beanUpsert, editForm, scanText, validateForm } from '../src/core/beans.ts';
 import { abandonTimer, finishTimer, startTimer } from '../src/core/timer.ts';
 import { contextFor, emptyDraft, tastingEvents } from '../src/core/tasting.ts';
@@ -129,4 +129,40 @@ export async function seedShelf(): Promise<{ json: string; at: number; bean: Rec
   await add('Appelzak', 'Notes: apple\nProcess: Washed\nOrigin: Guatemala\nRoast: Light', '', '');
   await add('Cederzak', 'Notes: cedar\nProcess: Washed\nOrigin: Indonesia\nRoast: Light', '2026-10-08', '250');
   return { json: exportLog([...store.snapshot().events], now), at: now, bean, stopped };
+}
+
+/**
+ * Voor Inzicht: twee verzonnen zakken met fruit en bloemen erop, acht koppen met twee recepten en drie klikken (grover = sneller),
+ * steeds fruit aangetikt en nooit bloemen, en daarna `series` koppen van de proef die de app dan voorstelt (een ander recept), met de tweede zak. Nulpunt 12 dagen geleden.
+ */
+export async function seedInzicht(series = 2): Promise<{ events: EngineEvent[]; json: string; at: number }> {
+  let now = Date.UTC(2026, 10, 1, 7), n = 0;
+  const env: Env = { now: () => now, uuid: () => `inz${++n}`, device: 'seed' };
+  const engine = createEngine(), store = await createStore(memoryStorage(), engine), bean: string[] = [];
+  for (const [name, text] of [['Aardbeizak', 'Notes: strawberry, jasmine\nProcess: Natural\nRoast: Light'], ['Perzikzak', 'Notes: peach, jasmine\nProcess: Washed\nRoast: Light']] as const) {
+    const r = validateForm(editForm(scanText(env, text), 'name', name), env);
+    if (!r.ok) throw new Error(name);
+    const ev = beanUpsert(env, null, r);
+    bean.push(ev.data.beanId); await store.append([ev]); now += 60_000;
+  }
+  await store.append([waterEvent(env, { hardnessMgL: 160, alkalinity: { value: 95, unit: 'CaCO3' }, dilution: { tapParts: 1, demiParts: 0 } })]);
+  const END = { 7: 232, 8: 214, 9: 199 } as const, CLICKS = [7, 8, 9, 8] as const;
+  for (let i = 0; i < 8 + series; i++) {
+    const trial = i >= 8, form = { ...DEFAULT_FORM, goal: 'bright' as const, beanId: bean[trial ? 1 : i % 2]!, technique: trial ? null : (i < 4 ? 'kasuya_46' : 'hoffmann_ultimate') as TechniqueId };
+    const out = planBrew(engine, store.snapshot().state, env, form);
+    if (!out.ok || (trial && !out.advice.trial?.series)) throw new Error(`kop ${i + 1}`);
+    const plan = trial ? seriesPlanEvent(env, out.advice, form) : brewPlanEvent(env, out.advice, form), id = plan.data.brewId, click = CLICKS[i % 4]!;
+    if (!trial) (plan.data as { recipe: unknown }).recipe = { ...plan.data.recipe, grindClick: click };
+    await store.append([plan, ...startTimer(env, id)]);
+    now += 240_000;
+    await store.append(finishTimer(env, id, trial ? 210 : END[click] + (i % 3), plan.data.recipe.pours.length - 1));
+    const ctx = contextFor(store.snapshot().state, store.snapshot().events, id)!, d = emptyDraft();
+    d.strength = 0; d.liking = (form.beanId === bean[0] ? 3.5 : 4.5) as never; d.cata = ['fruitig']; d.acidity = i % 2 ? 'lively' : 'flat';
+    d.goalHit = i % 2 ? 'yes' : 'almost'; d.missed = i % 2 ? null : 'fruit';
+    for (const note of ctx.bagNotes) d.noteHits[note] = note === 'Jasmijn' ? 'no' : 'yes';
+    await store.append(tastingEvents(env, ctx, d).events);
+    now += 86_400_000;
+  }
+  await store.append([grinderEvent(env, now - 12 * 86_400_000)]);
+  return { events: [...store.snapshot().events], json: exportLog([...store.snapshot().events], now), at: now };
 }

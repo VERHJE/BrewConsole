@@ -50,8 +50,8 @@ function passTaps(vt: Transition): () => void {
   };
 }
 
-/** `draw` tekent het nieuwe scherm. `kind`: beide schermen oud (alles vloeit over), beide nieuw (alleen het gedeelde deel) of gemengd. */
-export function changeScreen(from: string, to: string, kind: 'oud' | 'nieuw' | 'gemengd', draw: () => void): void {
+/** `draw` tekent het nieuwe scherm. In het oude ontwerp vloeit alles over, in het nieuwe alleen het gedeelde deel. */
+export function changeScreen(from: string, to: string, kind: 'oud' | 'nieuw', draw: () => void): void {
   const doc = document as Doc;
   const part = kind === 'nieuw' ? sharedPart(from, to) : null;
   const named = new Set<HTMLElement>();

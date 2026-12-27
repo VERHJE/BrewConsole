@@ -4,20 +4,20 @@ import { href, type Route, type Tab } from '../../core/router.ts';
 import { Refill } from '../screens/NieuweZak.tsx';
 import { Editor } from '../screens/ZakEditor.tsx';
 import { useSnapshot } from '../store-context.tsx';
+import { Instelling, isInstelling } from './Instelling.tsx';
+import { Inzicht } from './Inzicht.tsx';
 import { Koffie } from './Koffie.tsx';
 import { Kop, Vergelijk } from './Kop.tsx';
 import { Logboek } from './Logboek.tsx';
 import { NietGevonden } from './NietGevonden.tsx';
 import { Proeven } from './Proeven.tsx';
-import { TekenMeer, TekenVandaag, TekenZakken } from './tekens.tsx';
+import { TekenInzicht, TekenVandaag, TekenZakken } from './tekens.tsx';
 import { Timer } from './Timer.tsx';
 import { Vandaag } from './Vandaag.tsx';
 import { Zak } from './Zak.tsx';
 
-/** Welke schermen er al in het nieuwe ontwerp zijn: alles behalve Meer (dat volgt in stap 4). */
-export const isNieuw = (route: Route): boolean => route.tab !== 'meer';
-
-const MENU: ReadonlyArray<readonly [Tab, string, () => JSX.Element]> = [['zetten', 'Vandaag', TekenVandaag], ['zakken', 'Koffie', TekenZakken], ['meer', 'Meer', TekenMeer]];
+/** Inzicht staat op het adres van Meer, zodat links en de oude schermen blijven kloppen. */
+const MENU: ReadonlyArray<readonly [Tab, string, () => JSX.Element]> = [['zetten', 'Vandaag', TekenVandaag], ['zakken', 'Koffie', TekenZakken], ['meer', 'Inzicht', TekenInzicht]];
 
 /** Welk scherm er bij een adres hoort, en of je daar midden in iets zit: dan is het menu weg. */
 function screenFor(route: Route): readonly [screen: JSX.Element, alone: boolean] {
@@ -30,6 +30,7 @@ function screenFor(route: Route): readonly [screen: JSX.Element, alone: boolean]
   if (name === 'zakken') return [id ? <Zak key={id} beanId={id} /> : <Koffie />, false];
   if (name === 'logboek' && id === 'vergelijk' && sub && extra) return [<Vergelijk a={sub} b={extra} />, false];
   if (name === 'logboek') return [id ? <Kop key={id} id={id} /> : <Logboek />, false];
+  if (name === 'meer') return [isInstelling(id) ? <Instelling key={id} name={id!} /> : <Inzicht />, id === 'water']; // water heeft een Opslaan onderaan
   return [<Vandaag />, false];
 }
 
