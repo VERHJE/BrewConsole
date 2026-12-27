@@ -39,6 +39,12 @@ export function rememberBean(beanId: string, storage?: Pick<Storage, 'getItem' |
   } catch { /* zonder opslag: kies de zak op het zetscherm */ }
 }
 
+/** De zak die op Vandaag klaarstaat: je keuze, en zonder keuze de nieuwste. `ids`: je zakken, de nieuwste eerst. */
+export function chosenBean(form: Pick<BrewForm, 'beanId' | 'noBean'>, ids: readonly string[]): string | null {
+  // Een zak die niet meer bestaat (archief, ander toestel) telt niet.
+  return form.beanId && ids.includes(form.beanId) ? form.beanId : form.noBean ? null : ids[0] ?? null;
+}
+
 export const DEFAULT_FORM: BrewForm = { beanId: null, method: 'v60', cupG: 250, goal: null, technique: null, feedback: [] };
 
 export const GOAL_LABEL: Readonly<Record<Goal, string>> = { bright: 'Helder en fris', balanced: 'Gebalanceerd', rich: 'Rond en vol' };

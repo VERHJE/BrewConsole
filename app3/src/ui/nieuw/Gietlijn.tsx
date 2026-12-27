@@ -1,8 +1,9 @@
 import type { JSX } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
 import type { Recipe } from '../../../../engine3/src/index.ts';
 import { clock } from '../../core/brew.ts';
 import { expectedEnd, linePoints, pictureEnd, type Span } from '../../core/gietlijn.ts';
+import { useSize } from '../use-size.ts';
 
 /** Ruimte onder de lijn voor de tijden. */
 const AXIS = 26;
@@ -13,15 +14,7 @@ const AXIS = 26;
  */
 export function Gietlijn({ recipe, spans, now = null }: { recipe: Recipe; spans: readonly Span[]; now?: { sec: number; grams: number } | null }): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
-  const [[w, h], setSize] = useState<readonly [number, number]>([0, 0]);
-  useLayoutEffect(() => {
-    const el = box.current!;
-    const read = (): void => setSize(old => (old[0] === el.clientWidth && old[1] === el.clientHeight ? old : [el.clientWidth, el.clientHeight]));
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const [w, h] = useSize(box);
   return <div class={now === null ? 'n-lijn teken' : 'n-lijn'} ref={box}>{w > 0 && h > AXIS + 20 && spans.length > 0 && <Drawing recipe={recipe} spans={spans} now={now} w={w} H={h} />}</div>;
 }
 

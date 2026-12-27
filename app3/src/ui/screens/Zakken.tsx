@@ -9,18 +9,13 @@ import { BeanInsights } from '../Insights.tsx';
 import { EmptyState } from '../EmptyState.tsx';
 import { IconBean, IconFilter } from '../icons.tsx';
 import { BagArt, usePhoto, useApp, useSnapshot } from '../store-context.tsx';
-import { cupRows } from '../../core/insights.ts';
 import { rememberBean } from '../../core/brew.ts';
-import { matches } from '../../core/zoeken.ts';
 import { localDay } from '../../core/datum.ts';
 import { asksRoastDate, skipRoastDate } from '../../core/branddatum.ts';
 import { readFavs, toggleFav } from '../../core/favorieten.ts';
 import { AGE_SOURCES, restView } from '../../core/rust.ts';
-import {
-  FILTER_KEYS, FILTER_LABEL, SORT_LABEL, filterBeans, isDefault, readListPrefs, saveListPrefs, sortBeans,
-  type BeanFacts, type FilterKey, type ListPrefs, type SortMode
-} from '../../core/zakkenlijst.ts';
-
+import { FILTER_KEYS, FILTER_LABEL, SORT_LABEL, isDefault, type SortMode } from '../../core/zakkenlijst.ts';
+import { SEARCH_FROM, useZakkenlijst } from '../zakkenlijst.ts';
 
 function Meta({ row, today, stock }: { row: BeanRow; today: string; stock: StockView | undefined }): JSX.Element {
   const l = rowLines(row, stock, today);
@@ -29,33 +24,8 @@ function Meta({ row, today, stock }: { row: BeanRow; today: string; stock: Stock
 
 function List({ activeId = null }: { activeId?: string | null }): JSX.Element {
   const [shown] = useState(takeNotice);
-  const { state } = useSnapshot();
-  const { env } = useApp();
-  const [q, setQ] = useState('');
-  const [prefs, setPrefs] = useState<ListPrefs>(() => readListPrefs(localStorage));
-  const change = (p: ListPrefs): void => { saveListPrefs(localStorage, p); setPrefs(p); };
-  const favs = readFavs(localStorage);
-  const today = localDay(env.now());
-  const base = beanRows(state);
-  const facts = useMemo(() => {
-    const m = new Map<string, BeanFacts>();
-    const st = new Map<string, StockView>();
-    for (const r of base) {
-      const l = cupRows(state, r.id).map(c => c.liking).filter((x): x is number => typeof x === 'number');
-      const sv = stockView(state, r.id);
-      st.set(r.id, sv);
-      m.set(r.id, { fav: favs.has(r.id), low: sv.low, avg: l.length ? l.reduce((a, b) => a + b, 0) / l.length : null });
-    }
-    return { m, st };
-  }, [state, favs.size]);
-  const ctx = { facts: facts.m, todayIso: today };
-  const all = sortBeans(base, prefs.sort, ctx);
-  const filtered = filterBeans(all, prefs.filters, ctx);
-  const rows = q.trim() ? filtered.filter(r => matches([r.name, r.roaster, r.country].filter(Boolean).join(' '), q)) : filtered;
-  const narrowed = !isDefault(prefs) || q.trim() !== '';
-  const activeCount = prefs.filters.length + (prefs.sort !== 'standaard' ? 1 : 0);
+  const { base, rows, q, setQ, prefs, change, favs, today, stock, narrowed, activeCount, toggleFilter, reset } = useZakkenlijst();
   const [panel, setPanel] = useState(false);
-  const toggleFilter = (k: FilterKey): void => change({ ...prefs, filters: prefs.filters.includes(k) ? prefs.filters.filter(x => x !== k) : [...prefs.filters, k] });
   return (
     <section class={activeId ? undefined : 'wide-list'}>
       <div class="head">{activeId ? <h2 class="list-title">Zakken</h2> : <h1>Zakken</h1>}<a class="btn primary" href={href('zakken', 'nieuw')}>Zak toevoegen</a></div>
@@ -63,12 +33,12 @@ function List({ activeId = null }: { activeId?: string | null }): JSX.Element {
       {base.length === 0
         ? <EmptyState icon={<IconBean />} title="Nog geen zakken" >Plak de tekst van een zak of een webshoppagina, of scan de QR-code.</EmptyState>
         : <>
-          {base.length > 3 && (
+          {base.length >= SEARCH_FROM && (
             <div class="listbar">
               <label class="field search"><span class="sr-only">Zoek in zakken</span><input type="search" name="zoek" placeholder="Zoek zak, brander, land" value={q} onInput={e => setQ((e.currentTarget as HTMLInputElement).value)} /></label>
               <button type="button" class="btn filterbtn" aria-expanded={panel} aria-controls="filterpanel" onClick={() => setPanel(!panel)}><IconFilter />Filter{activeCount > 0 && <span class="count" aria-label={`${activeCount} actief`}>{activeCount}</span>}</button>
             </div>)}
-          {base.length > 3 && panel && (
+          {base.length >= SEARCH_FROM && panel && (
             <div class="listtools" id="filterpanel">
               <label class="field"><span>Sorteren</span>
                 <select name="sorteer" value={prefs.sort} onChange={e => change({ ...prefs, sort: (e.currentTarget as HTMLSelectElement).value as SortMode })}>
@@ -78,9 +48,9 @@ function List({ activeId = null }: { activeId?: string | null }): JSX.Element {
                 {FILTER_KEYS.map(k => <button key={k} type="button" class="chip" aria-pressed={prefs.filters.includes(k)} onClick={() => toggleFilter(k)}>{FILTER_LABEL[k]}</button>)}
               </div>
             </div>)}
-          {base.length > 3 && narrowed && <p class="meta" role="status">{rows.length} van {base.length} {base.length === 1 ? 'zak' : 'zakken'}{!isDefault(prefs) && <> · <button type="button" class="linklike" onClick={() => change({ sort: 'standaard', filters: [] })}>Wis sorteren en filters</button></>}</p>}
-          <ul class="list thumbs">{rows.map(r => <BagRow key={r.id} r={r} activeId={activeId} fav={favs.has(r.id)} today={today} stock={facts.st.get(r.id)} />)}</ul>
-          {rows.length === 0 && <EmptyState compact title={q.trim() ? `Geen zakken gevonden voor ‘${q}’` : 'Geen zakken met deze filters'}>{!isDefault(prefs) ? <button type="button" class="btn" onClick={() => change({ sort: 'standaard', filters: [] })}>Wis sorteren en filters</button> : undefined}</EmptyState>}
+          {base.length >= SEARCH_FROM && narrowed && <p class="meta" role="status">{rows.length} van {base.length} {base.length === 1 ? 'zak' : 'zakken'}{!isDefault(prefs) && <> · <button type="button" class="linklike" onClick={reset}>Wis sorteren en filters</button></>}</p>}
+          <ul class="list thumbs">{rows.map(r => <BagRow key={r.id} r={r} activeId={activeId} fav={favs.has(r.id)} today={today} stock={stock.get(r.id)} />)}</ul>
+          {rows.length === 0 && <EmptyState compact title={q.trim() ? `Geen zakken gevonden voor ‘${q}’` : 'Geen zakken met deze filters'}>{!isDefault(prefs) ? <button type="button" class="btn" onClick={reset}>Wis sorteren en filters</button> : undefined}</EmptyState>}
         </>}
       {!activeId && <Archived />}
     </section>

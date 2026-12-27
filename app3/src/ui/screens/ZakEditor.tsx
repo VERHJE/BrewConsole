@@ -11,6 +11,7 @@ import {
 } from '../../core/beans.ts';
 import type { Env } from '../../core/ids.ts';
 import type { PhotoStore } from '../../core/photos.ts';
+import { useDesign } from '../ontwerp.ts';
 import { BeanFormView } from '../BeanFormView.tsx';
 import { prefillRefill } from './NieuweZak.tsx';
 import { BagArt, useApp, useSnapshot } from '../store-context.tsx';
@@ -98,6 +99,7 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
   const [busy, setBusy] = useState(false);
   const [saveErr, setSaveErr] = useState('');
   const photo = useBagPhoto(env, photos, beanId, form, setForm);
+  const nieuw = useDesign() === 'nieuw'; // daar kom je na het opslaan op de zak zelf, en zet je hem daar ook bij Op
 
   // Vanuit de herinnering aan de branddatum: meteen bij dat veld.
   useEffect(() => { if (focusDate) document.querySelector<HTMLInputElement>('input[name=roastDate]')?.focus(); }, [focusDate]);
@@ -112,7 +114,7 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
       const ev = beanUpsert(env, beanId, r);
       await store.append([ev]);
       notice = await photo.persist(ev.data.beanId);
-      location.hash = href('zakken');
+      location.hash = nieuw ? href('zakken', ev.data.beanId) : href('zakken');
     } catch (e) { setSaveErr(`Opslaan is mislukt: ${(e as Error).message}`); setBusy(false); }
   };
 
@@ -150,13 +152,13 @@ export function Editor({ beanId, focusDate = false }: { beanId: string | null; f
       <BeanFormView form={form} problems={problems} onChange={setForm} />
       {same && (
         <div class="banner asksdate">
-          <span role="status">Er is al een zak met de naam “{form.values.name.trim()}”{archived ? ' in het archief' : ''}.{beanId ? '' : ' Heb je dezelfde koffie opnieuw gekocht? Kies dan Nieuwe zak: je koppen en wat de app leerde blijven bij elkaar. Met Opslaan maak je een aparte zak.'}</span>
+          <span role="status">Er is al een zak met de naam “{form.values.name.trim()}”{archived ? (nieuw ? ' bij Op' : ' in het archief') : ''}.{beanId ? '' : ' Heb je dezelfde koffie opnieuw gekocht? Kies dan Nieuwe zak: je koppen en wat de app leerde blijven bij elkaar. Met Opslaan maak je een aparte zak.'}</span>
           {!beanId && <span class="btns"><a class="btn" href={href('zakken', same.id, 'nieuwe-zak')} onClick={() => prefillRefill(same.id, form.values)}>Nieuwe zak van deze koffie</a></span>}
         </div>)}
       {saveErr && <p class="banner warn" role="alert">{saveErr}</p>}
       <div class="actions editor-actions">
         <button class="btn primary" type="button" onClick={save} disabled={busy}>Opslaan</button>
-        {beanId && <button class="btn" type="button" onClick={async () => { await store.append([beanArchive(env, beanId)]); location.hash = href('zakken'); }}>Archiveren</button>}
+        {beanId && !nieuw && <button class="btn" type="button" onClick={async () => { await store.append([beanArchive(env, beanId)]); location.hash = href('zakken'); }}>Archiveren</button>}
       </div>
     </section>
   );

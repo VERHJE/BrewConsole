@@ -2,9 +2,7 @@ import type { JSX } from 'preact';
 import { factsOf } from '../../../../engine3/src/index.ts';
 import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
-import { METHOD_LABEL, OPEN_BREW_HOURS, paperLabel, clock, isStale, nl1, nl2, parseClock, pourLines, techniqueName } from '../../core/brew.ts';
-import { completeLate, finishTooLate } from '../../core/timer.ts';
-import type { CupFacts } from '../../../../engine3/src/index.ts';
+import { OPEN_BREW_HOURS, paperLabel, clock, isStale, nl1, nl2, pourLines, techniqueName } from '../../core/brew.ts';
 import { cupRows, brewDeleteEvent, isToTaste } from '../../core/insights.ts';
 import { cupAgeDays } from '../../core/nieuwezak.ts';
 import { EmptyState } from '../EmptyState.tsx';
@@ -18,24 +16,10 @@ import { Trends } from '../Insights.tsx';
 import { useMedia } from '../use-media.ts';
 import { labelStyle, Topo, useApp, useSnapshot } from '../store-context.tsx';
 import { PourTimeline } from '../pour-timeline.tsx';
+import { LateFinish } from '../LateFinish.tsx';
+import { BREWER_SHORT, STATUS, statusText, stoppedCups } from '../../core/logboek.ts';
 import { endCheck, endCheckText, endClock, endTimingText } from '../../core/voorspelling.ts';
 
-const STATUS: Record<string, string> = { planned: 'Niet gestart', brewing: 'Bezig', complete: 'Klaar', abandoned: 'Afgebroken' };
-/** 'Bezig' of 'Niet gestart' bij een zetsel van dagen geleden is misleidend: dat is nooit afgerond. */
-const statusText = (status: string, atMs: number, nowMs: number): string => ((status === 'planned' || status === 'brewing') && isStale(atMs, nowMs) ? 'Niet afgerond' : STATUS[status] ?? status);
-const BREWER_SHORT = { v60: 'V60', chemex: 'Chemex' } as const;
-
-/**
- * Review 6 dec 2026, stap 3: koppen die met Stop zijn afgebroken nadat ze een minuut liepen, van de laatste 14 dagen. Vaak tikte
- * je alleen te laat; zo kun je ze nog afronden en proeven. Annuleren voor de start (op 0 s) of meteen stoppen telt niet.
- */
-function stoppedCups(state: ReturnType<typeof useSnapshot>['state'], nowMs: number): { id: string; at: number; name: string; stopSec: number }[] {
-  const f = factsOf(state);
-  return [...f.abandoned.values()]
-    .filter(c => c.startedAtSec !== null && c.endSec !== null && c.endSec >= 60 && nowMs - c.at <= 14 * 86_400_000)
-    .sort((a, b) => b.at - a.at)
-    .map(c => ({ id: c.brewId, at: c.at, name: (c.beanId ? f.beans.get(c.beanId)?.fields.name : null) ?? techniqueName(c.technique), stopSec: c.endSec! }));
-}
 const dateText = (ms: number): string => new Date(ms).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /**
@@ -106,43 +90,6 @@ function Compare({ a, b }: { a: string; b: string }): JSX.Element {
       <table class="plain compare"><thead><tr><th></th><th scope="col">{dateText(c.a.at)}</th><th scope="col">{dateText(c.b.at)}</th></tr></thead>
         <tbody>{c.rows.map(r => <tr key={r.label} class={r.changed ? 'diff' : ''}><th scope="row">{r.label}{r.changed && <span class="sr-only"> (anders)</span>}</th><td>{r.a}</td><td>{r.b}</td></tr>)}</tbody></table>
     </section>
-  );
-}
-
-/**
- * Een zetsel dat niet afgerond is toch afronden en proeven (review 17 nov 2026, W2). Vraagt hoe lang het duurde: die tijd staat
- * daarna bij "klaar na", als schatting. De maling leert er niet van, zie completeLate in core/timer.ts. Ook voor een gestopte kop
- * (review 6 dec 2026, stap 3); daar kan ook "Weet ik niet": dan blijft de eindtijd onbekend.
- */
-function LateFinish({ cup }: { cup: CupFacts }): JSX.Element {
-  const { store, env } = useApp();
-  const [text, setText] = useState('');
-  const [err, setErr] = useState('');
-  const band = cup.planned.expectedEndSec;
-  const hint = band ? `verwacht ${clock(band.lo)}–${clock(band.hi)}` : 'bijvoorbeeld 3:30';
-  const finish = async (e: Event): Promise<void> => {
-    e.preventDefault();
-    const sec = parseClock(text);
-    if (sec === null || sec < 30 || sec > 900) { setErr('Vul een tijd in tussen 0:30 en 15:00, bijvoorbeeld 3:30.'); return; }
-    await store.append(completeLate(env, cup.brewId, sec));
-    location.hash = href('proeven', cup.brewId);
-  };
-  const stoppedAt = cup.status === 'abandoned' ? cup.endSec : null;
-  const unknown = async (): Promise<void> => {
-    await store.append(finishTooLate(env, cup.brewId, stoppedAt ?? 0, null));
-    location.hash = href('proeven', cup.brewId);
-  };
-  return (
-    <form class="latefinish" onSubmit={finish}>
-      <label class="field"><span>Klaar na (minuten:seconden)</span>
-        <input name="endclock" inputMode="numeric" placeholder="m:ss" value={text} aria-invalid={err ? 'true' : undefined} aria-describedby="latefinish-hint"
-          onInput={ev => { setText((ev.currentTarget as HTMLInputElement).value); setErr(''); }} /></label>
-      {err ? <p class="err" id="latefinish-hint" role="alert">{err}</p> : <p class="meta" id="latefinish-hint">Een schatting mag ({hint}). De app leert de maling hier niet van.</p>}
-      <div class="choices">
-        <button class="btn primary" type="submit">Toch afronden en proeven</button>
-        {stoppedAt !== null && <button class="btn" type="button" onClick={() => void unknown()}>Tijd weet ik niet, toch proeven</button>}
-      </div>
-    </form>
   );
 }
 

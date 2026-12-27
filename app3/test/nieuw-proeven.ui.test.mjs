@@ -73,7 +73,7 @@ describe('nieuw ontwerp: proeven', { concurrency: 4 }, () => {
     await page.click('.n-bladkop button');
     await choose(page, 'Zuur', 'Scherp');
     await save(page);
-    await page.waitForSelector('nav.tabbar');
+    await page.waitForSelector('.n-eenkop');
     assert.equal(await page.evaluate(() => location.hash), log);
     assert.match(await page.locator('#main').innerText(), /Scherp/);
     assert.deepEqual(errors, []);
@@ -146,7 +146,7 @@ describe('nieuw ontwerp: proeven', { concurrency: 4 }, () => {
     await save(page);
     await page.waitForSelector('.n-vandaag');
     await page.goto(app.base + '#/logboek/' + encodeURIComponent(seed.id));
-    await page.waitForSelector('nav.tabbar');
+    await page.waitForSelector('.n-eenkop');
     const text = await page.locator('#main').innerText();
     assert.match(text, /18,5/); assert.match(text, /Rustig geschonken/);
     await close();
@@ -244,7 +244,7 @@ describe('nieuw ontwerp: proeven', { concurrency: 4 }, () => {
     assert.equal(await page.locator('.n-opzak').count(), 0, 'de blinde vraag staat nog open');
     await page.click('button:has-text("Toon wat er op de zak staat")'); // "ik proef er niets van" is ook een antwoord
     await save(page);
-    await page.waitForSelector('nav.tabbar');
+    await page.waitForSelector('.n-eenkop');
     await page.goto(app.base + '#/proeven/' + encodeURIComponent(seed.id));
     await page.waitForSelector('.n-opzak');
     await close();

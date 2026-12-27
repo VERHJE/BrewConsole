@@ -142,7 +142,7 @@ export function Voorkeuren(): JSX.Element {
     <section class="settings">
       <div class="head"><Back /><h1>Voorkeuren</h1></div>
       <Panel icon={<IconType />} title="Weergave" sub="Deze keuzes gelden voor dit toestel.">
-        <Switch name="design" checked={design === 'nieuw'} onChange={on => setDesign(on ? 'nieuw' : 'oud')} title="Nieuw ontwerp" sub="Vandaag en de timer; de andere schermen volgen. Uit: terug naar Zetten zoals het was. Je recepten en gegevens blijven gelijk." />
+        <Switch name="design" checked={design === 'nieuw'} onChange={on => setDesign(on ? 'nieuw' : 'oud')} title="Nieuw ontwerp" sub="Alle schermen behalve Meer; dat volgt nog. Uit: terug naar de app zoals hij was. Je recepten en gegevens blijven gelijk." />
         <Radios<TypePref> name="type" legend="Lettertype van koppen en namen" value={type} labels={TYPE_LABEL} onPick={change}
           preview={k => <b class={k === 'sans' ? 'pv sans' : 'pv'}>Aa</b>} />
         <p class="meta">Cijfers en teksten blijven in beide gevallen schreefloos.{design === 'nieuw' ? ' Schermen in het nieuwe ontwerp hebben hun eigen letters.' : ''}</p>

@@ -47,7 +47,7 @@ export function Refill({ beanId }: { beanId: string }): JSX.Element {
   return (
     <section>
       <div class="head"><a class="btn" href={start.archived ? href('zakken') : href('zakken', beanId)} aria-label="Terug">Terug</a><h1>Nieuwe zak</h1></div>
-      <p class="muted">Zak {start.nr} van {start.name}. Je koppen, je klik en wat de app leerde blijven staan; de voorraad begint opnieuw.{start.archived ? ' De zak komt terug uit het archief.' : ''}</p>
+      <p class="muted">Zak {start.nr} van {start.name}. Je koppen, je klik en wat de app leerde blijven staan; de voorraad begint opnieuw.{start.archived ? ' De koffie komt terug tussen je zakken.' : ''}</p>
       <form onSubmit={save} noValidate>
         <label class="field"><span>Brandingsdatum</span>
           <input name="roastDate" type="date" value={input.roastDate} onInput={set('roastDate')} aria-invalid={problems.roastDate ? 'true' : undefined} />

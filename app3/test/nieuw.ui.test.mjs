@@ -171,8 +171,24 @@ test('sterren voor de vorige kop: pas na Bewaar in het logboek, met een kwart st
   await page.click('button:has-text("Bewaar 4,25")');
   await page.waitForSelector('.n-regel:has-text("Bewaard.")');
   await page.goto(app.base + '#/logboek/' + last.data.brewId);
-  await page.waitForSelector('nav.tabbar');
-  assert.match(await page.locator('#main').innerText(), /4,25/);
+  await page.waitForSelector('.n-eenkop [role=img][aria-label="4,25 van 5 sterren"]');
+  await close();
+});
+
+// 27 dec 2026: een scherm luisterde pas na zijn eerste beeld naar het logboek. Wat er precies in dat moment bewaard werd, bleef onzichtbaar.
+test('bewaren en meteen doortikken: het volgende scherm weet het al', async () => {
+  const seed = await seedLog(2), last = seed.events.filter(e => e.kind === 'tasting').at(-1);
+  const { exportLog } = await import('../src/core/backup.ts');
+  const { page, close } = await open({ json: exportLog(seed.events.filter(e => e !== last), Date.UTC(2026, 9, 3)), at: '2026-10-03T07:30:00Z' });
+  await page.locator('.n-sterren input').fill('4.25');
+  await page.waitForSelector('button:has-text("Bewaar 4,25")');
+  // De klok staat stil, dus het nieuwe scherm is getekend maar luistert nog niet; intussen komt het opslaan klaar.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  await page.evaluate(to => { [...document.querySelectorAll('button')].find(b => b.textContent.startsWith('Bewaar')).click(); location.hash = to; }, '#/logboek/' + last.data.brewId);
+  await page.waitForSelector('.n-eenkop');
+  await new Promise(r => setTimeout(r, 300));
+  await page.clock.runFor(500);
+  await page.waitForSelector('.n-eenkop [role=img][aria-label="4,25 van 5 sterren"]');
   await close();
 });
 

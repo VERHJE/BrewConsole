@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { factsOf, mixLabel, type Advice, type EngineState, type Liking, type TrialSeries } from '../../../../engine3/src/index.ts';
 import { clock, grinderTurnLine, lastClick, nl1, nl2, splitWarnings, techniqueName } from '../../core/brew.ts';
 import { asksRoastDate } from '../../core/branddatum.ts';
-import { daysSinceRoast } from '../../core/beans.ts';
+import { ageText, daysSinceRoast } from '../../core/beans.ts';
 import { localDay } from '../../core/datum.ts';
 import { finishLines, finishSourceNote, prepLines } from '../../core/gieten.ts';
 import { PICTURE_FULL, pourSpans } from '../../core/gietlijn.ts';
@@ -79,10 +79,10 @@ function Plan(): JSX.Element {
           <div>
             <h1 class={bean && bean.name.length > 24 ? 'n-naam lang' : 'n-naam'}>{bean?.name ?? 'Zonder zak'}</h1>
             {bean
-              ? <p class="n-zacht">{[bean.country, days !== null ? (days === 0 ? 'vandaag gebrand' : `${days} ${days === 1 ? 'dag' : 'dagen'} na branding`) : null].filter(Boolean).join(', ')}{asksRoastDate(localStorage, bean) && <>{bean.country ? ', ' : ''}<a class="n-link" href={href('zakken', bean.id, 'bewerken', 'branddatum')}>branddatum invullen</a></>}</p>
+              ? <p class="n-zacht">{[bean.country, ageText(days)].filter(Boolean).join(', ')}{asksRoastDate(localStorage, bean) && <>{bean.country ? ', ' : ''}<a class="n-link" href={href('zakken', bean.id, 'bewerken', 'branddatum')}>branddatum invullen</a></>}</p>
               : <p class="n-zacht">Een algemeen recept. <a class="n-link" href={href('zakken', 'nieuw')}>Zak toevoegen</a></p>}
           </div>
-          {bean && beanId && <a class="n-foto" href={href('zakken', beanId)} aria-label={`Naar de zak ${bean.name}`}><BagArt beanId={beanId} name={bean.name} /></a>}
+          {bean && beanId && <a class="n-foto" data-foto={beanId} href={href('zakken', beanId)} aria-label={`Naar de zak ${bean.name}`}><BagArt beanId={beanId} name={bean.name} /></a>}
         </div>
       </div>
 

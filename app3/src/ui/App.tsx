@@ -8,33 +8,34 @@ import { Zakken } from './screens/Zakken.tsx';
 import { Logboek } from './screens/Logboek.tsx';
 import { Meer } from './screens/Meer.tsx';
 import { NieuwScherm, isNieuw } from './nieuw/NieuwScherm.tsx';
-import { useDesign } from './ontwerp.ts';
+import { designNow, useDesign } from './ontwerp.ts';
+import { changeScreen } from './overgang.ts';
+import { leave } from './terug.ts';
 
-const TAB_LABEL: Record<Tab, string> = { zetten: 'Zetten', zakken: 'Zakken', logboek: 'Logboek', meer: 'Meer' };
+const OLD_TABS: ReadonlyArray<readonly [Tab, string]> = [['zetten', 'Zetten'], ['zakken', 'Zakken'], ['logboek', 'Logboek'], ['meer', 'Meer']];
+/** Meer is nog een oud scherm (tot stap 4), maar het menu eronder is al dat van het nieuwe ontwerp. */
+const NEW_TABS: ReadonlyArray<readonly [Tab, string]> = [['zetten', 'Vandaag'], ['zakken', 'Koffie'], ['meer', 'Meer']];
 const TAB_ICON: Record<Tab, () => JSX.Element> = { zetten: IconBrew, zakken: IconBean, logboek: IconLog, meer: IconMore };
 
-/** Het eerste deel van de route (tab of scherm): alleen bij een ander scherm een overgang, niet bij elke kleine wijziging. */
+const fresh = (hash: string): boolean => designNow() === 'nieuw' && isNieuw(parseRoute(hash));
+
+/** Eén scherm is het hele adres. In het oude ontwerp vloeit het over bij een ander deel van de app, niet bij elke stap daarbinnen. */
 const screenOf = (h: string): string => h.replace(/^#\/?/, '').split('/').slice(0, 2).join('/');
 
 const hashRef = { current: location.hash };
+/** Zo ver staat het nieuwe scherm gerold: bovenaan, of waar je was in de lijst waar je naar teruggaat. */
+let startY = 0;
 
 function useHash(): string {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const on = (): void => {
-      const next = location.hash;
-      type VT = { ready?: Promise<unknown>; finished?: Promise<unknown>; updateCallbackDone?: Promise<unknown> };
-      const doc = document as Document & { startViewTransition?: (cb: () => Promise<void>) => VT };
-      // Zachte overgang tussen schermen (View Transitions, waar de browser die kent; uit bij "verminder beweging").
-      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (doc.startViewTransition && !calm && screenOf(next) !== screenOf(hashRef.current)) {
-        hashRef.current = next;
-        const vt = doc.startViewTransition(() => new Promise<void>(resolve => { setHash(next); setTimeout(resolve, 0); }));
-        // Een overgang die de browser overslaat (snel opnieuw navigeren, tabblad op de achtergrond) wijst deze beloftes af;
-        // het scherm zelf wisselt dan gewoon. Opvangen, anders is het een onafgehandelde fout.
-        const quiet = (): void => {};
-        vt?.ready?.catch(quiet); vt?.finished?.catch(quiet); vt?.updateCallbackDone?.catch(quiet);
-      } else { hashRef.current = next; setHash(next); }
+      const from = hashRef.current, to = location.hash;
+      hashRef.current = to;
+      startY = leave(from, to, window.scrollY);
+      const a = fresh(from), b = fresh(to), draw = (): void => setHash(to);
+      if (!a && !b && screenOf(from) === screenOf(to)) draw();
+      else changeScreen(from, to, a && b ? 'nieuw' : a || b ? 'gemengd' : 'oud', draw);
     };
     addEventListener('hashchange', on);
     // Dit effect draait pas ná het eerste tekenen. Wisselde het adres daartussen (een tik op een tab vlak na het openen), dan was er nog
@@ -60,18 +61,17 @@ export function App({ persistent }: { persistent: boolean }): JSX.Element {
   const route = parseRoute(hash);
   // Een ander scherm begint bovenaan. Zonder dit hield de app de scrollpositie van het vorige scherm vast: wie op Zetten
   // naar beneden scrolde om te starten, kwam in de timer binnen met "Annuleren" boven de rand van het scherm.
-  const screen0 = screenOf(hash);
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, [screen0]);
+  useLayoutEffect(() => { window.scrollTo(0, startY); }, [hash]);
   const update = useUpdate();
   useSnapshot(); // herteken bij elke wijziging van het logboek
   // De herbouw (docs/ontwerp/v60.md): schermen die al nieuw zijn, tenzij je in Voorkeuren de oude koos.
-  const nieuw = useDesign() === 'nieuw', fresh = nieuw && isNieuw(route);
+  const nieuw = useDesign() === 'nieuw', isFresh = nieuw && isNieuw(route);
   useLayoutEffect(() => {
     // Eén kleur voor de hele pagina, ook achter de statusbalk; index.html zet dit attribuut al vóór het eerste beeld.
-    if (fresh) document.documentElement.setAttribute('data-ontwerp', 'nieuw'); else document.documentElement.removeAttribute('data-ontwerp');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fresh ? '#0f0e0d' : '#1e3128');
-  }, [fresh]);
-  if (fresh) return <NieuwScherm route={route} persistent={persistent} onUpdate={update ? () => update.waiting?.postMessage('activate') : null} />;
+    if (isFresh) document.documentElement.setAttribute('data-ontwerp', 'nieuw'); else document.documentElement.removeAttribute('data-ontwerp');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isFresh ? '#0f0e0d' : '#1e3128');
+  }, [isFresh]);
+  if (isFresh) return <NieuwScherm route={route} persistent={persistent} onUpdate={update ? () => update.waiting?.postMessage('activate') : null} />;
   const screen = route.tab === 'zakken' ? <Zakken route={route} />
     : route.tab === 'logboek' ? <Logboek route={route} />
     : route.tab === 'meer' ? <Meer route={route} />
@@ -81,9 +81,9 @@ export function App({ persistent }: { persistent: boolean }): JSX.Element {
       {!route.focused && (
         <nav class="tabbar" aria-label="Hoofdmenu">
           <span class="brandmark" aria-hidden="true">Brew<br />Console</span>
-          {(Object.keys(TAB_LABEL) as Tab[]).map(t => {
+          {(nieuw ? NEW_TABS : OLD_TABS).map(([t, label]) => {
             const Icon = TAB_ICON[t];
-            return (<a key={t} href={href(t)} aria-current={route.tab === t ? 'page' : undefined}><Icon />{nieuw && t === 'zetten' ? 'Vandaag' : TAB_LABEL[t]}</a>);
+            return (<a key={t} href={href(t)} aria-current={route.tab === t ? 'page' : undefined}><Icon />{label}</a>);
           })}
         </nav>
       )}
