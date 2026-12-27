@@ -1,5 +1,5 @@
-import { CUE_SOUND_KEY, CUE_VIBRATE_KEY, readCuePrefs, saveCuePref } from '../../core/cues.ts';
-import { playCue, unlockAudio } from '../cues.ts';
+import { CUE_SOUND_KEY, CUE_VIBRATE_KEY, VOICE_KEY, readCuePrefs, readVoice, saveCuePref } from '../../core/cues.ts';
+import { playCue, say, unlockAudio } from '../cues.ts';
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import type { WaterSetting } from '../../../../engine3/src/index.ts';
@@ -129,7 +129,8 @@ export function Voorkeuren(): JSX.Element {
   const { store, env } = useApp();
   const { state } = useSnapshot();
   const s = settingsOf(state);
-  const design = useDesign();
+  const nieuw = useDesign() === 'nieuw';
+  const [voice, setVoice] = useState(() => readVoice(localStorage));
   const [type, setType] = useState<TypePref>(() => readType(localStorage));
   const [cues, setCues] = useState(() => readCuePrefs(localStorage));
   const changeCue = (key: typeof CUE_SOUND_KEY | typeof CUE_VIBRATE_KEY, on: boolean): void => { saveCuePref(localStorage, key, on); setCues(readCuePrefs(localStorage)); };
@@ -140,18 +141,22 @@ export function Voorkeuren(): JSX.Element {
   };
   return (
     <section class="settings">
-      <div class="head"><Back /><h1>Voorkeuren</h1></div>
+      <div class="head"><Back /><h1>{nieuw ? 'Timer en weergave' : 'Voorkeuren'}</h1></div>
       <Panel icon={<IconType />} title="Weergave" sub="Deze keuzes gelden voor dit toestel.">
-        <Switch name="design" checked={design === 'nieuw'} onChange={on => setDesign(on ? 'nieuw' : 'oud')} title="Nieuw ontwerp" sub="Alle schermen behalve Meer; dat volgt nog. Uit: terug naar de app zoals hij was. Je recepten en gegevens blijven gelijk." />
-        <Radios<TypePref> name="type" legend="Lettertype van koppen en namen" value={type} labels={TYPE_LABEL} onPick={change}
-          preview={k => <b class={k === 'sans' ? 'pv sans' : 'pv'}>Aa</b>} />
-        <p class="meta">Cijfers en teksten blijven in beide gevallen schreefloos.{design === 'nieuw' ? ' Schermen in het nieuwe ontwerp hebben hun eigen letters.' : ''}</p>
+        <Switch name="design" checked={nieuw} onChange={on => setDesign(on ? 'nieuw' : 'oud')} title="Nieuw ontwerp" sub="Uit: terug naar de app zoals hij was. Je recepten en gegevens blijven gelijk." />
+        {!nieuw && (
+          <>
+            <Radios<TypePref> name="type" legend="Lettertype van koppen en namen" value={type} labels={TYPE_LABEL} onPick={change}
+              preview={k => <b class={k === 'sans' ? 'pv sans' : 'pv'}>Aa</b>} />
+            <p class="meta">Cijfers en teksten blijven in beide gevallen schreefloos.</p>
+          </>)}
       </Panel>
       <Panel icon={<IconBell />} title="Timer">
         <Switch name="cueSound" checked={cues.sound} onChange={on => changeCue(CUE_SOUND_KEY, on)} title="Geluid" sub="Bij elke giet en aan het einde" />
-        <Switch name="cueVibrate" checked={cues.vibrate} onChange={on => changeCue(CUE_VIBRATE_KEY, on)} title="Trillen" sub="Bij een giet" />
+        {nieuw && <Switch name="voice" checked={voice} onChange={on => { saveCuePref(localStorage, VOICE_KEY, on); setVoice(on); if (on) say('Zo klinkt de stem.'); }} title="Stem" sub="Leest elke stap voor" />}
+        {(!nieuw || 'vibrate' in navigator) && <Switch name="cueVibrate" checked={cues.vibrate} onChange={on => changeCue(CUE_VIBRATE_KEY, on)} title="Trillen" sub="Bij een giet" />}
         <p><button class="btn" type="button" name="cueTest" onClick={() => { unlockAudio(); playCue('pour', cues); }}>Test het signaal</button></p>
-        <p class="meta">Een tikje in de laatste drie seconden voor een giet, een dubbele piep als de giet begint, een aandachtssignaal als je “Doorgelopen” moet tikken en een stijgende toon als het klaar is. Trillen werkt niet op een iPhone; het scherm blijft wel aan tijdens het zetsel. Deze keuzes gelden voor dit toestel.</p>
+        <p class="meta">Een tikje in de laatste drie seconden voor een giet, een dubbele piep als de giet begint, een aandachtssignaal als je “Doorgelopen” moet tikken en een stijgende toon als het klaar is. {!nieuw || !('vibrate' in navigator) ? 'Trillen werkt niet op een iPhone; het' : 'Het'} scherm blijft {!nieuw || !('vibrate' in navigator) ? 'wel ' : ''}aan tijdens het zetten. Deze keuzes gelden voor dit toestel.</p>
       </Panel>
     </section>
   );

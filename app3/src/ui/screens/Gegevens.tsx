@@ -7,6 +7,7 @@ import { cupRows } from '../../core/insights.ts';
 import { IconDownload, IconTrash, IconUpload } from '../icons.tsx';
 import { Panel } from '../settings-kit.tsx';
 import { useApp, useSnapshot } from '../store-context.tsx';
+import { useDesign } from '../ontwerp.ts';
 import { backupReminder, LAST_EXPORT_KEY, readLastExport } from '../../core/reminder.ts';
 import { localDay } from '../../core/datum.ts';
 import { useSyncInfo } from '../use-sync-info.ts';
@@ -17,6 +18,7 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 export function Gegevens(): JSX.Element {
+  const nieuw = useDesign() === 'nieuw';
   const { store, env, photos } = useApp();
   const { events, state } = useSnapshot();
   const nBeans = beanRows(state).length;
@@ -76,7 +78,7 @@ export function Gegevens(): JSX.Element {
 
   return (
     <section class="settings">
-      <div class="head"><a class="btn" href={href('meer')}>Terug</a><h1>Gegevens</h1></div>
+      <div class="head"><a class="btn" href={href('meer')}>Terug</a><h1>{nieuw ? 'Back-up' : 'Gegevens'}</h1></div>
       <p class="muted">Op dit toestel{store.storage.persistent ? '' : ' (tijdelijk: niet blijvend opgeslagen)'}.</p>
       <div class="numbers meertiles">
         <div class="num"><b>{nBeans}</b><small>{nBeans === 1 ? 'zak' : 'zakken'}</small></div>

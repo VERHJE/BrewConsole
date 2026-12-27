@@ -39,7 +39,7 @@ const wide = page => page.evaluate(() => document.documentElement.scrollWidth - 
 describe('nieuw ontwerp: Koffie', { concurrency: 4 }, () => {
   test('schap: de zak van Vandaag groot, de rest ernaast, wat op is eronder; zoeken en filteren', async () => {
     const { page, errors, close } = await open('#/zakken');
-    assert.deepEqual(await page.locator('.n-menu a').allInnerTexts(), ['Vandaag', 'Koffie', 'Meer']);
+    assert.deepEqual(await page.locator('.n-menu a').allInnerTexts(), ['Vandaag', 'Koffie', 'Inzicht']);
     assert.equal(await page.locator('.n-menu [aria-current]').innerText(), 'Koffie');
     assert.match(await page.locator('.n-open').innerText(), /Cederzak[\s\S]*Indonesië[\s\S]*6 dagen na branding[\s\S]*250\s*g over/);
     assert.deepEqual((await names(page)).sort(), ['Aardbeizak', 'Appelzak', 'Jasmijnzak']);

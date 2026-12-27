@@ -6,6 +6,7 @@ import type { AutoSyncStatus } from '../../core/autosync.ts';
 import { IconSync } from '../icons.tsx';
 import { Panel } from '../settings-kit.tsx';
 import { useApp } from '../store-context.tsx';
+import { useDesign } from '../ontwerp.ts';
 
 function photoLine(o: Extract<SyncOutcome, { ok: true }>): string {
   if (o.photoError) return ` Foto’s: ${o.photoError}`;
@@ -20,6 +21,7 @@ function describe(o: SyncOutcome): string {
 }
 
 export function Sync(): JSX.Element {
+  const nieuw = useDesign() === 'nieuw';
   const { store, env, photoSync, sync } = useApp();
   const [storage, setStorage] = useState<SyncStorage | null>(null);
   const [settings, setSettings] = useState<SyncSettings | null>(null);
@@ -54,7 +56,7 @@ export function Sync(): JSX.Element {
 
   return (
     <section class="settings">
-      <div class="head"><a class="btn" href={href('meer')}>Terug</a><h1>Synchronisatie</h1></div>
+      <div class="head"><a class="btn" href={href('meer')}>Terug</a><h1>{nieuw ? 'Synchroniseren' : 'Synchronisatie'}</h1></div>
       <p class="muted">Houd twee toestellen gelijk, ook de foto’s van je zakken en het verwijderen ervan. Alles wordt versleuteld op dit toestel; de server ziet geen inhoud.</p>
       <div class="numbers meertiles syncstatus">
         <div class="num"><b><span class={settings ? 'dot on' : 'dot'} aria-hidden="true" />{settings ? 'Verbonden' : 'Niet verbonden'}</b>

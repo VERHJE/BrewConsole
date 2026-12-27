@@ -196,10 +196,12 @@ test('schakelaar in Voorkeuren: terug naar de oude schermen en weer naar de nieu
   const { page, errors, close } = await open();
   assert.equal(await page.locator('html').getAttribute('data-ontwerp'), 'nieuw');
   assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#0f0e0d');
-  await page.click('nav a:has-text("Meer")');
-  await page.goto(app.base + '#/meer/voorkeuren');
-  await page.waitForSelector('nav.tabbar a:has-text("Vandaag")');
-  await page.locator('input[name=design]').uncheck();
+  await page.click('nav a:has-text("Inzicht")');
+  await page.click('.n-instellen a:has-text("Timer en weergave")');
+  await page.click('.n-instel input[name=design]');
+  // Meteen het oude scherm van dezelfde instelling, met het oude menu.
+  await page.waitForSelector('nav.tabbar a:has-text("Meer")');
+  assert.equal(await page.locator('input[name=type]').count() > 0, true, 'de lettertypekeuze hoort bij de oude schermen');
   await page.click('nav.tabbar a:has-text("Zetten")');
   await page.waitForSelector('.startbar button');
   assert.equal(await page.locator('html').getAttribute('data-ontwerp'), null);
@@ -207,7 +209,8 @@ test('schakelaar in Voorkeuren: terug naar de oude schermen en weer naar de nieu
   await page.reload();
   await page.waitForSelector('.startbar button');
   await page.goto(app.base + '#/meer/voorkeuren');
-  await page.locator('input[name=design]').check();
+  await page.click('input[name=design]');
+  await page.waitForSelector('.n-instel h1:text-is("Timer en weergave")');
   await page.goto(app.base + '#/zetten');
   await page.waitForSelector('.n-vandaag');
   assert.deepEqual(errors, []);

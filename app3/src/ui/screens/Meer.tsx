@@ -4,8 +4,9 @@ import type { Route } from '../../core/router.ts';
 import { href } from '../../core/router.ts';
 import { CATEGORIES } from '../../core/tasting.ts';
 import { STATUS_TEXT, comparableGroups, grindView, profileOf } from '../../core/insights.ts';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { backupReminder, readLastExport } from '../../core/reminder.ts';
+import { useAppVersion } from '../use-app-version.ts';
 import { useSyncInfo } from '../use-sync-info.ts';
 import { EmptyState } from '../EmptyState.tsx';
 import { IconArchive, IconBrew, IconDrop, IconGrind, IconInfo, IconSliders, IconSync, IconTaste } from '../icons.tsx';
@@ -177,21 +178,6 @@ function Molen(): JSX.Element {
       {!g.learned && <p class="banner">Tik op “Alles doorgelopen” zodra het water door de koffie is, en zet een paar koppen met 3 klikken verschil; dan leert de molen jouw waarde.</p>}
     </section>
   );
-}
-
-/** De versie van de app: de service worker kent hem (een hash van alle bestanden, uit de build). Null zonder worker. */
-function useAppVersion(): string | null | undefined {
-  const [v, setV] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker?.controller : null;
-    if (!sw) { setV(null); return; }
-    const ch = new MessageChannel();
-    const t = setTimeout(() => setV(null), 2000);
-    ch.port1.onmessage = e => { clearTimeout(t); setV(typeof e.data === 'string' ? e.data : null); };
-    sw.postMessage('version', [ch.port2]);
-    return () => clearTimeout(t);
-  }, []);
-  return v;
 }
 
 function Over(): JSX.Element {

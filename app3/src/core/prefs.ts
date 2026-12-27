@@ -20,7 +20,7 @@ function read<T extends string>(s: PrefStorage | null, key: string, allowed: rea
 }
 export const readType = (s: PrefStorage | null): TypePref => read(s, TYPE_KEY, ['serif', 'sans'], 'serif');
 
-/** Nieuw is de standaard; terug kan via Meer → Voorkeuren. index.html leest dezelfde sleutel voor de kleur van het eerste beeld. */
+/** Nieuw is de standaard; terug kan via Inzicht, Timer en weergave. index.html leest dezelfde sleutel voor de kleur van het eerste beeld. */
 export const readDesign = (s: PrefStorage | null): DesignPref => read(s, DESIGN_KEY, ['nieuw', 'oud'], 'nieuw');
 
 export function applyPrefs(el: PrefTarget, type: TypePref): void {

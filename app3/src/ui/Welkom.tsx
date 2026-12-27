@@ -18,7 +18,7 @@ export function Welkom({ onSkip }: { onSkip: () => void }): JSX.Element {
       <p><button class="btn" type="button" onClick={onSkip}>Zonder zak beginnen</button></p>
       <div class="card welkom-backup">
         <strong>Heb je al een back-up?</strong>
-        <p class="meta">Bijvoorbeeld van een ander toestel. Lees die in via Meer → Gegevens; je zakken en koppen komen dan mee.</p>
+        <p class="meta">Bijvoorbeeld van een ander toestel. Je zakken en koppen komen dan mee.</p>
         <a class="btn" href={href('meer', 'gegevens')}>Back-up inlezen</a>
       </div>
       <p class="meta">Alles blijft op je toestel. Er wordt niets verstuurd tenzij je zelf synchronisatie aanzet.</p>

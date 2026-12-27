@@ -1,6 +1,6 @@
 // Maakt het publicatiepakket voor Netlify (uploaden als zip): een verse build in een lege map, en een zip met de versie in de naam,
 // bijvoorbeeld brewconsole-5fe5c3d.zip. Review 28 nov 2026, O4: er stonden meerdere zips met dezelfde naam in omloop en de
-// verkeerde werd geüpload. Met de versie in de naam zie je meteen welke je hebt; na het uploaden staat dezelfde versie in Meer → Over.
+// verkeerde werd geüpload. Met de versie in de naam zie je meteen welke je hebt; na het uploaden staat dezelfde versie bij Inzicht, Over deze app.
 // Gebruik: node scripts/maak-zip.mjs [uitvoermap]   (standaard: de map van de repo)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,7 +20,7 @@ try {
   fs.mkdirSync(outDir, { recursive: true });
   fs.rmSync(zip, { force: true });
   execFileSync('zip', ['-qr', zip, '.'], { cwd: tmp, stdio: 'pipe' });
-  console.log(`${zip}\nversie ${version.slice(0, 7)} (in de app: Meer → Over)`);
+  console.log(`${zip}\nversie ${version.slice(0, 7)} (in de app: Inzicht, Over deze app)`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

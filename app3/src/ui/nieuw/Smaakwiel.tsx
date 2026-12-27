@@ -3,10 +3,10 @@ import type { WheelCategory } from '../../../../engine3/src/index.ts';
 import { CATEGORIES } from '../../core/tasting.ts';
 
 /** Wat er in het blad past; de volledige naam staat eronder en gaat naar de schermlezer. */
-const KORT: Partial<Record<WheelCategory, readonly string[]>> = { zuur_gefermenteerd: ['Zuur'], groen_plantaardig: ['Groen'], notig_cacao: ['Noten,', 'cacao'] };
+export const KORT: Partial<Record<WheelCategory, readonly string[]>> = { zuur_gefermenteerd: ['Zuur'], groen_plantaardig: ['Groen'], notig_cacao: ['Noten,', 'cacao'] };
 const M = 180, IN = 44, OUT = 164, ON = 176, TEXT = 122;
 const HALF = Math.PI / CATEGORIES.length;
-const punt = (r: number, a: number): string => `${(M + r * Math.cos(a)).toFixed(1)} ${(M + r * Math.sin(a)).toFixed(1)}`;
+export const punt = (r: number, a: number): string => `${(M + r * Math.cos(a)).toFixed(1)} ${(M + r * Math.sin(a)).toFixed(1)}`;
 
 /** "Zuur / Gefermenteerd" → "zuur of gefermenteerd". */
 export const smaakNaam = (key: WheelCategory): string => (CATEGORIES.find(c => c.key === key)?.name ?? key).toLowerCase().replace(' / ', ' of ');

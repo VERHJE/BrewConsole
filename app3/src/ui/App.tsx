@@ -7,17 +7,13 @@ import { Zetten } from './screens/Zetten.tsx';
 import { Zakken } from './screens/Zakken.tsx';
 import { Logboek } from './screens/Logboek.tsx';
 import { Meer } from './screens/Meer.tsx';
-import { NieuwScherm, isNieuw } from './nieuw/NieuwScherm.tsx';
+import { NieuwScherm } from './nieuw/NieuwScherm.tsx';
 import { designNow, useDesign } from './ontwerp.ts';
 import { changeScreen } from './overgang.ts';
 import { leave } from './terug.ts';
 
-const OLD_TABS: ReadonlyArray<readonly [Tab, string]> = [['zetten', 'Zetten'], ['zakken', 'Zakken'], ['logboek', 'Logboek'], ['meer', 'Meer']];
-/** Meer is nog een oud scherm (tot stap 4), maar het menu eronder is al dat van het nieuwe ontwerp. */
-const NEW_TABS: ReadonlyArray<readonly [Tab, string]> = [['zetten', 'Vandaag'], ['zakken', 'Koffie'], ['meer', 'Meer']];
+const TABS: ReadonlyArray<readonly [Tab, string]> = [['zetten', 'Zetten'], ['zakken', 'Zakken'], ['logboek', 'Logboek'], ['meer', 'Meer']];
 const TAB_ICON: Record<Tab, () => JSX.Element> = { zetten: IconBrew, zakken: IconBean, logboek: IconLog, meer: IconMore };
-
-const fresh = (hash: string): boolean => designNow() === 'nieuw' && isNieuw(parseRoute(hash));
 
 /** Eén scherm is het hele adres. In het oude ontwerp vloeit het over bij een ander deel van de app, niet bij elke stap daarbinnen. */
 const screenOf = (h: string): string => h.replace(/^#\/?/, '').split('/').slice(0, 2).join('/');
@@ -33,9 +29,8 @@ function useHash(): string {
       const from = hashRef.current, to = location.hash;
       hashRef.current = to;
       startY = leave(from, to, window.scrollY);
-      const a = fresh(from), b = fresh(to), draw = (): void => setHash(to);
-      if (!a && !b && screenOf(from) === screenOf(to)) draw();
-      else changeScreen(from, to, a && b ? 'nieuw' : a || b ? 'gemengd' : 'oud', draw);
+      const kind = designNow(), draw = (): void => setHash(to);
+      if (kind === 'oud' && screenOf(from) === screenOf(to)) draw(); else changeScreen(from, to, kind, draw);
     };
     addEventListener('hashchange', on);
     // Dit effect draait pas ná het eerste tekenen. Wisselde het adres daartussen (een tik op een tab vlak na het openen), dan was er nog
@@ -64,14 +59,14 @@ export function App({ persistent }: { persistent: boolean }): JSX.Element {
   useLayoutEffect(() => { window.scrollTo(0, startY); }, [hash]);
   const update = useUpdate();
   useSnapshot(); // herteken bij elke wijziging van het logboek
-  // De herbouw (docs/ontwerp/v60.md): schermen die al nieuw zijn, tenzij je in Voorkeuren de oude koos.
-  const nieuw = useDesign() === 'nieuw', isFresh = nieuw && isNieuw(route);
+  // De herbouw (docs/ontwerp/v60.md), tenzij je in Voorkeuren de oude schermen koos.
+  const nieuw = useDesign() === 'nieuw';
   useLayoutEffect(() => {
     // Eén kleur voor de hele pagina, ook achter de statusbalk; index.html zet dit attribuut al vóór het eerste beeld.
-    if (isFresh) document.documentElement.setAttribute('data-ontwerp', 'nieuw'); else document.documentElement.removeAttribute('data-ontwerp');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isFresh ? '#0f0e0d' : '#1e3128');
-  }, [isFresh]);
-  if (isFresh) return <NieuwScherm route={route} persistent={persistent} onUpdate={update ? () => update.waiting?.postMessage('activate') : null} />;
+    if (nieuw) document.documentElement.setAttribute('data-ontwerp', 'nieuw'); else document.documentElement.removeAttribute('data-ontwerp');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nieuw ? '#0f0e0d' : '#1e3128');
+  }, [nieuw]);
+  if (nieuw) return <NieuwScherm route={route} persistent={persistent} onUpdate={update ? () => update.waiting?.postMessage('activate') : null} />;
   const screen = route.tab === 'zakken' ? <Zakken route={route} />
     : route.tab === 'logboek' ? <Logboek route={route} />
     : route.tab === 'meer' ? <Meer route={route} />
@@ -81,7 +76,7 @@ export function App({ persistent }: { persistent: boolean }): JSX.Element {
       {!route.focused && (
         <nav class="tabbar" aria-label="Hoofdmenu">
           <span class="brandmark" aria-hidden="true">Brew<br />Console</span>
-          {(nieuw ? NEW_TABS : OLD_TABS).map(([t, label]) => {
+          {TABS.map(([t, label]) => {
             const Icon = TAB_ICON[t];
             return (<a key={t} href={href(t)} aria-current={route.tab === t ? 'page' : undefined}><Icon />{label}</a>);
           })}

@@ -6,14 +6,14 @@ const visited: string[] = [];
 let place: { readonly hash: string; readonly y: number } | null = null;
 let returned = false;
 
-const isList = (hash: string): boolean => { const p = parseRoute(hash).parts; return p.length === 1 && (p[0] === 'zakken' || p[0] === 'logboek'); };
+const isList = (hash: string): boolean => { const p = parseRoute(hash).parts; return p.length === 1 && (p[0] === 'zakken' || p[0] === 'logboek' || p[0] === 'meer'); };
 
 /** Bij elke wissel van scherm. Geeft terug hoe ver het nieuwe scherm gerold moet staan. */
 export function leave(from: string, to: string, y: number): number {
   visited.push(from);
   if (visited.length > 40) visited.shift();
   if (isList(from)) place = { hash: from, y };
-  // Alleen wie uit een zak of kop terugkomt vindt de lijst zoals hij was; via het menu begint hij bovenaan.
+  // Alleen wie uit een zak, kop of instelling terugkomt vindt de lijst zoals hij was; via het menu begint hij bovenaan.
   returned = isList(to) && place?.hash === to && parseRoute(from).parts.length > 1;
   return returned ? place!.y : 0;
 }
