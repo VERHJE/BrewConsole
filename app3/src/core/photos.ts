@@ -34,13 +34,19 @@ export async function compressToBudget<T extends { size: number }>(encode: (qual
   return best!;
 }
 
+// Hoe vaak een foto sinds het openen veranderd is, zodat het scherm een foto die het al heeft meteen kan tonen (store-context.tsx).
+const changes = new Map<string, number>();
+let cleared = 0;
+const changed = (id: string): void => { changes.set(id, (changes.get(id) ?? 0) + 1); };
+export const photoRev = (id: string): string => `${cleared}.${changes.get(id) ?? 0}`;
+
 export function memoryPhotoStore(): PhotoStore {
   const map = new Map<string, Blob>();
   return {
     get: async id => map.get(id) ?? null,
-    put: async (id, b) => { map.set(id, b); },
-    remove: async id => { map.delete(id); },
-    clear: async () => { map.clear(); }
+    put: async (id, b) => { map.set(id, b); changed(id); },
+    remove: async id => { map.delete(id); changed(id); },
+    clear: async () => { map.clear(); cleared++; }
   };
 }
 
@@ -77,9 +83,9 @@ export async function openPhotoStore(factory: IDBFactory | undefined = globalThi
   return {
     async get(id) { return fromStoredPhoto(await req(db.transaction(STORE, 'readonly').objectStore(STORE).get(id))); },
     // eerst de bytes lezen, dan pas de transactie openen: een transactie sluit zodra er tussendoor op iets anders gewacht wordt
-    async put(id, b) { const rec = await toStoredPhoto(b); const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(rec, id); await fin(tx); },
-    async remove(id) { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).delete(id); await fin(tx); },
-    async clear() { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).clear(); await fin(tx); }
+    async put(id, b) { const rec = await toStoredPhoto(b); const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(rec, id); await fin(tx); changed(id); },
+    async remove(id) { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).delete(id); await fin(tx); changed(id); },
+    async clear() { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).clear(); await fin(tx); cleared++; }
   };
 }
 

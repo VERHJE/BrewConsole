@@ -1,29 +1,57 @@
 import type { JSX } from 'preact';
+import { beanRows } from '../../core/beans.ts';
 import { href, type Route, type Tab } from '../../core/router.ts';
+import { Refill } from '../screens/NieuweZak.tsx';
+import { Editor } from '../screens/ZakEditor.tsx';
+import { useSnapshot } from '../store-context.tsx';
+import { Koffie } from './Koffie.tsx';
+import { Kop, Vergelijk } from './Kop.tsx';
+import { Logboek } from './Logboek.tsx';
+import { NietGevonden } from './NietGevonden.tsx';
 import { Proeven } from './Proeven.tsx';
+import { TekenMeer, TekenVandaag, TekenZakken } from './tekens.tsx';
 import { Timer } from './Timer.tsx';
 import { Vandaag } from './Vandaag.tsx';
-import { TekenLogboek, TekenMeer, TekenVandaag, TekenZakken } from './tekens.tsx';
+import { Zak } from './Zak.tsx';
 
-/** Welke schermen er al in het nieuwe ontwerp zijn (stap 1 en 2: Vandaag, de timer en Proeven). De rest opent nog in de oude stijl. */
-export const isNieuw = (route: Route): boolean => route.tab === 'zetten';
+/** Welke schermen er al in het nieuwe ontwerp zijn: alles behalve Meer (dat volgt in stap 4). */
+export const isNieuw = (route: Route): boolean => route.tab !== 'meer';
 
-const MENU: ReadonlyArray<readonly [Tab, string, () => JSX.Element]> = [
-  ['zetten', 'Vandaag', TekenVandaag], ['zakken', 'Zakken', TekenZakken], ['logboek', 'Logboek', TekenLogboek], ['meer', 'Meer', TekenMeer]];
+const MENU: ReadonlyArray<readonly [Tab, string, () => JSX.Element]> = [['zetten', 'Vandaag', TekenVandaag], ['zakken', 'Koffie', TekenZakken], ['meer', 'Meer', TekenMeer]];
 
-/** Het raam om de nieuwe schermen: meldingen, het scherm zelf en het zwevende menu (niet tijdens het zetten en proeven). */
+/** Welk scherm er bij een adres hoort, en of je daar midden in iets zit: dan is het menu weg. */
+function screenFor(route: Route): readonly [screen: JSX.Element, alone: boolean] {
+  const [name, id, sub, extra] = route.parts;
+  if (name === 'timer' && id) return [<Timer brewId={id} />, true];
+  if (name === 'proeven' && id) return [<Proeven key={id} brewId={id} />, true];
+  if (name === 'zakken' && id === 'nieuw') return [<Formulier key="nieuw"><Editor beanId={null} /></Formulier>, true];
+  if (name === 'zakken' && id && sub === 'nieuwe-zak') return [<Formulier key={`${id}n`}><Refill beanId={id} /></Formulier>, true]; // ook voor een zak die op is
+  if (name === 'zakken' && id && sub === 'bewerken') return [<Bewerken key={`${id}e`} beanId={id} focusDate={extra === 'branddatum'} />, true];
+  if (name === 'zakken') return [id ? <Zak key={id} beanId={id} /> : <Koffie />, false];
+  if (name === 'logboek' && id === 'vergelijk' && sub && extra) return [<Vergelijk a={sub} b={extra} />, false];
+  if (name === 'logboek') return [id ? <Kop key={id} id={id} /> : <Logboek />, false];
+  return [<Vandaag />, false];
+}
+
+const Formulier = ({ children }: { children: JSX.Element }): JSX.Element => <div class="n-blz n-form"><div class="n-in">{children}</div></div>;
+function Bewerken({ beanId, focusDate }: { beanId: string; focusDate: boolean }): JSX.Element {
+  const { state } = useSnapshot();
+  return beanRows(state).some(r => r.id === beanId) ? <Formulier><Editor beanId={beanId} focusDate={focusDate} /></Formulier> : <NietGevonden what="Deze zak" to="zakken" />;
+}
+
+/** Het raam om de nieuwe schermen: meldingen, het scherm zelf en het zwevende menu (niet tijdens het zetten, proeven en invullen). */
 export function NieuwScherm({ route, persistent, onUpdate }: { route: Route; persistent: boolean; onUpdate: (() => void) | null }): JSX.Element {
-  const [name, id] = route.parts, alone = id !== undefined && (name === 'timer' || name === 'proeven');
+  const [screen, alone] = screenFor(route), here = route.tab === 'logboek' ? 'zakken' : route.tab;
   return (
     <div class={alone ? 'nw' : 'nw met-menu'}>
       <main id="main">
         {!persistent && <p class="n-balk" role="status">Opslag in dit venster is tijdelijk: je gegevens verdwijnen als je de pagina sluit. Open de app buiten een privévenster.</p>}
         {onUpdate && !alone && <p class="n-balk" role="status">Er is een nieuwe versie. <button class="n-link" type="button" onClick={onUpdate}>Vernieuwen</button></p>}
-        {!alone ? <Vandaag /> : name === 'timer' ? <Timer brewId={id} /> : <Proeven key={id} brewId={id} />}
+        {screen}
       </main>
       {!alone && (
         <nav class="n-menu n-glas" aria-label="Hoofdmenu">
-          {MENU.map(([tab, label, Icon]) => <a key={tab} href={href(tab)} aria-current={tab === 'zetten' ? 'page' : undefined}><Icon />{label}</a>)}
+          {MENU.map(([tab, label, Icon]) => <a key={tab} href={href(tab)} aria-current={tab === here ? 'page' : undefined}><Icon />{label}</a>)}
         </nav>)}
     </div>
   );

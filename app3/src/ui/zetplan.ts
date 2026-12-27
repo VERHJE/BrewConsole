@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { beanRows } from '../core/beans.ts';
 import {
-  CHEMEX_PORTIONS, DEFAULT_FORM, FORM_KEY, brewPlanEvent, clampCup, cupRange, lastFilter, openBrew, parseCup, planBrew, portionOf,
+  CHEMEX_PORTIONS, DEFAULT_FORM, FORM_KEY, brewPlanEvent, chosenBean, clampCup, cupRange, lastFilter, openBrew, parseCup, planBrew, portionOf,
   seriesPlanEvent, techniqueFits, techniqueOptions, type BrewForm
 } from '../core/brew.ts';
 import { href } from '../core/router.ts';
@@ -12,7 +12,7 @@ import { settingsOf } from '../core/settings.ts';
 import { startTimer } from '../core/timer.ts';
 import { useApp, useSnapshot } from './store-context.tsx';
 
-function loadForm(): BrewForm {
+export function loadForm(): BrewForm {
   try {
     const f = { ...DEFAULT_FORM, ...(JSON.parse(localStorage.getItem(FORM_KEY) ?? '{}') as Partial<BrewForm>), feedback: [] };
     // Een opgeslagen kop van vóór de kopgrenzen (of een kapotte waarde) valt binnen het bereik van de brewer.
@@ -32,9 +32,7 @@ export function useZetplan() {
   const [err, setErr] = useState('');
   // De kop zoals getypt: zo blijft "250," of "abc" in het veld staan in plaats van NaN (audit 10 nov, P2-02).
   const [cupRaw, setCupRaw] = useState<string | null>(null);
-  // Een zak die niet meer bestaat (archief, andere toestel) valt terug op 'geen zak'.
-  // Zonder eigen keuze (nog niets bewust op 'geen zak' gezet) staat de nieuwste zak vooraf geselecteerd.
-  const beanId = form.beanId && rows.some(r => r.id === form.beanId) ? form.beanId : form.noBean || rows.length === 0 ? null : rows[0]!.id;
+  const beanId = chosenBean(form, rows.map(r => r.id));
   const eff = useMemo(() => ({ ...form, beanId }), [form, beanId]);
   useEffect(() => saveForm(eff), [eff]);
   // "Deze keer zonder proef" (review 6 dec 2026): het gewone recept; zet je dat, dan stopt een lopende proef om en om.

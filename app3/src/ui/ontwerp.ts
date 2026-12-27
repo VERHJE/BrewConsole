@@ -13,9 +13,10 @@ export function setDesign(d: DesignPref): void {
   dispatchEvent(new Event(CHANGED));
 }
 
+export const designNow = (): DesignPref => (current ??= readDesign(localStorage));
+
 export function useDesign(): DesignPref {
-  current ??= readDesign(localStorage);
-  const [design, set] = useState(current);
+  const [design, set] = useState(designNow);
   useEffect(() => {
     const on = (): void => set(current!);
     addEventListener(CHANGED, on);

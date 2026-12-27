@@ -256,12 +256,14 @@ export interface BeanDetail {
   readonly country: string | null;
   readonly process: string | null;
   readonly roastLevel: RoastLevel | null;
+  readonly archived: boolean;
 }
 
-export function beanDetail(state: EngineState, beanId: string): BeanDetail | null {
+/** `archived`: ook een zak die op is (nieuw ontwerp: die blijft te bekijken). */
+export function beanDetail(state: EngineState, beanId: string, opts: { archived?: boolean } = {}): BeanDetail | null {
   const all = factsOf(state);
   const b = all.beans.get(beanId);
-  if (!b || b.archived) return null;
+  if (!b || (b.archived && !opts.archived)) return null;
   const f = b.fields;
   const alt = f.altitude ? (f.altitude.minM === f.altitude.maxM ? `${f.altitude.minM} m` : `${f.altitude.minM}–${f.altitude.maxM} m`) : null;
   const process = f.process && f.process.base !== 'unknown' ? PROCESS_LABEL[f.process.base] : null;
@@ -275,7 +277,7 @@ export function beanDetail(state: EngineState, beanId: string): BeanDetail | nul
     eyebrow: [process, f.roastLevel ? ROAST_LABEL[f.roastLevel] : null].filter(Boolean).join(' · '),
     roaster: f.roaster ?? null, facts,
     tags: [...new Set([...(f.notes?.tags ?? []), ...(f.notes?.unmapped ?? [])].map(tagLabel))], roastDate: f.roastDate ?? null, cups: completedCups(all, b.brewIds), shopUrl: isShopUrl(f.shopUrl) ? f.shopUrl : null,
-    country: f.country ?? null, process, roastLevel: f.roastLevel ?? null
+    country: f.country ?? null, process, roastLevel: f.roastLevel ?? null, archived: b.archived
   };
 }
 
@@ -326,6 +328,15 @@ export function rowLines(row: BeanRow, stock: StockView | undefined, today: stri
   ].filter((x): x is string => x !== null);
   return { origin: [row.roaster, row.country].filter(Boolean).join(' · ') || 'Herkomst onbekend', roast: roast.join(' · '), stock: left.join(' · '), low: !!stock?.low };
 }
+
+/** Eén regel onder een zak op het schap: wat er nog in zit, of zonder zakgrootte hoeveel koppen je ervan zette. */
+export function leftLine(stock: StockView | undefined, cups: number): string {
+  if (stock && stock.remainingG !== null) return stock.remainingG === 0 ? 'leeg' : stock.low ? `bijna op, ${stock.remainingG} g` : `${stock.remainingG} g over`;
+  return cups ? `${cups} ${cups === 1 ? 'kop' : 'koppen'}` : 'nog niet gezet';
+}
+
+/** "18 dagen na branding", of null zonder branddatum. */
+export const ageText = (days: number | null): string | null => (days === null ? null : days === 0 ? 'vandaag gebrand' : `${days} ${days === 1 ? 'dag' : 'dagen'} na branding`);
 
 /** Weergavenaam van een smaaktag: het wiel heeft groepstags als "Bessen (algemeen)"; op het scherm is "Bessen" genoeg (audit P3-01). */
 export const tagLabel = (tag: string): string => tag.replace(/\s*\(algemeen\)\s*$/i, '');

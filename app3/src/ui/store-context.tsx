@@ -3,7 +3,7 @@ import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import type { Engine, RoastLevel } from '../../../engine3/src/index.ts';
 import type { Env } from '../core/ids.ts';
 import type { Snapshot, Store } from '../core/store.ts';
-import { labelContours, labelTint, monogram, ROAST_STEP, type PhotoStore } from '../core/photos.ts';
+import { labelContours, labelTint, monogram, ROAST_STEP, photoRev, type PhotoStore } from '../core/photos.ts';
 import { ROAST_LABEL } from '../core/beans.ts';
 import type { PhotoSyncRun } from '../core/photosync.ts';
 import type { SyncDeps } from '../core/sync.ts';
@@ -28,21 +28,37 @@ export function useApp(): AppContext {
 export function useSnapshot(): Snapshot {
   const { store } = useApp();
   const [snap, setSnap] = useState(store.snapshot());
-  useEffect(() => store.subscribe(setSnap), [store]);
+  useEffect(() => {
+    // Dit draait pas na het eerste beeld. Kwam er net daartussen iets bij (bewaren en meteen doortikken), dan is `snap` al verouderd.
+    setSnap(store.snapshot());
+    return store.subscribe(setSnap);
+  }, [store]);
   return snap;
 }
+
+/** Foto's die dit venster al eens las, met hun object-URL. Zo staat een foto er bij een volgend scherm meteen, zonder flits van het etiket. */
+const loaded = new Map<string, { readonly rev: string; url: string | null; readonly wait: Promise<void> }>();
 
 /** De foto van een zak als object-URL (of null). `bump` ververst na wijzigen. */
 export function usePhoto(beanId: string | null, bump = 0): string | null {
   const { photos } = useApp();
-  const [url, setUrl] = useState<string | null>(null);
+  const [, redraw] = useState(0);
+  const rev = beanId ? photoRev(beanId) : '';
   useEffect(() => {
-    let dead = false; let made: string | null = null;
-    setUrl(null);
-    if (beanId) void photos.get(beanId).then(b => { if (!dead && b) { made = URL.createObjectURL(b); setUrl(made); } }).catch(() => { /* geen foto */ });
-    return () => { dead = true; if (made) URL.revokeObjectURL(made); };
-  }, [photos, beanId, bump]);
-  return url;
+    if (!beanId) return;
+    let dead = false, entry = loaded.get(beanId);
+    if (entry?.rev !== rev) {
+      const old = entry?.url;
+      const fresh = { rev, url: null as string | null, wait: Promise.resolve() };
+      fresh.wait = photos.get(beanId).then(b => { if (b) fresh.url = URL.createObjectURL(b); }).catch(() => { loaded.delete(beanId); /* volgende keer opnieuw */ });
+      if (old) URL.revokeObjectURL(old);
+      loaded.set(beanId, entry = fresh);
+    }
+    void entry.wait.then(() => { if (!dead) redraw(n => n + 1); });
+    return () => { dead = true; };
+  }, [photos, beanId, rev, bump]);
+  const known = beanId ? loaded.get(beanId) : undefined;
+  return known?.rev === rev ? known.url : null;
 }
 
 /** Hoogtelijnen als achtergrond van het etiket (vast per naam). */

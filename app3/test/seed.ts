@@ -5,8 +5,8 @@ import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
 import { DEFAULT_FORM, brewPlanEvent, planBrew, seriesPlanEvent, type PaperId } from '../src/core/brew.ts';
 import { waterEvent } from '../src/core/settings.ts';
-import { beanUpsert, editForm, scanText, validateForm } from '../src/core/beans.ts';
-import { finishTimer, startTimer } from '../src/core/timer.ts';
+import { beanArchive, beanUpsert, editForm, scanText, validateForm } from '../src/core/beans.ts';
+import { abandonTimer, finishTimer, startTimer } from '../src/core/timer.ts';
 import { contextFor, emptyDraft, tastingEvents } from '../src/core/tasting.ts';
 import { exportLog } from '../src/core/backup.ts';
 
@@ -80,4 +80,53 @@ export async function seedSeries(seriesCups = 3): Promise<{ events: EngineEvent[
   }
   const events = [...store.snapshot().events];
   return { events, json: exportLog(events, now), beanId: bean.data.beanId };
+}
+
+export const SHELF = ['Pruimzak', 'Aardbeizak', 'Jasmijnzak', 'Appelzak', 'Cederzak'] as const;
+
+/**
+ * Een schap met vijf verzonnen zakken, voor de schermen onder Koffie: Pruimzak is op (2 koppen), Aardbeizak heeft er 8 waarvan 2 niet geproefd,
+ * Jasmijnzak een gestopte kop, Appelzak geen branddatum en Cederzak is het laatst toegevoegd. `at`: een moment erna.
+ */
+export async function seedShelf(): Promise<{ json: string; at: number; bean: Record<(typeof SHELF)[number], string>; stopped: string }> {
+  let now = Date.UTC(2026, 9, 1, 7), n = 0;
+  const env: Env = { now: () => now, uuid: () => `schap${++n}`, device: 'seed' };
+  const engine = createEngine(), store = await createStore(memoryStorage(), engine);
+  const bean = {} as Record<(typeof SHELF)[number], string>;
+  const add = async (name: (typeof SHELF)[number], text: string, roastDate: string, bagSizeG: string): Promise<void> => {
+    let form = editForm(scanText(env, text), 'name', name);
+    if (roastDate) form = editForm(form, 'roastDate', roastDate);
+    if (bagSizeG) form = editForm(form, 'bagSizeG', bagSizeG);
+    const r = validateForm(form, env);
+    if (!r.ok) throw new Error(name);
+    const ev = beanUpsert(env, null, r);
+    bean[name] = ev.data.beanId;
+    await store.append([ev]);
+    now += 60_000;
+  };
+  const cup = async (name: (typeof SHELF)[number], endSec: number, liking: number | null, done = true): Promise<string> => {
+    const form = { ...DEFAULT_FORM, beanId: bean[name] }, out = planBrew(engine, store.snapshot().state, env, form);
+    if (!out.ok) throw new Error(out.message);
+    const plan = brewPlanEvent(env, out.advice, form), id = plan.data.brewId;
+    await store.append([plan, ...startTimer(env, id)]);
+    now += endSec * 1000;
+    await store.append(done ? finishTimer(env, id, endSec, plan.data.recipe.pours.length - 1) : abandonTimer(env, id, endSec));
+    if (liking !== null) {
+      const d = emptyDraft(); d.strength = 0; d.liking = liking as never;
+      await store.append(tastingEvents(env, contextFor(store.snapshot().state, store.snapshot().events, id)!, d).events);
+    }
+    now += 86_400_000;
+    return id;
+  };
+  await add('Pruimzak', 'Notes: plum\nProcess: Honey\nOrigin: Honduras\nRoast: Light', '2026-09-20', '250');
+  await cup('Pruimzak', 210, 3.5); await cup('Pruimzak', 208, 4);
+  await store.append([beanArchive(env, bean.Pruimzak)]);
+  now = Date.UTC(2026, 9, 5, 7);
+  await add('Aardbeizak', 'Notes: strawberry\nProcess: Natural\nOrigin: Colombia\nRoast: Light', '2026-10-01', '250');
+  for (const [end, liking] of [[252, 3.25], [246, 3.5], [231, null], [226, 4], [214, 3.75], [211, 4.25], [216, null], [214, 4.25]] as const) await cup('Aardbeizak', end, liking);
+  await add('Jasmijnzak', 'Notes: jasmine\nProcess: Washed\nOrigin: Ethiopia\nRoast: Light', '2026-10-02', '250');
+  const stopped = await cup('Jasmijnzak', 200, null, false);
+  await add('Appelzak', 'Notes: apple\nProcess: Washed\nOrigin: Guatemala\nRoast: Light', '', '');
+  await add('Cederzak', 'Notes: cedar\nProcess: Washed\nOrigin: Indonesia\nRoast: Light', '2026-10-08', '250');
+  return { json: exportLog([...store.snapshot().events], now), at: now, bean, stopped };
 }
