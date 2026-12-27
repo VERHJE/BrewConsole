@@ -320,7 +320,7 @@ export function grindBiasFor(facts: FactState, beanId: string | null, technique:
  * voorkeur (`clicks`, 0 zonder winst) er één keer bij. Review 26 dec 2026: anders schoof een gewonnen klik bij elke kop door
  * (17 → 19 → 20), en bleef de molen op de klik van kop 4 staan, ook als de gewone klik won.
  */
-export interface GrindPreference { readonly clicks: number; readonly lastClick: number; readonly included: number; readonly strength: VerdictStrength | null }
+export interface GrindPreference { readonly clicks: number; readonly included: number; readonly strength: VerdictStrength | null }
 export function grindPreferenceFor(facts: FactState, beanId: string | null, technique: TechniqueRef, method: Method): GrindPreference | null {
   // Dezelfde kop waar de molen van uitgaat (currentClickFor): de laatste met deze techniek van deze zak, anders van een andere zak.
   const cups = facts.cupOrder.map(id => facts.cups.get(id)!).filter(x => x.method === method && x.technique === technique && x.grindClick !== null);
@@ -329,7 +329,7 @@ export function grindPreferenceFor(facts: FactState, beanId: string | null, tech
   const clicks = grindBiasFor(facts, beanId, technique, method);
   const included = c.beanId ? grindShiftIn(facts, c, c.beanId, technique, method) : 0;
   if (clicks === 0 && included === 0) return null;
-  return { clicks, lastClick: c.grindClick!, included, strength: clicks === 0 || !beanId ? null : lastGrindTrial(facts, beanId, technique, method)?.strength ?? null };
+  return { clicks, included, strength: clicks === 0 || !beanId ? null : lastGrindTrial(facts, beanId, technique, method)?.strength ?? null };
 }
 function grindShiftIn(facts: FactState, c: CupFacts, beanId: string, technique: TechniqueRef, method: Method): number {
   const own = c.trialId === null ? null : parseTrialId(c.trialId);

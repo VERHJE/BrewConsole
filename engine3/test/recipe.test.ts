@@ -117,7 +117,7 @@ test('Hoffmann (1 kop): precies het schema van Hario USA, en bij dezelfde hoevee
   assert.equal(one.expectedEndSec!.mid, 180);
   const ult = at('hoffmann_ultimate', 15, 250);
   assert.deepEqual(ult.pours.map(p => [p.atSec, p.toG]), [[0, 30], [45, 150], [75, 250]]);
-  assert.equal(ult.expectedEndSec!.mid, 210);
+  assert.equal(ult.expectedEndSec!.mid, 180, 'bij 250 g water houdt Hoffmann zelf 3:00 aan');
   // Bij een grotere kop schaalt alles mee op dezelfde momenten; dat dit een aanname is, staat bij de meldingen.
   const big = buildRecipe({ technique: 'hoffmann_one_cup', method: 'v60', doseG: 19.5, waterG: 357, roast: 'light' });
   assert.deepEqual(big.recipe.pours.map(p => p.atSec), [0, 45, 70, 90, 110]);

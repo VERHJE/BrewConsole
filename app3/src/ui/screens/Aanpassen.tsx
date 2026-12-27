@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import type { Goal } from '../../../../engine3/src/index.ts';
-import { CHEMEX_PORTIONS, FEEDBACK_LABEL, GOAL_LABEL, PAPER_IDS, PAPER_LABEL, clampCup, paperLabel, type BrewForm, type PaperId } from '../../core/brew.ts';
+import { CHEMEX_PORTIONS, FEEDBACK_LABEL, GOAL_LABEL, PAPER_IDS, PAPER_LABEL, clampCup, goalNote, paperLabel, type BrewForm, type PaperId } from '../../core/brew.ts';
 import { ChemexGuide } from '../ChemexGuide.tsx';
 import { BagArt } from '../store-context.tsx';
 import type { Zetplan } from '../zetplan.ts';
@@ -55,8 +55,7 @@ export function Aanpassen({ plan, onClose }: { plan: Zetplan; onClose: () => voi
           <option value="">Geen voorkeur</option>
           {(Object.keys(GOAL_LABEL) as Goal[]).map(k => <option key={k} value={k}>{GOAL_LABEL[k]}</option>)}
         </select></label>
-      {eff.goal !== null && outcome.ok && outcome.advice.recipe.technique !== 'kasuya_46' && (
-        <p class="n-uitleg" role="status">Het doel verandert alleen het recept van Kasuya 4:6 (V60), dit recept niet.{eff.goal === 'bright' ? ' Wel stelt de app met dit doel proeven voor als je koppen vlak zijn of het fruit missen.' : ''}</p>)}
+      {eff.goal !== null && outcome.ok && <p class="n-uitleg" role="status">{goalNote(eff.goal, outcome.advice.recipe)}</p>}
 
       {eff.method === 'v60' && (
         <label class="n-veld"><h3>Filter <span>voor je logboek</span></h3>

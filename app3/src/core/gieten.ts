@@ -72,18 +72,22 @@ export function finishLines(recipe: Recipe): readonly string[] { return TECHNIQU
 /**
  * Een tijd in de aanwijzingen na de laatste giet ("klaar rond 2:30", "haal de V60 eraf op 3:30") komt uit de bron. Komt de verwachte
  * eindtijd uit eigen koppen, dan kunnen die twee verschillen; deze zin zegt waar elk vandaan komt (review 28 nov 2026, R5).
- * Sinds 6 dec 2026 met de getallen erbij: wat de bron noemt, wat de app bij jou verwacht, en dat de molen naar de tijd van de bron
- * stuurt (engine.ts: grindPlan krijgt de band van de bron als doel). Liggen alle tijden uit de bron binnen de verwachting, dan geen zin.
+ * Sinds 6 dec 2026 met de getallen erbij: wat de bron noemt en wat de app bij jou verwacht. Liggen alle tijden uit de bron binnen de
+ * verwachting, dan geen zin. `aim` (27 dec 2026): de molen stuurt niet naar de tijd van de bron maar naar deze, door de hoeveelheid, het
+ * doel helder en fris of je sterren; de reden staat bij "Waarom?".
  */
-export function finishSourceNote(finish: readonly string[], endFrom: 'own' | 'source' | null | undefined, band?: { readonly lo: number; readonly hi: number } | null): string | null {
-  if (endFrom !== 'own') return null;
+export function finishSourceNote(finish: readonly string[], endFrom: 'own' | 'source' | null | undefined, band?: { readonly lo: number; readonly hi: number } | null, aim?: { readonly sec: number } | null): string | null {
+  if (endFrom !== 'own' && !(endFrom === 'source' && aim)) return null;
   const times = [...new Set(finish.flatMap(l => [...l.matchAll(/\b(\d):([0-5]\d)\b/g)].map(m => m[0])))];
   if (times.length === 0) return null;
   if (!band) return 'Tijden in deze aanwijzingen komen uit de bron; de verwachte eindtijd bovenaan komt uit jouw eigen koppen.';
   const secs = times.map(t => { const [m, s] = t.split(':'); return Number(m) * 60 + Number(s); });
   if (secs.every(x => x >= band.lo && x <= band.hi)) return null;
+  // Twee tijden zijn van–tot ("meestal tussen 2:30 en 3:30"); een doel daartussen, of vlak bij de ene tijd, spreekt de bron niet tegen.
+  const near = aim && aim.sec >= Math.min(...secs) - 10 && aim.sec <= Math.max(...secs) + 10;
   const list = times.length === 1 ? times[0] : `${times.slice(0, -1).join(', ')} en ${times.at(-1)}`;
-  return `De bron noemt ${list}; bij jou verwacht de app ${clock(band.lo)}–${clock(band.hi)}. De molen stuurt de maling bij naar de tijd van de bron.`;
+  if (endFrom === 'source') return near ? null : `De bron noemt ${list}; voor deze kop houdt de app ${clock(aim!.sec)} aan.`;
+  return `De bron noemt ${list}; bij jou verwacht de app ${clock(band.lo)}–${clock(band.hi)}. De molen stuurt de maling bij naar ${aim && !near ? `ongeveer ${clock(aim.sec)}` : 'de tijd van de bron'}.`;
 }
 
 /** Per giet de aanwijzing (tempo en wat daarna), voor een uitklapbaar blok op het receptscherm. Giet zonder aanwijzing ontbreekt. */

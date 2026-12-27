@@ -4,7 +4,7 @@ import { createEngine, plan, ms, g } from '../../engine3/src/index.ts';
 import type { Env } from '../src/core/ids.ts';
 import { memoryStorage } from '../src/core/storage.ts';
 import { createStore } from '../src/core/store.ts';
-import { DEFAULT_FORM, brewPlanEvent, clock, grinderTurnLine, isStale, planBrew, pourLines } from '../src/core/brew.ts';
+import { DEFAULT_FORM, brewPlanEvent, clock, goalNote, grinderTurnLine, isStale, planBrew, pourLines } from '../src/core/brew.ts';
 
 const NOW = Date.UTC(2026, 10, 5, 12);
 let n = 0;
@@ -109,4 +109,13 @@ test('isStale: een open kop van meer dan twaalf uur geldt als niet afgerond', ()
   const now = Date.UTC(2026, 0, 2, 12);
   assert.equal(isStale(now - 11 * 3_600_000, now), false);
   assert.equal(isStale(now - 13 * 3_600_000, now), true);
+});
+
+test('goalNote: wat het doel met dit recept doet, afgelezen aan het recept', () => {
+  assert.match(goalNote('bright', { technique: 'gagne', lowerExtraction: true }), /^Wat meer koffie en een klik grover, even sterk\. .* stelt de app ook een proef voor\.$/);
+  assert.match(goalNote('bright', { technique: 'kasuya_46' }), /^Kasuya begint met een grotere eerste giet\. /);
+  assert.match(goalNote('bright', { technique: 'wendelboe' }), /^Bij deze kop verandert het recept niet\. /);
+  assert.equal(goalNote('rich', { technique: 'kasuya_46' }), 'Kasuya begint met een kleinere eerste giet.');
+  assert.match(goalNote('rich', { technique: 'gagne' }), /dit recept niet\.$/);
+  assert.equal(goalNote('balanced', { technique: 'gagne' }), 'Het recept blijft zoals de maker het bedoelt.');
 });

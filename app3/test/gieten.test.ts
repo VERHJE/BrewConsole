@@ -112,6 +112,11 @@ test('finishSourceNote: alleen bij een geleerde eindtijd én een tijd in de aanw
   assert.equal(finishSourceNote(['Haal de V60 eraf op 3:30.'], 'own', { lo: 215, hi: 259 }), 'De bron noemt 3:30; bij jou verwacht de app 3:35–4:19. De molen stuurt de maling bij naar de tijd van de bron.');
   assert.equal(finishSourceNote(['Haal de V60 eraf op 3:30.'], 'own', { lo: 190, hi: 240 }), null, 'de bron valt binnen de verwachting');
   assert.equal(finishSourceNote(['Laat alles doorlopen (meestal tussen 2:30 en 3:30).'], 'own', { lo: 100, hi: 140 }), 'De bron noemt 2:30 en 3:30; bij jou verwacht de app 1:40–2:20. De molen stuurt de maling bij naar de tijd van de bron.');
+  // 27 dec 2026: de molen stuurt niet altijd naar de tijd van de bron (hoeveelheid, helder en fris, je sterren).
+  assert.equal(finishSourceNote(['Laat het doorlopen; klaar voor 3:30.'], 'own', { lo: 157, hi: 206 }, { sec: 180 }), 'De bron noemt 3:30; bij jou verwacht de app 2:37–3:26. De molen stuurt de maling bij naar ongeveer 3:00.');
+  assert.equal(finishSourceNote(['Haal de V60 eraf op 3:30.'], 'own', { lo: 215, hi: 259 }, { sec: 214 }), 'De bron noemt 3:30; bij jou verwacht de app 3:35–4:19. De molen stuurt de maling bij naar de tijd van de bron.', 'een paar seconden is hetzelfde');
+  assert.equal(finishSourceNote(['Laat het doorlopen; klaar voor 3:30.'], 'source', { lo: 180, hi: 180 }, { sec: 180 }), 'De bron noemt 3:30; voor deze kop houdt de app 3:00 aan.');
+  assert.equal(finishSourceNote(['Laat alles doorlopen (meestal tussen 2:30 en 3:30).'], 'source', { lo: 137, hi: 194 }, { sec: 166 }), null, 'het doel ligt binnen wat de bron noemt');
 });
 
 test('hoeveelheden in de aanwijzingen komen uit het recept, bij elke grootte en elke techniek (review 26 dec 2026)', () => {

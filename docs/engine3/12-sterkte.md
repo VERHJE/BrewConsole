@@ -38,6 +38,10 @@ De nulmeting (06) laat zien dat sterkte bijna verzadigd is: Engine 2 haalt 46 va
 
 Een afwijking per zak (pas vanaf 3 koppen van die zak) die de andere kant op wijst dan het laatste antwoord over die zak, wordt niet toegepast. Voorbeeld: te sterk, te sterk, te slap: Engine 2 verlaagt dan nog eens via de zak, terwijl je net 'te slap' zei. In de meetopstelling kwam Engine 2 daardoor in 0,05–0,23 % van de stappen tegen het oordeel in; Engine 3 in 0 %. Het kost tot 0,24 punt 'precies goed' (veel ruis 32,6 → 32,3 %) en de dosisstap wordt iets groter (0,12 → 0,13 g).
 
+## Helder en fris (sinds 27 dec 2026)
+
+Met dit doel rekent de app met 19 % extractie in plaats van 20 %, bij elk recept behalve Kasuya. Zo'n kop heeft `lowerExtraction` in het recept en telt hier met zijn eigen extractie mee. De doelsterkte schuift er dus niet door (doc 25).
+
 ## Wat nog niet is overgezet
 
 Bewust niet in deze stap, want het hoort bij een andere module of de app:

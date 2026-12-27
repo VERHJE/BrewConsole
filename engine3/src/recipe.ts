@@ -11,6 +11,7 @@
 //   - Niets verzinnen: waar de bron geen temperatuur of einde noemt, blijft het null of een gemarkeerde terugval.
 
 import { TECHNIQUE_BY_ID, fitsMethod, type TechniqueDef } from './data/techniques.ts';
+import { LOWER_EXTRACTION } from './data/goal.ts';
 import type { Method, Pour, Recipe, RoastLevel, TechniqueId } from './types.ts';
 import type { Band, Celsius, Clicks, Grams, Seconds } from './units.ts';
 
@@ -25,6 +26,10 @@ export interface RecipeInput {
   /** Aandeel van de eerste giet in de eerste 40 % (alleen Kasuya). Standaard: Hario-voorbeeld 50 + 70. */
   readonly kasuyaFirstPourShare?: number | null;
   readonly grindClick?: Clicks | null;
+  /** Lagere extractie voor het doel helder en fris: het doel voor het einde schuift een klik naar voren. */
+  readonly lowerExtraction?: boolean;
+  /** Je eigen doorloop na de laatste giet tegenover die van de maker (ln), geleerd uit je sterren (taste-time.ts). */
+  readonly endShiftLn?: number;
 }
 
 export interface RecipeBuild {
@@ -98,11 +103,31 @@ function temperature(def: TechniqueDef, roast: RoastLevel | null | undefined): {
   return { tempC: r.tempC, source: r.tempC === null ? null : (r.tempWhy ?? r.tempNote ?? 'uit de bron') };
 }
 
-function endBand(def: TechniqueDef): Band<Seconds> | null {
-  if (def.id === 'kasuya_46') return { lo: KASUYA_END_GUARD.lo as Seconds, mid: 210 as Seconds, hi: KASUYA_END_GUARD.hi as Seconds };
-  const e = def.reference.endSec;
+/** De eindtijd die de maker bij deze hoeveelheid water aanhoudt; noemt hij er maar één (de meeste), dan is die er voor elke hoeveelheid. */
+export function sourceEnd(def: TechniqueDef, method: Method, waterG: number): Band<number> | null {
+  if (def.id === 'kasuya_46') return { ...KASUYA_END_GUARD, mid: 210 };
+  const e = def.reference.endSec, by = def.reference.endByWater;
   if (!e) return null;
-  return { lo: e.lo as Seconds, mid: ((e.lo + e.hi) / 2) as Seconds, hi: e.hi as Seconds };
+  if (by && method === 'v60') {
+    const [a, b] = [by.points[0]!, by.points[by.points.length - 1]!];
+    const sec = Math.round(a.sec + (b.sec - a.sec) * Math.min(1, Math.max(0, (waterG - a.waterG) / (b.waterG - a.waterG))));
+    return { lo: sec, mid: sec, hi: sec };
+  }
+  return { lo: e.lo, mid: (e.lo + e.hi) / 2, hi: e.hi };
+}
+
+/**
+ * Waar de molen naartoe stuurt: de eindtijd van de maker, met de doorloop na de laatste giet een klik korter bij een lagere extractie en
+ * verschoven naar wat jij lekker vindt. Bij Kasuya blijft de bewaking (2:50 tot 4:10) staan en schuift alleen het midden.
+ */
+export function aimEnd(def: TechniqueDef, q: { method: Method; waterG: number; lowerExtraction?: boolean | undefined; endShiftLn?: number | undefined }): Band<Seconds> | null {
+  const src = sourceEnd(def, q.method, q.waterG);
+  if (!src || !def.reference.pours) return null;
+  const last = def.reference.pours[def.reference.pours.length - 1]!.atSec;
+  const f = (q.lowerExtraction ? LOWER_EXTRACTION.tailFactor : 1) * Math.exp(q.endShiftLn ?? 0);
+  const at = (sec: number): Seconds => (f === 1 || sec <= last ? sec : round(last + (sec - last) * f)) as Seconds;
+  if (def.id === 'kasuya_46') return { lo: src.lo as Seconds, mid: Math.min(src.hi, Math.max(src.lo, at(src.mid))) as Seconds, hi: src.hi as Seconds };
+  return { lo: at(src.lo), mid: at(src.mid), hi: at(src.hi) };
 }
 
 export function buildRecipe(input: RecipeInput): RecipeBuild {
@@ -163,7 +188,8 @@ export function buildRecipe(input: RecipeInput): RecipeBuild {
     tempC: t.tempC === null ? null : (t.tempC as Celsius),
     grindClick: input.grindClick ?? null,
     pours,
-    expectedEndSec: endBand(def)
+    expectedEndSec: aimEnd(def, input),
+    ...(input.lowerExtraction ? { lowerExtraction: true as const } : {})
   };
   return { recipe, warnings, tempSource: t.source };
 }

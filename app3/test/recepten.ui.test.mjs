@@ -153,7 +153,7 @@ describe('recepten', { concurrency: 4 }, () => {
     await close();
   });
 
-  test('Hoffmann voor één kop: vijf gieten, de molen verzetten eerst, en één eindtijd zoals de bron', async () => {
+  test('Hoffmann voor één kop: vijf gieten, de molen verzetten eerst, en één eindtijd die past bij de hoeveelheid', async () => {
     const { page, close } = await open();
     await pick(page, { technique: 'hoffmann_one_cup' });
     assert.match(await recipe(page), /Hoffmann \(1 kop\)/);
@@ -166,7 +166,9 @@ describe('recepten', { concurrency: 4 }, () => {
     assert.deepEqual(steps.map(s => /, swirl/.test(s)), [true, false, false, false, true]);
     assert.match(steps[1], /Wacht dan tot 1:10/);
     await closeSheet(page);
-    assert.match(await sheet(page, 'Waarom?'), /Klaar rond 3:00\./, 'niet "tussen 3:00 en 3:00"');
+    const why = await sheet(page, 'Waarom?');
+    assert.match(why, /Klaar rond 3:0\d\./, 'niet "tussen 3:04 en 3:04"');
+    assert.match(why, /Doeltijd ongeveer 3:0\d\. Hoffmann houdt 3:00 aan bij 250 g water en 3:30 bij 500 g; bij jouw \d+ g hoort daar 3:0\d bij\./);
     await closeSheet(page);
     await close();
   });
@@ -205,14 +207,27 @@ describe('recepten', { concurrency: 4 }, () => {
     }
   });
 
-  test('doel: bij een recept waar het niets aan verandert staat dat erbij', async () => {
+  test('doel: onder de keuze staat wat het met dit recept doet', async () => {
     const { page, close } = await open();
     await sheet(page, 'Aanpassen');
     await page.selectOption('select[name=technique]', 'kasuya_46');
     await page.selectOption('select[name=goal]', 'bright');
-    assert.equal(await page.locator('.n-blad .n-uitleg:has-text("Het doel verandert")').count(), 0, 'Kasuya: dan telt het mee');
+    const blad = page.locator('.n-blad');
+    assert.match(await blad.innerText(), /Kasuya begint met een grotere eerste giet\. Zijn je koppen vlak/);
     await page.selectOption('select[name=technique]', 'hoffmann_ultimate');
-    assert.match(await page.locator('.n-blad').innerText(), /Het doel verandert alleen het recept van Kasuya 4:6 \(V60\), dit recept niet\. Wel stelt de app/);
+    assert.match(await blad.innerText(), /Wat meer koffie en een klik grover, even sterk\./);
+    await page.selectOption('select[name=goal]', 'rich');
+    assert.match(await blad.innerText(), /Rond en vol verandert alleen het recept van Kasuya 4:6, dit recept niet\./);
+    // Het recept zelf: met helder en fris meer koffie en eerder klaar, met de reden onder "Waarom?".
+    await page.selectOption('select[name=goal]', '');
+    await closeSheet(page);
+    const [plain] = await values(page);
+    await pick(page, { technique: 'hoffmann_ultimate', goal: 'bright' });
+    const [bright] = await values(page);
+    assert.ok(bright > plain * 1.03 && bright < plain * 1.07, `${plain} → ${bright} g`);
+    const why = await sheet(page, 'Waarom?');
+    assert.match(why, /Doeltijd ongeveer \d:\d\d\. Hoffmann houdt 3:00 aan bij 250 g water en 3:30 bij 500 g/);
+    assert.match(why, /Doel helder en fris: [\d,]+ g koffie in plaats van [\d,]+ g, en een klik grover dan een gewone kop/);
     await close();
   });
 

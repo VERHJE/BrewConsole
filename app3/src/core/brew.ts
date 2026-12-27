@@ -48,6 +48,15 @@ export function chosenBean(form: Pick<BrewForm, 'beanId' | 'noBean'>, ids: reado
 export const DEFAULT_FORM: BrewForm = { beanId: null, method: 'v60', cupG: 250, goal: null, technique: null, feedback: [] };
 
 export const GOAL_LABEL: Readonly<Record<Goal, string>> = { bright: 'Helder en fris', balanced: 'Gebalanceerd', rich: 'Rond en vol' };
+/** Wat het gekozen doel met dit recept doet (onder de keuze in Aanpassen). Afgelezen aan het recept, niet aan de regel: zo klopt het ook als de brewer vol zit. */
+export function goalNote(goal: Goal, recipe: Pick<Recipe, 'technique' | 'lowerExtraction'>): string {
+  const kasuya = recipe.technique === 'kasuya_46';
+  if (goal === 'balanced') return 'Het recept blijft zoals de maker het bedoelt.';
+  if (goal === 'rich') return kasuya ? 'Kasuya begint met een kleinere eerste giet.' : 'Rond en vol verandert alleen het recept van Kasuya 4:6, dit recept niet.';
+  const does = recipe.lowerExtraction ? 'Wat meer koffie en een klik grover, even sterk. Zo komt er minder uit de koffie. In onderzoek gaf dat meer zuur, citrus en bessen.'
+    : kasuya ? 'Kasuya begint met een grotere eerste giet.' : 'Bij deze kop verandert het recept niet.';
+  return `${does} Zijn je koppen vlak of missen ze fruit, dan stelt de app ook een proef voor.`;
+}
 
 /** Porties voor de Chemex: een kop is hier 340 g (12 oz), de maat van George Howells 6-kops-recept voor één kop. */
 export const CHEMEX_PORTIONS: ReadonlyArray<{ id: 'one' | 'two'; label: string; cupG: number }> = [

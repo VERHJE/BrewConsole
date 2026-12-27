@@ -79,6 +79,8 @@ De sterktemodule van Engine 3 is gemeten met dezelfde opstelling (`node engine3/
 
 `npm run e3:eval` draait sinds 28 nov 2026 alle drie de metingen (sterkte, tijd en molen, techniekkeuze), elk met 60 herhalingen. De doorloopmaatstaf staat er nu: `node engine3/eval/grind-sim.ts 200`, met acht werelden en als vergelijking een vaste klik, 'zelf één klik bijsturen' en een orakel. Zie [13-tijd-en-molen.md](13-tijd-en-molen.md).
 
+De doeltijd uit je sterren heeft een eigen meting: `node engine3/eval/time-sim.ts 300` (doc 25). Hij draait mee in `npm run e3:eval`.
+
 ## Engine 3, stap 5 (techniekkeuze)
 
 De simulator met een verborgen beste techniek per zak staat er nu: `node engine3/eval/technique-sim.ts 200`. Een derde argument (`uit.json 0,1`) draait alleen die werelden, zodat ze naast elkaar kunnen lopen. Uitkomsten: [24-koppeling-boon-en-recept.md](24-koppeling-boon-en-recept.md).

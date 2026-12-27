@@ -156,6 +156,12 @@ export interface Recipe {
   readonly pours: readonly Pour[];
   /** Verwacht einde (bed droog), met band. */
   readonly expectedEndSec: Band<Seconds> | null;
+  /**
+   * Gezet met een lagere extractie voor het doel helder en fris: iets meer koffie en een klik grover, even sterk (contract
+   * e3-contract-1.10, 27 dec 2026). De sterkte en de molen lezen de kop daarmee goed terug. Weggelaten = een gewoon recept, ook bij
+   * alle oudere koppen.
+   */
+  readonly lowerExtraction?: true;
 }
 
 // ───────────────────────────── het logboek ─────────────────────────────
@@ -402,6 +408,8 @@ export interface PlanRequest {
   readonly noTrial?: boolean;
 }
 
+export interface EndAim { readonly sec: Seconds; readonly sourceSec: Seconds; readonly by: readonly ('size' | 'goal' | 'stars')[] }
+
 export interface Advice {
   readonly engine: EngineStamp;
   readonly recipe: Recipe;
@@ -415,6 +423,11 @@ export interface Advice {
      * null = onbekend. Optioneel (contract e3-contract-1.6, review 28 nov 2026, R4/R5).
      */
     readonly endFrom?: 'own' | 'source' | null;
+    /**
+     * Naar welke eindtijd de molen stuurt, als dat niet de tijd van de bron is (contract e3-contract-1.10): door de hoeveelheid
+     * ('size'), het doel helder en fris ('goal') of je sterren ('stars'). Weggelaten = de tijd van de bron, of er wordt niet gestuurd.
+     */
+    readonly endAim?: EndAim;
   };
   readonly trial: TrialProposal | null;
   readonly warnings: readonly string[];

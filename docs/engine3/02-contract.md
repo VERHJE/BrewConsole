@@ -31,9 +31,9 @@ interface Engine {
 
 | Veld | Betekenis |
 |---|---|
-| `recipe` | technique, method, doseG, waterG, bypassG, tempC, grindClick, pours[], expectedEndSec (band) |
+| `recipe` | technique, method, doseG, waterG, bypassG, tempC, grindClick, pours[], expectedEndSec (band); sinds 1.10 `lowerExtraction` bij het doel helder en fris |
 | `reasons[]` | per module een stabiele code plus gewone tekst ('waarom dit recept') |
-| `uncertainty` | band om doel-TDS, dosis en eindtijd |
+| `uncertainty` | band om doel-TDS, dosis en eindtijd; sinds 1.10 ook `endAim`: de tijd waar de molen naartoe stuurt als die afwijkt van de bron (doc 25) |
 | `trial` | hooguit één voorgestelde proef (twee recepten: controle en variant) |
 | `warnings[]` | bijvoorbeeld 'dosis op de grens van de brewer' |
 

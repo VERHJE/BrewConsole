@@ -16,9 +16,10 @@
 // zit dan in de gemeten tijd en dus in de ruis.
 
 import { GRIND_PRIORS, GRIND_ROBUST, GRINDER_C3S_PRO } from './data/grinder.ts';
+import { LOWER_EXTRACTION } from './data/goal.ts';
 import { phi } from './strength.ts';
 import { TECHNIQUE_BY_ID } from './data/techniques.ts';
-import type { FactState } from './state.ts';
+import type { CupFacts, FactState } from './state.ts';
 import type { Method, TechniqueId, TechniqueRef } from './types.ts';
 import type { Band } from './units.ts';
 
@@ -240,6 +241,8 @@ export interface GrindRequest {
   readonly targetEnd: Band<number>;
   /** De klik die nu gepland staat; zonder: de laatste klik van deze zak, anders van deze techniek, anders de standaard. */
   readonly currentClick?: number | null;
+  /** Deze kop wordt op een lagere extractie gezet (doel helder en fris): een klik grover dan een gewone kop. */
+  readonly lowerExtraction?: boolean;
 }
 
 export type GrindCode = 'ok' | 'too_slow' | 'too_fast';
@@ -257,6 +260,8 @@ export interface GrindAdvice {
 export interface GrindPlan {
   readonly version: string;
   readonly currentClick: number;
+  /** Zoveel klikken ligt currentClick naast de klik van de laatste kop, omdat het doel (helder en fris) nu anders is dan toen. */
+  readonly goalShift: number;
   /**
    * Waar de klik vandaan komt waar het advies van uitgaat: gepland, de laatste kop met deze techniek (van deze zak: 'bean', anders
    * 'technique'), het recept zelf, het molenmodel (een techniek zonder eigen koppen), de laatste kop met een andere techniek, of de standaard.
@@ -289,20 +294,33 @@ function pInBand(pred: TailPrediction, lastPourAt: number, lo: number, hi: numbe
   return Math.max(0, upper - lower);
 }
 
-export function currentClickFor(facts: FactState, technique: TechniqueRef, beanId: string | null, planned: number | null | undefined, method: Method = 'v60', doseG?: number | null): { click: number; source: GrindPlan['clickSource'] } {
+/** Een kop voor helder en fris staat een klik grover dan een gewone; wisselt het doel, dan gaat die klik er één keer bij of af. */
+const goalClicks = (lower: boolean, cup: CupFacts | undefined): number => LOWER_EXTRACTION.clicks * ((lower ? 1 : 0) - (cup?.planned.lowerExtraction ? 1 : 0));
+/** De dosis zonder wat er voor helder en fris bij kwam: op de Chemex hangt de klik van de dosis af, en die klik telt al in goalClicks. */
+const plainDose = (doseG: number | null, lower: boolean): number | null => (doseG !== null && lower ? doseG * LOWER_EXTRACTION.eyFactor : doseG);
+const shifted = <T extends { click: number }>(x: T, shift: number, win: { lo: number; hi: number }): T => (shift === 0 ? x : { ...x, click: Math.max(win.lo, Math.min(win.hi, x.click + shift)) });
+
+export function currentClickFor(facts: FactState, technique: TechniqueRef, beanId: string | null, planned: number | null | undefined, method: Method = 'v60', doseG?: number | null, lowerExtraction = false): { click: number; source: GrindPlan['clickSource'] } {
   if (typeof planned === 'number') return { click: planned, source: 'planned' };
-  if (method === 'chemex') return chemexCurrentClick(facts, technique, beanId, doseG ?? null);
+  const { cup, ...from } = lastClickFor(facts, technique, beanId, method, plainDose(doseG ?? null, lowerExtraction));
+  return shifted(from, goalClicks(lowerExtraction, cup), method === 'chemex' ? GRINDER_C3S_PRO.chemex.adviceWindow : GRINDER_C3S_PRO.adviceWindow);
+}
+
+interface LastClick { readonly click: number; readonly source: GrindPlan['clickSource']; readonly cup?: CupFacts }
+/** De klik zoals hij het laatst stond, met de kop waar hij vandaan komt (zonder kop: het recept of de standaard). */
+function lastClickFor(facts: FactState, technique: TechniqueRef, beanId: string | null, method: Method, doseG: number | null): LastClick {
+  if (method === 'chemex') return chemexCurrentClick(facts, technique, beanId, doseG);
   // Een klik van de V60 zegt niets over de Chemex (en omgekeerd): alleen koppen van dezelfde brewer tellen.
   const cups = facts.cupOrder.map(id => facts.cups.get(id)!).filter(c => c.grindClick !== null && c.method === method);
   // Eerst dezelfde techniek (review 26 dec 2026, punt 6). Tot dan telde de laatste kop van de zak, met welke techniek ook: na Hoffmann
   // (klik 8) begon Kasuya op klik 12, terwijl de eigen Kasuya-koppen op 15 tot 17 stonden.
   const byTech = cups.filter(c => c.technique === technique);
   const own = beanId ? byTech.filter(c => c.beanId === beanId).at(-1) : undefined;
-  if (own) return { click: own.grindClick!, source: 'bean' };
-  if (byTech.length) return { click: byTech.at(-1)!.grindClick!, source: 'technique' };
+  if (own) return { click: own.grindClick!, source: 'bean', cup: own };
+  if (byTech.length) return { click: byTech.at(-1)!.grindClick!, source: 'technique', cup: byTech.at(-1)! };
   // Nog nooit met deze techniek gezet: de laatste klik van deze zak, anders van alle koppen. grindPlan kiest daar met het model een betere.
   const other = (beanId ? cups.filter(c => c.beanId === beanId).at(-1) : undefined) ?? cups.at(-1);
-  if (other) return { click: other.grindClick!, source: 'last' };
+  if (other) return { click: other.grindClick!, source: 'last', cup: other };
   return { click: GRINDER_C3S_PRO.defaultStartClick, source: 'default' };
 }
 
@@ -310,19 +328,19 @@ export function currentClickFor(facts: FactState, technique: TechniqueRef, beanI
  * Chemex: de maling hangt sterk van de dosis af (bedhoogte). Een klik uit een eerder zetsel wordt daarom meegeschaald met de dosisverhouding.
  * Volgorde: zelfde recept (zelfde zak eerst), de beginklik van het recept zelf (bron), zelfde zak met ander recept, laatste Chemex-zetsel, standaard.
  */
-function chemexCurrentClick(facts: FactState, technique: TechniqueRef, beanId: string | null, doseG: number | null): { click: number; source: GrindPlan['clickSource'] } {
+function chemexCurrentClick(facts: FactState, technique: TechniqueRef, beanId: string | null, doseG: number | null): LastClick {
   const C = GRINDER_C3S_PRO.chemex;
   const cups = facts.cupOrder.map(id => facts.cups.get(id)!).filter(c => c.grindClick !== null && c.method === 'chemex');
-  const scaled = (c: { grindClick: number | null; doseG: number }): number => {
-    const base = c.grindClick!;
-    if (!(doseG && doseG > 0) || !(c.doseG > 0)) return base;
-    return Math.max(C.adviceWindow.lo, Math.min(C.adviceWindow.hi, Math.round(base + C.clicksPerDoubling * Math.log2(doseG / c.doseG))));
+  const scaled = (c: CupFacts): number => {
+    const base = c.grindClick!, was = plainDose(c.doseG, c.planned.lowerExtraction === true)!;
+    if (!(doseG && doseG > 0) || !(was > 0)) return base;
+    return Math.max(C.adviceWindow.lo, Math.min(C.adviceWindow.hi, Math.round(base + C.clicksPerDoubling * Math.log2(doseG / was))));
   };
   const last = <T>(a: T[]): T | undefined => a[a.length - 1];
   const sameTech = cups.filter(c => c.technique === technique);
   const sameBoth = beanId ? sameTech.filter(c => c.beanId === beanId) : [];
   const t = last(sameBoth) ?? last(sameTech);
-  if (t) return { click: scaled(t), source: 'technique' };
+  if (t) return { click: scaled(t), source: 'technique', cup: t };
   const def = TECHNIQUE_BY_ID.get(technique as TechniqueId);
   const sc = def?.reference.startClick;
   if (def && sc) {
@@ -330,9 +348,9 @@ function chemexCurrentClick(facts: FactState, technique: TechniqueRef, beanId: s
     return { click: Math.max(C.adviceWindow.lo, Math.min(C.adviceWindow.hi, c)), source: 'recipe' };
   }
   const b = beanId ? last(cups.filter(c => c.beanId === beanId)) : undefined;
-  if (b) return { click: scaled(b), source: 'bean' };
+  if (b) return { click: scaled(b), source: 'bean', cup: b };
   const l = last(cups);
-  if (l) return { click: scaled(l), source: 'last' };
+  if (l) return { click: scaled(l), source: 'last', cup: l };
   return { click: doseG && doseG > 0 ? chemexClickForDose(doseG) : C.defaultStartClick, source: 'default' };
 }
 
@@ -360,10 +378,12 @@ function modelStartClick(facts: FactState, req: GrindRequest, fit: GrindFit): nu
 export function grindPlan(facts: FactState, req: GrindRequest): GrindPlan {
   const obs = tailObservationsOf(facts);
   const fit = fitGrind(obs, req.method, req.technique, req.beanId);
-  const from = currentClickFor(facts, req.technique, req.beanId, req.currentClick, req.method, req.doseG);
+  const from = currentClickFor(facts, req.technique, req.beanId, req.currentClick, req.method, req.doseG, req.lowerExtraction);
   const byModel = req.method === 'v60' && from.source === 'last' && fit.n > 0;
   const cur = byModel ? modelStartClick(facts, req, fit) : from.click;
   const source: GrindPlan['clickSource'] = byModel ? 'model' : from.source;
+  // Het model kiest op het einde, en daar zit het doel al in.
+  const goalShift = source === 'planned' || source === 'model' ? 0 : cur - lastClickFor(facts, req.technique, req.beanId, req.method, plainDose(req.doseG ?? null, req.lowerExtraction ?? false)).click;
   const at = (click: number): TailPrediction => predictTail(fit, { technique: req.technique, beanId: req.beanId, click, waterG: req.waterG });
   const now = at(cur);
   const pNow = pInBand(now, req.lastPourAtSec, req.targetEnd.lo, req.targetEnd.hi);
@@ -406,7 +426,7 @@ export function grindPlan(facts: FactState, req: GrindRequest): GrindPlan {
   if (fit.n === 0) warnings.push('Nog geen doorlooptijden gelogd: het advies komt uit de natuurkundige verwachting (−11 % per klik) en het molenmodel.');
   else if (nTech === 0) warnings.push('Voor deze techniek zijn nog geen doorlooptijden gelogd; de schatting is breed.');
   return {
-    version: GRIND_MODEL_VERSION, currentClick: cur, clickSource: source, n: fit.n, nTechnique: nTech, nBean,
+    version: GRIND_MODEL_VERSION, currentClick: cur, goalShift, clickSource: source, n: fit.n, nTechnique: nTech, nBean,
     perClick: perClickEffect(fit),
     predictedTail: now.band,
     predictedEnd: { lo: req.lastPourAtSec + now.band.lo, mid: endMid, hi: req.lastPourAtSec + now.band.hi },
