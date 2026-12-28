@@ -6,20 +6,22 @@
 // de vraag), geen toeval, geen opslag, geen netwerk.
 
 import { DOSE_LIMITS } from './data/brewer.ts';
+import { usesLowerExtraction } from './data/goal.ts';
 import { TECHNIQUE_BY_ID } from './data/techniques.ts';
 import { GRINDER_C3S_PRO } from './data/grinder.ts';
 import { currentClickFor, grindPlan, type GrindPlan } from './grind.ts';
-import { buildRecipe, END_NOT_LEARNED_NOTE, referenceRatio } from './recipe.ts';
+import { aimEnd, buildRecipe, END_NOT_LEARNED_NOTE, referenceRatio, sourceEnd } from './recipe.ts';
 import { factsOf, learnFacts } from './state.ts';
 import { strengthPlan, type StrengthPlan } from './strength.ts';
 import { chooseTechnique, isBrewed, type TechniqueChoice } from './technique.ts';
-import { activeSeries, armLabels, grindPreferenceFor, proposeSeries, SERIES_LENGTH, tasteLoopOn, WATER_HINT, undecidedSeries, waterHintNeeded, type ActiveSeries, type VerdictStrength } from './series.ts';
+import { activeSeries, armLabels, grindBiasFor, grindPreferenceFor, proposeSeries, SERIES_LENGTH, tasteLoopOn, WATER_HINT, undecidedSeries, waterHintNeeded, type ActiveSeries, type VerdictStrength } from './series.ts';
+import { timeTasteFor } from './taste-time.ts';
 import { TAP_ONLY, parseMixKey } from './data/water.ts';
-import type { Advice, Engine, EngineEvent, EngineState, Goal, Method, PlanRequest, Reason, Recipe, RoastLevel, TechniqueId, TrialProposal, TrialSeries } from './types.ts';
+import type { Advice, EndAim, Engine, EngineEvent, EngineState, Goal, Method, PlanRequest, Reason, Recipe, RoastLevel, TechniqueId, TrialProposal, TrialSeries } from './types.ts';
 import type { FactState } from './state.ts';
 import type { Band, Clicks, Grams, Seconds, TdsPct } from './units.ts';
 
-export const ENGINE3_VERSION = 'e3-2026.1';
+export const ENGINE3_VERSION = 'e3-2026.2';
 
 /** Zoveel gram moet de gevraagde kop van kop 1 verschillen voordat het advies zegt dat de proef de maat van kop 1 aanhoudt. */
 const OTHER_SIZE_G = 15;
@@ -29,6 +31,7 @@ const GOAL_SHARE: Readonly<Record<Goal, number | null>> = { bright: 0.667, balan
 
 const reason = (module: Reason['module'], code: string, text: string): Reason => ({ module, code, text });
 const f1 = (n: number): string => (Math.round(n * 10) / 10).toString().replace('.', ',');
+const clock = (sec: number): string => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 function strengthReasons(sp: StrengthPlan): Reason[] {
   const out: Reason[] = [];
@@ -57,14 +60,33 @@ function grindReasons(gp: GrindPlan): Reason[] {
   }
   const own = gp.clickSource === 'bean' || gp.clickSource === 'technique';
   const than = own ? ' dan bij je vorige kop met deze techniek' : '';
+  if (own && gp.goalShift !== 0) {
+    // Het doel is anders dan bij de vorige kop: dan komt de klik van twee kanten, en telt de tekst vanaf de klik die toen op de molen stond.
+    const click = gp.advice ? gp.advice.click : gp.currentClick, end = gp.advice ? gp.advice.predictedEnd.mid : gp.predictedEnd.mid;
+    out.push(reason('grind_time', 'grind_time.goal', `Klik ${click}, bij je vorige kop met deze techniek was het ${gp.currentClick - gp.goalShift}. ${gp.goalShift > 0 ? 'Helder en fris vraagt een klik grover' : 'Die kop was voor helder en fris een klik grover, en dat hoeft nu niet'}${gp.advice ? '; de rest is bijsturen naar de doeltijd' : ''}. Verwacht einde ${clock(end)}.`));
+    return out;
+  }
   if (gp.advice) {
     const a = gp.advice;
     out.push(reason('grind_time', a.code === 'too_slow' ? 'grind_time.coarser' : 'grind_time.finer',
       a.code === 'too_slow'
-        ? `Het einde komt waarschijnlijk te laat (verwacht ${Math.round(gp.predictedEnd.mid)} s): ${Math.abs(a.delta)} klik${Math.abs(a.delta) === 1 ? '' : 'ken'} grover${than} (klik ${a.click}).`
-        : `Het einde komt waarschijnlijk te vroeg (verwacht ${Math.round(gp.predictedEnd.mid)} s): ${Math.abs(a.delta)} klik${Math.abs(a.delta) === 1 ? '' : 'ken'} fijner${than} (klik ${a.click}).`));
-  } else out.push(reason('grind_time', 'grind_time.keep', `Klik ${gp.currentClick}${own ? ', net als bij je vorige kop met deze techniek' : ' blijft'}: verwacht einde ${Math.round(gp.predictedEnd.mid)} s.`));
+        ? `Het einde komt waarschijnlijk te laat (verwacht ${clock(gp.predictedEnd.mid)}): ${Math.abs(a.delta)} klik${Math.abs(a.delta) === 1 ? '' : 'ken'} grover${than} (klik ${a.click}).`
+        : `Het einde komt waarschijnlijk te vroeg (verwacht ${clock(gp.predictedEnd.mid)}): ${Math.abs(a.delta)} klik${Math.abs(a.delta) === 1 ? '' : 'ken'} fijner${than} (klik ${a.click}).`));
+  } else out.push(reason('grind_time', 'grind_time.keep', `Klik ${gp.currentClick}${own ? ', net als bij je vorige kop met deze techniek' : ' blijft'}: verwacht einde ${clock(gp.predictedEnd.mid)}.`));
   return out;
+}
+
+/** Waar de molen naartoe stuurt als dat niet de tijd van de bron is, en waardoor. */
+function aimOf(technique: TechniqueId, method: Method, waterG: number, lowerExtraction: boolean, endShiftLn: number): { aim: EndAim; text: string } | null {
+  const def = TECHNIQUE_BY_ID.get(technique)!, e = def.reference.endSec;
+  const src = sourceEnd(def, method, waterG)?.mid, by: EndAim['by'][number][] = [], parts: string[] = [];
+  if (!e || src === undefined) return null;
+  const source = (e.lo + e.hi) / 2;
+  const goal = aimEnd(def, { method, waterG, lowerExtraction })!.mid, all = aimEnd(def, { method, waterG, lowerExtraction, endShiftLn })!.mid;
+  if (src !== source) { by.push('size'); parts.push(`${def.reference.endByWater!.text}; bij jouw ${Math.round(waterG)} g hoort daar ${clock(src)} bij.`); }
+  if (goal !== src) { by.push('goal'); parts.push(`Voor helder en fris een klik grover: ${Math.round(src - goal)} s eerder.`); }
+  if (all !== goal) { by.push('stars'); parts.push(`Te oordelen naar je sterren mag dit recept bij jou wat ${all > goal ? 'langer' : 'korter'} doorlopen: ${Math.round(Math.abs(all - goal))} s ${all > goal ? 'later' : 'eerder'}.`); }
+  return by.length ? { aim: { sec: all, sourceSec: source as Seconds, by }, text: `Doeltijd ongeveer ${clock(all)}. ${parts.join(' ')}` } : null;
 }
 
 export function plan(state: EngineState, request: PlanRequest): Advice {
@@ -102,27 +124,38 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
 
   // 3. Water en dosis: de kop is water − (vasthouden − extractie) × dosis. Iteratief, want de dosis hangt van het water af.
   const ratio0 = referenceRatio(technique);
-  let water = Math.round(request.cupG + 1.9 * (request.cupG / ratio0));
-  let sp: StrengthPlan | null = null;
-  for (let i = 0; i < 8; i++) {
-    sp = strengthPlan(facts, { method: request.method, waterG: water, beanId: request.beanId, baselineDoseG: water / ratio0 });
-    if (!sp) throw new Error('kon geen sterkte bepalen');
-    const next = Math.round(request.cupG + (sp.retention.value - sp.ey) * sp.doseG);
-    if (next === water) break;
-    water = next;
-  }
-  const strength = sp!;
-  let dose = strength.doseG;
+  const amounts = (lowerExtraction: boolean): { water: number; strength: StrengthPlan } => {
+    let water = Math.round(request.cupG + 1.9 * (request.cupG / ratio0));
+    let sp: StrengthPlan | null = null;
+    for (let i = 0; i < 8; i++) {
+      sp = strengthPlan(facts, { method: request.method, waterG: water, beanId: request.beanId, baselineDoseG: water / ratio0, lowerExtraction });
+      if (!sp) throw new Error('kon geen sterkte bepalen');
+      const next = Math.round(request.cupG + (sp.retention.value - sp.ey) * sp.doseG);
+      if (next === water) break;
+      water = next;
+    }
+    return { water, strength: sp! };
+  };
   const limits = DOSE_LIMITS[request.method];
+  // Helder en fris: dezelfde sterkte met wat meer koffie en een klik grover (data/goal.ts). Past die koffie niet in de brewer, dan een gewoon recept.
+  // Tijdens een proef geldt wat kop 1 had.
+  let lower = series ? series.cups[0]!.planned.lowerExtraction === true : usesLowerExtraction(technique, request.goal);
+  let { water, strength } = amounts(lower);
+  if (lower && !series && limits && strength.doseG > limits.max) { lower = false; ({ water, strength } = amounts(false)); }
+  let dose = strength.doseG;
   if (limits && (dose < limits.min || dose > limits.max)) {
     const clamped = Math.min(limits.max, Math.max(limits.min, dose));
     warnings.push(`De gewenste dosis (${f1(dose)} g) ligt buiten het bereik van de brewer (${f1(limits.min)}–${f1(limits.max)} g); het recept gebruikt ${f1(clamped)} g.`);
     dose = clamped;
   }
   reasons.push(...strengthReasons(strength));
+  if (lower && !series) {
+    const plain = strengthPlan(facts, { method: request.method, waterG: water, beanId: request.beanId, baselineDoseG: water / ratio0 })!;
+    reasons.push(reason('recipe', 'recipe.goal_extraction', `Doel helder en fris: ${f1(dose)} g koffie in plaats van ${f1(plain.doseG)} g, en een klik grover dan een gewone kop. De kop blijft even sterk, maar er wordt minder uit de koffie gehaald. In onderzoek proefden zulke koppen zuurder, met meer citrus en bessen (Batali, 2020). Hoeveel meer en hoeveel grover is een schatting.`));
+  }
 
   // 4. Molen: kies de klik voor het gewenste einde en voorspel het einde.
-  const { gp, click, wonClick, wonStrength } = clickFor(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share });
+  const { gp, click, wonClick, wonStrength, endShiftLn } = clickFor(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, lower });
   const clickRange = clickRangeOf(request.method);
   const hasWon = wonClick !== null && wonClick !== click;
   if (gp) {
@@ -136,17 +169,20 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     }
     warnings.push(...gp.warnings);
   }
+  const aim = gp && !series && !hasWon ? aimOf(technique, request.method, water, lower, endShiftLn) : null;
+  if (aim) reasons.push(reason('grind_time', 'grind_time.aim', aim.text));
 
   // 5. Recept met alles erin
   const built = buildRecipe({
-    technique, method: request.method, doseG: dose, waterG: water, roast,
+    technique, method: request.method, doseG: dose, waterG: water, roast, lowerExtraction: lower, endShiftLn,
     ...(share === null ? {} : { kasuyaFirstPourShare: share }),
     ...(click === null ? {} : { grindClick: click as Clicks })
   });
   let recipe = built.recipe;
   const endBand: Band<Seconds> | null = gp && gp.nTechnique > 0 ? (gp.advice ? gp.advice.predictedEnd : gp.predictedEnd) as Band<Seconds> : null;
-  // Geleerd uit eigen koppen: dan klopt "nog niet uit eigen zetsels geleerd" niet (review 28 nov 2026, R4).
-  warnings.push(...(endBand ? built.warnings.filter(w => w !== END_NOT_LEARNED_NOTE) : built.warnings));
+  // Geleerd uit eigen koppen: dan klopt "nog niet uit eigen zetsels geleerd" niet (review 28 nov 2026, R4). Met een eigen doeltijd staat
+  // in de uitleg al hoe de app daaraan komt.
+  warnings.push(...(endBand || aim ? built.warnings.filter(w => w !== END_NOT_LEARNED_NOTE) : built.warnings));
   if (endBand) recipe = { ...recipe, expectedEndSec: endBand };
   if (built.tempSource) reasons.push(reason('recipe', 'recipe.temperature', `Temperatuur ${recipe.tempC} °C: ${built.tempSource.replace(/\.$/, '')}.`));
 
@@ -154,7 +190,7 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
   let finalClick = click;
   let finalEnd = endBand;
   if (hasWon) {
-    const at = recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, click: wonClick });
+    const at = recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, lower, click: wonClick });
     recipe = at.recipe; finalClick = wonClick; finalEnd = at.learnedEnd;
   }
 
@@ -170,11 +206,13 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
     // Het doel van kop 1 geldt voor de hele proef: bij Kasuya bepaalt het de eerste giet, en anders verschilt er meer dan de hefboom.
     const goal1 = series.cups[0]!.goal;
     const seriesShare = goal1 !== null && GOAL_SHARE[goal1] !== null ? GOAL_SHARE[goal1] : choice.kasuyaShareOfBean;
-    const sides = seriesRecipes(facts, series, request.method, request.beanId, roast, seriesShare, finalClick);
+    const sides = seriesRecipes(facts, series, request.method, request.beanId, roast, seriesShare, lower, finalClick);
     // Wat je nu anders vraagt dan bij kop 1 doet in deze kop niets; zeg dat (review 26 dec 2026, punt 10).
     const cup1 = series.base.waterG - (strength.retention.value - strength.ey) * series.base.doseG;
     const otherSize = Math.abs(request.cupG - cup1) >= OTHER_SIZE_G;
-    const otherGoal = series.base.technique === 'kasuya_46' && (arm === 'control' || series.lever !== 'technique') && seriesShare !== share;
+    const armTech = series.lever === 'technique' && arm === 'variant' ? series.key as TechniqueId : technique;
+    const otherGoal = armTech === 'kasuya_46' ? armTech === technique && seriesShare !== share
+      : request.goal !== goal1 && lowerFor({ technique: armTech, lower }) !== usesLowerExtraction(armTech, request.goal);
     if (otherSize || otherGoal) {
       const what = otherSize && otherGoal ? 'de hoeveelheid en het doel' : otherSize ? 'de hoeveelheid' : 'het doel';
       warnings.push(`Deze kop houdt ${what} van kop 1 aan${otherSize ? `: ongeveer ${Math.round(cup1 / 10) * 10} g in de kop, niet ${Math.round(request.cupG)} g` : ''}. Anders is de proef niet eerlijk. Wil je toch anders zetten, kies dan "Deze keer zonder proef"; de proef stopt dan.`);
@@ -202,9 +240,9 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
       const base = { technique, grindClick: finalClick, water: request.water?.dilution ?? TAP_ONLY };
       const labels = armLabels(p.lever, p.key, base);
       const variantRecipe: Recipe = p.lever === 'technique'
-        ? recipeWithOwnClick(facts, { technique: p.key as TechniqueId, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share: null }).recipe
+        ? recipeWithOwnClick(facts, { technique: p.key as TechniqueId, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share: null, lower }).recipe
         : p.lever === 'grind' && finalClick !== null
-          ? recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, click: finalClick + Number(p.key) }).recipe
+          ? recipeAt(facts, { technique, method: request.method, beanId: request.beanId, doseG: dose, waterG: water, roast, share, lower, click: finalClick + Number(p.key) }).recipe
           : recipe;
       const info: TrialSeries = {
         lever: p.lever, status: 'proposal', step: 1, of: SERIES_LENGTH, arm: 'control', armLabel: labels.control,
@@ -227,17 +265,23 @@ export function plan(state: EngineState, request: PlanRequest): Advice {
       targetTds: strength.tdsBand ? { lo: strength.tdsBand.lo as TdsPct, mid: strength.tdsBand.mid as TdsPct, hi: strength.tdsBand.hi as TdsPct } : null,
       doseG: doseBand,
       endSec: finalEnd ?? recipe.expectedEndSec,
-      endFrom: finalEnd ? 'own' : recipe.expectedEndSec ? 'source' : null
+      endFrom: finalEnd ? 'own' : recipe.expectedEndSec ? 'source' : null,
+      ...(aim ? { endAim: aim.aim } : {})
     },
     trial,
     warnings
   };
 }
 
+interface CupSpec { readonly technique: TechniqueId; readonly method: Method; readonly beanId: string | null; readonly doseG: number; readonly waterG: number; readonly roast: RoastLevel | null; readonly share: number | null; readonly lower: boolean }
+
+/** Kasuya kent de lagere extractie niet (die heeft de grotere eerste giet); een techniekproef kan er wel naartoe wisselen. */
+const lowerFor = (q: Pick<CupSpec, 'technique' | 'lower'>): boolean => q.lower && usesLowerExtraction(q.technique, 'bright');
+
 /** Een recept bij een gegeven techniek, klik, dosis en water, met de eindtijd uit eigen koppen als die er is. */
-function recipeAt(facts: FactState, q: { technique: TechniqueId; method: Method; beanId: string | null; doseG: number; waterG: number; roast: RoastLevel | null; share: number | null; click: number | null }): { recipe: Recipe; learnedEnd: Band<Seconds> | null } {
+function recipeAt(facts: FactState, q: CupSpec & { readonly click: number | null }): { recipe: Recipe; learnedEnd: Band<Seconds> | null } {
   const shareArg = q.technique === 'kasuya_46' && q.share !== null ? { kasuyaFirstPourShare: q.share } : {};
-  const built = buildRecipe({ technique: q.technique, method: q.method, doseG: q.doseG, waterG: q.waterG, roast: q.roast, ...shareArg, ...(q.click === null ? {} : { grindClick: q.click as Clicks }) });
+  const built = buildRecipe({ technique: q.technique, method: q.method, doseG: q.doseG, waterG: q.waterG, roast: q.roast, lowerExtraction: lowerFor(q), ...shareArg, ...(q.click === null ? {} : { grindClick: q.click as Clicks }) });
   const src = built.recipe.expectedEndSec;
   if (!src || q.click === null) return { recipe: built.recipe, learnedEnd: null };
   const lastPourAt = built.recipe.pours[built.recipe.pours.length - 1]!.atSec;
@@ -253,21 +297,23 @@ const clickRangeOf = (method: Method): { readonly lo: number; readonly hi: numbe
  * gewonnen maalproef (null zonder proef). De molen gaat uit van de klik zonder wat er door een maalproef bij kwam; een gewonnen voorkeur
  * komt er daarna één keer bij (review 26 dec 2026).
  */
-function clickFor(facts: FactState, q: { technique: TechniqueId; method: Method; beanId: string | null; doseG: number; waterG: number; roast: RoastLevel | null; share: number | null }): { gp: GrindPlan | null; click: number | null; wonClick: number | null; wonStrength: VerdictStrength | null } {
-  const { recipe } = buildRecipe({ technique: q.technique, method: q.method, doseG: q.doseG, waterG: q.waterG, roast: q.roast, ...(q.share === null ? {} : { kasuyaFirstPourShare: q.share }) });
-  if (!recipe.expectedEndSec) return { gp: null, click: null, wonClick: null, wonStrength: null };
+function clickFor(facts: FactState, q: CupSpec): { gp: GrindPlan | null; click: number | null; wonClick: number | null; wonStrength: VerdictStrength | null; endShiftLn: number } {
+  const lowerExtraction = lowerFor(q);
+  // Een gewonnen maalproef zegt voor deze zak al hoeveel klikken lekkerder is; dan telt wat je sterren over de tijd zeggen niet nog een keer mee.
+  const endShiftLn = grindBiasFor(facts, q.beanId, q.technique, q.method) === 0 ? timeTasteFor(facts, q.technique, q.method) : 0;
+  const { recipe } = buildRecipe({ technique: q.technique, method: q.method, doseG: q.doseG, waterG: q.waterG, roast: q.roast, lowerExtraction, endShiftLn, ...(q.share === null ? {} : { kasuyaFirstPourShare: q.share }) });
+  if (!recipe.expectedEndSec) return { gp: null, click: null, wonClick: null, wonStrength: null, endShiftLn: 0 };
   const pref = grindPreferenceFor(facts, q.beanId, q.technique, q.method);
-  const prefBase = pref === null ? null
-    : (q.method === 'chemex' ? currentClickFor(facts, q.technique, q.beanId, null, q.method, q.doseG).click : pref.lastClick) - pref.included;
+  const prefBase = pref === null ? null : currentClickFor(facts, q.technique, q.beanId, null, q.method, q.doseG, lowerExtraction).click - pref.included;
   const gp = grindPlan(facts, { method: q.method, technique: q.technique, beanId: q.beanId, waterG: q.waterG, doseG: q.doseG,
-    lastPourAtSec: recipe.pours[recipe.pours.length - 1]!.atSec, targetEnd: recipe.expectedEndSec, ...(prefBase === null ? {} : { currentClick: prefBase }) });
+    lastPourAtSec: recipe.pours[recipe.pours.length - 1]!.atSec, targetEnd: recipe.expectedEndSec, lowerExtraction, ...(prefBase === null ? {} : { currentClick: prefBase }) });
   const click = gp.advice ? gp.advice.click : gp.currentClick;
   const range = clickRangeOf(q.method);
-  return { gp, click, wonClick: pref === null ? null : Math.min(range.hi, Math.max(range.lo, click + pref.clicks)), wonStrength: pref?.strength ?? null };
+  return { gp, click, wonClick: pref === null ? null : Math.min(range.hi, Math.max(range.lo, click + pref.clicks)), wonStrength: pref?.strength ?? null, endShiftLn };
 }
 
 /** Een recept met de klik die bij die techniek hoort (de variant van een techniekproef). */
-function recipeWithOwnClick(facts: FactState, q: Omit<Parameters<typeof recipeAt>[1], 'click'>): ReturnType<typeof recipeAt> {
+function recipeWithOwnClick(facts: FactState, q: CupSpec): ReturnType<typeof recipeAt> {
   const c = clickFor(facts, q);
   return recipeAt(facts, { ...q, click: c.wonClick ?? c.click });
 }
@@ -279,10 +325,10 @@ const seriesTechnique = (s: ActiveSeries): TechniqueId => (s.base.technique.star
  * De twee kanten van een lopende proef: dosis, water door het bed en de basisklik uit kop 1; alleen de hefboom verschilt. In een techniekproef
  * krijgt de variant zijn eigen klik (review 26 dec 2026, punt 6): op de klik van de andere techniek liep hij veel te snel of te traag door.
  */
-function seriesRecipes(facts: FactState, s: ActiveSeries, method: Method, beanId: string | null, roast: RoastLevel | null, share: number | null, fallbackClick: number | null) {
+function seriesRecipes(facts: FactState, s: ActiveSeries, method: Method, beanId: string | null, roast: RoastLevel | null, share: number | null, lower: boolean, fallbackClick: number | null) {
   const click = s.base.grindClick ?? fallbackClick;
   const baseTech = seriesTechnique(s);
-  const q = { method, beanId, doseG: s.base.doseG, waterG: s.base.waterG, roast, share };
+  const q = { method, beanId, doseG: s.base.doseG, waterG: s.base.waterG, roast, share, lower };
   const control = recipeAt(facts, { ...q, technique: baseTech, click });
   const variant = s.lever === 'technique' ? recipeWithOwnClick(facts, { ...q, technique: s.key as TechniqueId, share: null })
     : s.lever === 'grind' && click !== null ? recipeAt(facts, { ...q, technique: baseTech, click: click + Number(s.key) })

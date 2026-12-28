@@ -84,6 +84,8 @@ export interface TechniqueDef {
     /** Na de laatste giet (uitlopen, roeren voor het serveren, ...), uit de bron. */
     readonly finish?: readonly string[];
     readonly endSec: { readonly lo: number; readonly hi: number } | null;
+    /** De maker noemt bij meer dan één hoeveelheid water een eindtijd (V60): daartussen loopt de doeltijd recht door, daarbuiten blijft hij staan. */
+    readonly endByWater?: { readonly points: readonly { readonly waterG: number; readonly sec: number }[]; readonly text: string };
     readonly notes: readonly string[];
   };
   /** Wat de bron zegt over andere hoeveelheden. */
@@ -100,6 +102,13 @@ export interface TechniqueDef {
   /** Openstaande punten bij deze techniek. */
   readonly open: readonly string[];
 }
+
+/**
+ * Hoffmanns twee V60-recepten bij Hario USA: 3:00 bij 250 g water (1 kop) en 3:30 bij 500 g (Ultimate). Tot 27 dec 2026 hield de app bij
+ * de Ultimate voor elke kop 3:30 aan, ook bij de helft van het water; de molen maalde kleine koppen daardoor te fijn. Dat de tijd
+ * daartussen recht doorloopt is een aanname; een berekening met gelijke maling (docs/engine3/25) komt op hetzelfde uit.
+ */
+const HOFFMANN_END = { points: [{ waterG: 250, sec: 180 }, { waterG: 500, sec: 210 }], text: 'Hoffmann houdt 3:00 aan bij 250 g water en 3:30 bij 500 g' } as const;
 
 export const V60_TECHNIQUES: readonly TechniqueDef[] = [
   {
@@ -162,6 +171,7 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
       prep: ['Spoel het filter met water van net onder de kook.', 'Maak een kuiltje in het midden van de koffie.'],
       finish: ['Laat het doorlopen; klaar voor 3:30.'],
       endSec: { lo: 210, hi: 210 },
+      endByWater: HOFFMANN_END,
       notes: ['Gecontroleerd tegen Hario USA (9 nov 2026): de bron noemt geen gietpatroon en geen hoogte; wel "iets langzamer, niet te fel" bij de laatste giet.', 'Kuiltje in het bed; bloom 2 × de dosis en swirlen; bloom tot 0:45.', '0:45–1:15 tot 300 g (60 %), 1:15–1:45 tot 500 g, iets rustiger.', 'Op 1:45 één keer met en één keer tegen de klok in roeren; daarna even laten zakken en zacht swirlen.', 'Doorgelopen voor 3:30.']
     },
     scaling: 'Bron geeft alleen 30/500; de app-recepten gebruiken ook 15/250. Schalen op verhouding (1:16,7).',
@@ -200,6 +210,7 @@ export const V60_TECHNIQUES: readonly TechniqueDef[] = [
       ],
       finish: ['Laat het doorlopen; klaar rond 3:00. Een beetje verschil is normaal.'],
       endSec: { lo: 180, hi: 180 },
+      endByWater: HOFFMANN_END,
       notes: ['Gelezen bij Hario USA op 26 dec 2026: 15 g op 250 g, vijf keer 50 g op 0:00, 0:45, 1:10, 1:30 en 1:50, zacht swirlen op 0:10 en 2:00, klaar rond 3:00 ("expect some variance here").',
         'De bron zegt niets over het filter spoelen, een kuiltje, een gietpatroon of de hoogte; de app toont daar dus niets over.',
         'Volgens Beean (tweedehands) ontwikkeld op de plastic V60 01. Hier staat een 02.',

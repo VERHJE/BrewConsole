@@ -13,10 +13,10 @@ const advice = engine.plan(state, { at, beanId, method, cupG, goal, technique, f
 
 ## Wat `plan()` doet
 
-1. **Techniek:** loopt er een proef om en om, dan bepaalt die het recept. Anders `chooseTechnique` (doc 14): zelf gekozen, gewonnen proef, vergelijkbare zakken, en op de V60 de lijst bij de koffie en je sterren (doc 24). Het doel (helder, gebalanceerd, rond) zet bij Kasuya de eerste giet op 0,667, het Hario-voorbeeld of 0,333; het wint van de regeltabel.
+1. **Techniek:** loopt er een proef om en om, dan bepaalt die het recept. Anders `chooseTechnique` (doc 14): zelf gekozen, gewonnen proef, vergelijkbare zakken, en op de V60 de lijst bij de koffie en je sterren (doc 24). Het doel (helder, gebalanceerd, rond) zet bij Kasuya de eerste giet op 0,667, het Hario-voorbeeld of 0,333; het wint van de regeltabel. Bij de andere recepten geeft helder iets meer koffie en een klik grover (doc 25).
 2. **Water en dosis:** de kop is `water − (vasthouden − extractie) × dosis`. Omdat de dosis van het water afhangt, rekent `plan()` dit iteratief uit tot de kop gelijk is aan `cupG`. De dosis komt van de sterktemodule. Buiten de grenzen van de brewer (V60: 15–22 g, geschat; Chemex: geen grens) wordt de dosis begrensd en komt er een waarschuwing.
 3. **Recept** (`buildRecipe`): gietschema, temperatuur per branding.
-4. **Molen** (`grindPlan`): klik en verwacht einde. Het einde komt uit jouw eigen koppen zodra er voor die techniek tijden zijn gelogd; anders uit de bron.
+4. **Molen** (`grindPlan`): klik en verwacht einde. Het einde komt uit jouw eigen koppen zodra er voor die techniek tijden zijn gelogd; anders uit de bron. Stuurt de molen naar een andere tijd dan de bron noemt, dan staat die in `uncertainty.endAim` met de reden (doc 25).
 5. **Proef:** hooguit één voorstel, voor water of maling, en op de Chemex ook voor de techniek (twee recepten die alleen in de hefboom verschillen: dezelfde dosis en hetzelfde water door het bed; bij een techniekproef heeft elke techniek zijn eigen klik).
 6. **Uitleg:** `reasons[]` met een stabiele code en gewone tekst per module; `warnings[]`; `uncertainty` met banden voor het doel in % TDS, de dosis en het einde.
 

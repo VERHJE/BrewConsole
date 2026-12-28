@@ -553,11 +553,12 @@ test('andere maat of ander doel tijdens een proef (punt 10): het recept van kop 
     const size = ask(ev, { ...o, cupG: (cupG + 60) as Grams });
     assert.equal(size.recipe.waterG, first.recipe.waterG, at);
     assert.match(note(size) ?? '', new RegExp(`^Deze kop houdt de hoeveelheid van kop 1 aan: ongeveer ${Math.round(cupG / 10) * 10} g in de kop, niet ${cupG + 60} g\\.`), at);
-    // Het doel bepaalt alleen bij Kasuya de eerste giet: eerst veranderde die halverwege de proef mee.
+    // Het doel bepaalt bij Kasuya de eerste giet en bij de andere recepten (helder en fris) de dosis en de maling: die van kop 1 blijven.
     for (const goal of ['rich', null] as const) {
       const g = ask(ev, { ...o, goal });
       assert.deepEqual(g.recipe.pours.map(p => p.toG), same.recipe.pours.map(p => p.toG), `${at} ${goal}`);
-      assert.equal(note(g) !== undefined, technique === 'kasuya_46', `${at} ${goal}`);
+      assert.deepEqual([g.recipe.doseG, g.recipe.grindClick], [same.recipe.doseG, same.recipe.grindClick], `${at} ${goal}`);
+      assert.match(note(g) ?? '', /^Deze kop houdt het doel van kop 1 aan/, `${at} ${goal}`);
     }
   }
 });

@@ -11,8 +11,9 @@
 // in rust) op minstens een halve stap van 4 %, hooguit twee stappen per kop, en nooit tegen het
 // antwoord in dat je net gaf.
 
+import { LOWER_EXTRACTION } from './data/goal.ts';
 import type { CupFacts, FactState } from './state.ts';
-import type { Method } from './types.ts';
+import type { Method, Recipe } from './types.ts';
 
 export const STRENGTH_MODEL_VERSION = 'e3-strength-0.1 (= e2-2026.5, met bewaking tegen het laatste antwoord bij de afwijking per zak)';
 
@@ -126,7 +127,10 @@ export function retentionFor(facts: FactState, method: Method): { value: number;
   return { value: Math.round((gem + EY_NOMINAL) * 100) / 100, n: waarden.length, measured: true };
 }
 
-/** Gemeten extractie (refractometer) per brewer: gemiddelde van de laatste 20 plausibele metingen. */
+/** Een kop voor helder en fris is op een lagere extractie gezet; daarmee hoort bij dezelfde dosis een iets lichtere kop. */
+const eyFactorOf = (r: Pick<Recipe, 'lowerExtraction'>): number => (r.lowerExtraction ? LOWER_EXTRACTION.eyFactor : 1);
+
+/** Gemeten extractie (refractometer) per brewer: gemiddelde van de laatste 20 plausibele metingen, omgerekend naar een gewoon recept. */
 export function eyModelFor(facts: FactState, method: Method, rAbs: number): { n: number; eyMean: number | null } {
   const pts: number[] = [];
   for (const id of facts.cupOrder) {
@@ -139,7 +143,7 @@ export function eyModelFor(facts: FactState, method: Method, rAbs: number): { n:
     if (!(dose > 0) || !(water > 0)) continue;
     const ey = c.cupG !== null && c.cupG > 0 ? tds * c.cupG / dose : tds / (1 - tds) * (water / dose - (rAbs || R_ABS));
     if (!(ey > 0.10 && ey < 0.30)) continue;
-    pts.push(ey);
+    pts.push(ey / eyFactorOf(c.planned));
   }
   const recent = pts.slice(-EY_WINDOW);
   if (!recent.length) return { n: 0, eyMean: null };
@@ -164,7 +168,7 @@ export function observationsOf(facts: FactState): Obs[] {
     const dose = c.doseG;
     const water = c.planned.waterG;
     const rAbs = rOf(c.method);
-    const ey = eyOf(c.method);
+    const ey = eyOf(c.method) * eyFactorOf(c.planned);
     const measured = measuredTdsOf(c);
     let tds = measured !== null ? measured : tdsOf(dose, water, rAbs, ey);
     if (tds === null) continue;
@@ -387,6 +391,8 @@ export interface StrengthRequest {
   readonly beanId: string | null;
   /** Startdosis bij dit water, zolang er nog geen koppen zijn (bepaalt de beginsterkte). */
   readonly baselineDoseG: number;
+  /** Doel helder en fris: dezelfde sterkte met een lagere extractie, dus met wat meer koffie. */
+  readonly lowerExtraction?: boolean;
 }
 
 export interface StrengthPlan {
@@ -434,16 +440,18 @@ export function strengthPlan(facts: FactState, req: StrengthRequest): StrengthPl
   const beanUsed: BeanOffset = against ? { ...bean, applies: false } : bean;
   const targetLn = dec.targetLn + (beanUsed.applies ? beanUsed.offsetLn : 0);
   const targetTds = Math.exp(targetLn);
-  const ratio = ratioForTdsPct(targetTds, retention.value, ey);
+  // De sterkte blijft het doel dat je antwoorden aanwijzen; alleen de dosis die daarvoor nodig is hangt van de extractie af.
+  const eyAim = ey * eyFactorOf(req.lowerExtraction ? { lowerExtraction: true } : {});
+  const ratio = ratioForTdsPct(targetTds, retention.value, eyAim);
   const doseG = Math.round(req.waterG / ratio * 10) / 10;
-  const band = dec.summary ? { lowRatio: ratioForTdsPct(Math.exp(dec.summary.q90Ln), retention.value, ey), highRatio: ratioForTdsPct(Math.exp(dec.summary.q10Ln), retention.value, ey) } : null;
+  const band = dec.summary ? { lowRatio: ratioForTdsPct(Math.exp(dec.summary.q90Ln), retention.value, eyAim), highRatio: ratioForTdsPct(Math.exp(dec.summary.q10Ln), retention.value, eyAim) } : null;
   const cal = calibrationFor(dec.summary, targetLn, dec.n);
-  const calibration = cal ? { ...cal, variantDoseG: Math.round(req.waterG / ratioForTdsPct(Math.exp(cal.variantLn), retention.value, ey) * 10) / 10 } : null;
+  const calibration = cal ? { ...cal, variantDoseG: Math.round(req.waterG / ratioForTdsPct(Math.exp(cal.variantLn), retention.value, eyAim) * 10) / 10 } : null;
   return {
     version: STRENGTH_MODEL_VERSION, doseG, targetTds, ratio, band,
     tdsBand: dec.summary ? { lo: Math.exp(dec.summary.q10Ln), mid: targetTds, hi: Math.exp(dec.summary.q90Ln) } : null, mode: dec.mode, n: dec.n, pairs: obs.filter(x => x.type === 'pair').length,
     sdLn: dec.summary ? dec.summary.sdLn : null, slopeMean: dec.summary ? dec.summary.slopeMean : null,
-    retention, ey, baseDoseG: req.baselineDoseG, baseRatio: req.waterG / req.baselineDoseG, baseTds, bean: beanUsed, calibration,
+    retention, ey: eyAim, baseDoseG: req.baselineDoseG, baseRatio: req.waterG / req.baselineDoseG, baseTds, bean: beanUsed, calibration,
     last: dec.trail.length ? dec.trail[dec.trail.length - 1]! : null, trail: dec.trail
   };
 }

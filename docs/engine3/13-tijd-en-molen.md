@@ -30,7 +30,7 @@ Engine 2 leert het effect van een klik pas na 6 zetsels met minstens twee stande
 
 ## Advies
 
-- **Doel:** het midden van de gewenste band (Kasuya: 3:30, band 2:50–4:10 volgens Gota).
+- **Doel:** het midden van de gewenste band (Kasuya: 3:30, band 2:50–4:10 volgens Gota). Sinds 27 dec 2026 schuift dat doel met de hoeveelheid (Hoffmann), met helder en fris en met je sterren (doc 25).
 - **Stapgrootte:** 1 klik zolang er voor deze techniek nog geen doorlooptijd is gelogd, daarna 2, 3 en hooguit 4 klikken. De natuurkundige verwachting is een beginpunt, geen bewijs.
 - **Laat de klik met rust** zolang de kans op 'in de band' minstens 80 % is én het verwachte einde binnen 20 s van het doel ligt.
 - **Anders** de klik (±4) waarvan het verwachte einde het dichtst bij het doel ligt, mits dat het einde minstens 8 s dichter brengt of de kans met minstens 10 punten verhoogt.
@@ -42,7 +42,7 @@ Engine 2 leert het effect van een klik pas na 6 zetsels met minstens twee stande
 
 ### Gemeten: de klik na een wissel van techniek (26 dec 2026)
 
-`node engine3/eval/switch-sim.ts 60`: 5 zakken × 10 koppen, vijf technieken, 60 herhalingen per wereld. Hoeveel technieken verschillen en hoe vaak er gewisseld wordt, zijn aannames.
+`node engine3/eval/switch-sim.ts 60`: 5 zakken × 10 koppen, vijf technieken, 60 herhalingen per wereld. Hoeveel technieken verschillen en hoe vaak er gewisseld wordt, zijn aannames. Sinds de doeltijd van Hoffmann bij de hoeveelheid past (27 dec 2026) is de nieuwe regel in de basiswereld 23 s na een wissel en 17 s over alle koppen; de verhouding tot de oude regel is gelijk gebleven.
 
 | Wereld | Naast het doel na een wissel: was → is | Binnen 20 s na een wissel | Alle koppen |
 |---|---|---|---|

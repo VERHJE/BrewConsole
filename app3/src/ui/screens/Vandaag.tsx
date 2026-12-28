@@ -119,7 +119,7 @@ function Plan(): JSX.Element {
       {sheet === 'aanpassen' && <Aanpassen plan={plan} onClose={close} />}
       {sheet === 'stappen' && recipe && advice && (
         <Blad title={techniqueName(recipe.technique)} onClose={close}>
-          <Stappen recipe={recipe} prep={prep} finishNote={finishSourceNote(finishLines(recipe), advice.uncertainty.endFrom, advice.uncertainty.endSec)} />
+          <Stappen recipe={recipe} prep={prep} finishNote={finishSourceNote(finishLines(recipe), advice.uncertainty.endFrom, advice.uncertainty.endSec, advice.uncertainty.endAim)} />
         </Blad>)}
       {sheet === 'waarom' && advice && <Waarom advice={advice} notes={sorted.notes} onClose={close} />}
       {sheet === 'proef' && series && <Proef series={series} onClose={close} onSeries={() => { unlock(); void plan.startSeries(COUNT_SEC); }} onSkip={() => { plan.skipTrial(); close(); }} />}

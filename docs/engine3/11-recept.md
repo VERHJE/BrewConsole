@@ -26,7 +26,9 @@ Code: `engine3/src/recipe.ts` · tests: `engine3/test/recipe.test.ts`
 ## Einde
 
 - **Kasuya:** 3:30 als midden, met de bewaking van Gota (2:50–4:10) als band.
+- **Hoffmann (Ultimate en 1 kop, sinds 27 dec 2026):** naar de hoeveelheid, tussen zijn eigen twee recepten in: 3:00 bij 250 g water en 3:30 bij 500 g (doc 25).
 - **Overige technieken:** de band uit de bron.
+- **Waar de molen naartoe stuurt** kan daarvan afwijken door het doel helder en fris en door je sterren (`aimEnd`, doc 25).
 - Bij een andere hoeveelheid dan de referentie is het einde nog niet uit eigen zetsels geleerd. Dat staat in `warnings`. De molenmodule (stap 4) maakt het eigen.
 
 ## Meldingen
